@@ -27,6 +27,7 @@
 .dashboard-navigation .nav-heading span, .dashboard-navigation .nav-link span { min-width: 0; overflow-wrap: anywhere; }
 .dashboard-navigation .nav-link { font-size: 12px; font-weight: 400; }
 .dashboard-navigation .nav-link.active { font-weight: 650; }
+.dashboard-navigation .nav-link[href="/moscow-property"] { font-weight: 700; }
 .dashboard-navigation .navigation-brand { position: relative; flex-shrink: 0; }
 .dashboard-navigation .navigation-brand > .brand { width: 100%; text-decoration: none; }
 .dashboard-navigation .navigation-brand > .mobile-close { position: absolute; top: 26px; right: 0; }

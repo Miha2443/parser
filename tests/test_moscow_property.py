@@ -106,6 +106,7 @@ class AccountingTests(unittest.TestCase):
         self.assertNotIn("validation", projected)
         self.assertEqual(projected["city"]["totalM2"], 1010)
         self.assertEqual(projected["selected"]["categories"], report["selected"]["categories"])
+        self.assertEqual(projected["city"]["categories"], report["city"]["categories"])
 
     def test_multiple_districts_and_overlapping_okrugs_are_summed_once(self):
         path = self.root / RELATIVE
@@ -127,6 +128,10 @@ class AccountingTests(unittest.TestCase):
         self.assertEqual(projected["selection"], all_okrugs["selection"])
         self.assertEqual(len(projected["okrugs"]), 2)
         self.assertEqual(service.report(["unassigned"])["selected"]["population"], None)
+        # The city overview remains city-wide when the map selects one district.
+        one = service.report([a])
+        self.assertEqual(one["city"]["categories"], service.report()["city"]["categories"])
+        self.assertNotEqual(one["city"]["categories"], one["selected"]["categories"])
         self.assertEqual(service.report([a, "unassigned"])["selected"]["nonresidentialPerPersonM2"], None)
         with self.assertRaises(FilterUnavailable):
             service.report(None, ["НЕСУЩЕСТВУЮЩИЙ"])

@@ -8,6 +8,7 @@ export type StockDistrict = {
   groups: StockGroup[]; categories?: (StockItem & { group: string })[];
 };
 export type StockOkrug = StockDistrict & { label: string; districtIds: string[] };
+export type StockCategory = StockItem & { group: string };
 export type StockReport = { schemaVersion: number; version: string; sourceDate: string; populationDate: string;
   city: StockDistrict; districts: StockDistrict[]; selected: StockDistrict;
   okrugs: StockOkrug[]; selection: { districts: string[]; okrugs: string[]; districtIds: string[] };
@@ -37,7 +38,16 @@ export function stockReport(value: unknown): StockReport {
   }
   if (data.selected.id !== 'city' && data.selected.id !== 'selection' && !data.districts.some(row => row.id === data.selected.id)) throw new Error('Выбранный район отсутствует в данных.');
   if (data.selection.districtIds.some(id => !data.districts.some(row => row.id === id))) throw new Error('Выбранный район отсутствует в данных.');
+  cityNonresidentialCategories(data.city);
   return data;
+}
+
+export function cityNonresidentialCategories(city: StockDistrict): (StockCategory & { sharePercent: number })[] {
+  if (!Array.isArray(city.categories) || !city.categories.length) throw new Error('Нет состава недвижимости по всей Москве. Обновите сервер данных.');
+  const rows = city.categories.filter(row => row.group !== 'housing');
+  if (rows.some(row => !Number.isFinite(row.areaM2) || row.areaM2 < 0)
+    || Math.abs(rows.reduce((sum, row) => sum + row.areaM2, 0) - city.nonresidentialM2) > .01) throw new Error('Состав нежилых объектов Москвы не совпадает с общей площадью.');
+  return rows.map(row => ({ ...row, sharePercent: city.nonresidentialM2 ? row.areaM2 / city.nonresidentialM2 * 100 : 0 }));
 }
 
 export type BoundaryCollection = { type: 'FeatureCollection'; features: {

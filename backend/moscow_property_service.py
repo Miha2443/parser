@@ -106,7 +106,8 @@ class MoscowPropertyService:
         return copy.deepcopy({"schemaVersion": 1, "version": data["version"],
                               "sourceDate": data["sourceDate"], "populationDate": data["populationDate"],
                               "source": data["source"], "validation": data["validation"],
-                              "city": summary(data["city"]), "districts": [summary(row) for row in data["districts"]],
+                              "city": {**summary(data["city"]), "categories": data["city"]["categories"]},
+                              "districts": [summary(row) for row in data["districts"]],
                               "okrugs": okrugs, "selection": {"districts": sorted(district_ids), "okrugs": sorted(okrug_ids),
                               "districtIds": [row["id"] for row in members]},
                               "selected": {**summary(selected), "categories": selected["categories"]}})

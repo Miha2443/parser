@@ -3,6 +3,7 @@ import { AlertCircle, Building2, House, MapPin, Maximize, Minus, Plus, RefreshCw
 import { request } from './data';
 import { date, number } from './format';
 import MoscowStockExport from './MoscowStockExport';
+import MoscowCityComposition from './MoscowCityComposition';
 import { AnalystOnly } from './auth';
 import { selectionDistricts, stockBins, stockColor, stockReport, stockShapeSelection, stockShapes, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData';
 import type { BoundaryCollection, StockDistrict, StockOkrug, StockReport } from './moscowPropertyData';
@@ -96,6 +97,7 @@ export default function MoscowProperty({ query, change }: { query: string; chang
         <article className="stock-kpi"><span><House size={20} />Жилые объекты</span><p className="stock-metric-caption">Общая площадь</p><div><strong>{housingMillion(city.housingM2)}</strong><small>млн м²</small></div><dl className="stock-housing-split"><div><dt>Жилая площадь:</dt><dd>{housingMillion(city.housingLivingM2)} млн м²</dd></div></dl><p>{pct(city.housingPercent)} от площади города</p></article>
         <article className="stock-kpi"><span><Building2 size={20} />Нежилые объекты</span><div><strong>{million(city.nonresidentialM2)}</strong><small>млн м²</small></div><p>{pct(city.nonresidentialPercent)} от площади города</p></article>
       </div>
+      <MoscowCityComposition city={city} />
       <section className="section stock-geography"><div className="section-heading"><div><h2>Площади по территориям Москвы</h2><p>Выберите несколько округов или районов. Итоги ниже рассчитаны по выбранной территории.</p></div><MoscowStockExport apiQuery={apiQuery} kind="map" version={report.version} sourceDate={report.sourceDate} disabled={loading || !!error} text /></div>
         <div className="stock-map-filters">
           <TerritoryPicker title="Округа" options={report.okrugs.map(row => ({ id: row.id, label: `${row.id} · ${row.label}` }))} chosen={selectedOkrugs} toggle={toggleOkrug} />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { stockColor, stockReport, stockShapes, stockShapeSelection, stockExportUrl, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
+import { cityNonresidentialCategories, stockColor, stockReport, stockShapes, stockShapeSelection, stockExportUrl, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
 
 const source = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-11-05.json', import.meta.url), 'utf8'));
 const report = { ...source, selected: source.city, okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } };
@@ -84,4 +84,17 @@ test('dachas do not contribute to residential objects or their living/nonliving 
   assert.equal(source.city.housingM2, housing.areaM2);
   assert.equal(source.city.categories.find(row => row.id === 'dachas').group, 'other');
   assert.ok(Math.abs(source.city.housingLivingM2 + source.city.housingNonlivingM2 - housing.areaM2) < .01);
+});
+
+test('city nonhousing overview includes every nonhousing category and reconciles to the city total', () => {
+  const rows = cityNonresidentialCategories(source.city);
+  assert.ok(!rows.some(row => row.id === '01'));
+  for (const id of ['02', '03', '04', '05', '06', 'dachas']) assert.ok(rows.some(row => row.id === id));
+  assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.areaM2, 0) - source.city.nonresidentialM2) < .01);
+  assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.sharePercent, 0) - 100) < 1e-8);
+  const selectedDistrict = source.districts.find(row => row.name === 'Арбат');
+  const selectedReport = stockReport({ ...report, selected: selectedDistrict });
+  assert.deepEqual(cityNonresidentialCategories(selectedReport.city), rows);
+  assert.throws(() => cityNonresidentialCategories({ ...source.city, categories: undefined }), /Нет состава/);
+  assert.throws(() => cityNonresidentialCategories({ ...source.city, nonresidentialM2: 1 }), /не совпадает/);
 });

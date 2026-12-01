@@ -318,7 +318,7 @@ _STOCK_ROW = _fields("id name totalM2 housingM2 nonresidentialM2 housingLivingM2
 
 _ROUTES = {
     "/api/v1/moscow-property": _fields("schemaVersion version sourceDate populationDate",
-        city=_STOCK_ROW, districts=[_STOCK_ROW],
+        city={**_STOCK_ROW, **_fields(categories=[_fields("id label areaM2 records group")])}, districts=[_STOCK_ROW],
         okrugs=[{**_STOCK_ROW, **_fields("label", districtIds=[_scalar])}],
         selection=_fields(districts=[_scalar], okrugs=[_scalar], districtIds=[_scalar]),
         selected={**_STOCK_ROW, **_fields(categories=[_fields("id label areaM2 records group")])}),

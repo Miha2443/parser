@@ -4,13 +4,14 @@ import { request } from './data';
 import { date, number } from './format';
 import { ExcelExportButton } from './ExcelExport';
 import { AnalystOnly } from './auth';
-import { selectionDistricts, stockBins, stockColor, stockExportRows, stockReport, stockShapes, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData';
+import { selectionDistricts, stockBins, stockColor, stockExportRows, stockReport, stockShapeSelection, stockShapes, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData';
 import type { BoundaryCollection, StockDistrict, StockOkrug, StockReport } from './moscowPropertyData';
 import './moscow-property.css';
 
 type Change = (values: Record<string, string | null>, replace?: boolean) => void;
 type MapMode = 'districts' | 'okrugs';
 const million = (value: number) => number(value / 1e6, 2);
+const housingMillion = (value: number) => number(value / 1e6, 1);
 const thousand = (value: number) => number(value / 1000, 2);
 const pct = (value: number | null) => value == null ? '—' : `${number(value, 1)}%`;
 const groupColors: Record<string, string> = { social: '#547c9b', mpt: '#78988c', utilities: '#b09470' };
@@ -34,24 +35,24 @@ function Ratio({ row }: { row: StockDistrict }) {
 }
 
 function DistrictMap({ districts, selected, select, okrugs, mode }: { districts: StockDistrict[]; selected: string[]; select: (id: string) => void; okrugs: StockOkrug[]; mode: MapMode }) {
-  const [geometry, setGeometry] = useState<BoundaryCollection>(), [error, setError] = useState(''), [attempt, retry] = useState(0);
+  const [geometry, setGeometry] = useState<{ mode: MapMode; data: BoundaryCollection }>(), [error, setError] = useState(''), [attempt, retry] = useState(0);
   const [view, setView] = useState<number[]>(), [hover, setHover] = useState<string>();
   const svg = useRef<SVGSVGElement>(null), drag = useRef<{ x: number; y: number; view: number[]; moved: boolean }>(), dragged = useRef(false);
   useEffect(() => { const controller = new AbortController(); setError('');
-    fetch('/moscow-property-districts.geojson', { signal: controller.signal }).then(response => { if (!response.ok) throw new Error('Не удалось загрузить границы районов.'); return response.json(); })
-      .then(data => { if (!controller.signal.aborted) setGeometry(data); }).catch(reason => { if (!controller.signal.aborted) setError(String(reason)); });
-    return () => controller.abort(); }, [attempt]);
-  const parsed = useMemo(() => { if (!geometry) return null; try { return { ...stockShapes(geometry, districts), error: '' }; } catch (reason) { return { shapes: [], bounds: [], error: String(reason) }; } }, [geometry, districts]);
-  const shapes = parsed?.shapes.filter(row => selected.includes(row.id)) ?? [];
+    fetch(`/moscow-property-${mode}.geojson`, { signal: controller.signal }).then(response => { if (!response.ok) throw new Error('Не удалось загрузить границы районов.'); return response.json(); })
+      .then(data => { if (!controller.signal.aborted) setGeometry({ mode, data }); }).catch(reason => { if (!controller.signal.aborted) setError(String(reason)); });
+    return () => controller.abort(); }, [attempt, mode]);
+  const units: StockDistrict[] = mode === 'okrugs' ? okrugs : districts;
+  const parsed = useMemo(() => { if (!geometry || geometry.mode !== mode) return null; try { return { ...stockShapes(geometry.data, mode === 'okrugs' ? okrugs : districts), error: '' }; } catch (reason) { return { shapes: [], bounds: [], error: String(reason) }; } }, [geometry, districts, okrugs, mode]);
+  const shapes = parsed?.shapes.filter(row => stockShapeSelection(row.id, selected, mode === 'okrugs' ? okrugs : undefined)) ?? [];
   const selectedBox = shapes.length ? combinedBounds(shapes.map(row => row.bounds)) : undefined;
   const box = view ?? parsed?.bounds;
-  const hoveredDistrict = districts.find(row => row.id === hover);
-  const highlighted = mode === 'okrugs' ? okrugs.find(row => hoveredDistrict?.okrugs.includes(row.id)) : hoveredDistrict;
+  const highlighted = units.find(row => row.id === hover);
   function zoom(factor: number) { if (box) setView([box[0] + box[2] * (1-factor) / 2, box[1] + box[3] * (1-factor) / 2, box[2] * factor, box[3] * factor]); }
   return <div className="stock-map-wrap"><div className="stock-map-caption" aria-live="polite">{highlighted ? <><strong>{highlighted.name}</strong><span>Нежильё {pct(highlighted.nonresidentialPercent)} · {thousand(highlighted.nonresidentialM2)} тыс. м²</span></> : <><strong>Доля нежилой площади</strong><span>Нажимайте на территории, чтобы добавить или убрать их из выбора</span></>}</div>
     {error || parsed?.error ? <div className="load-state" role="alert"><AlertCircle /><p>{error || parsed?.error}</p><button onClick={() => retry(n => n + 1)}>Повторить загрузку карты</button><p>Выбор территорий доступен в списках округов и районов.</p></div> : !parsed || !box ? <div className="load-state"><RefreshCw className="loading-icon" /><p>Загрузка карты районов…</p></div> : <>
       <div className="stock-map-controls"><button className="icon-button" aria-label="Приблизить карту" title="Приблизить" disabled={box[2] < parsed.bounds[2] / 30} onClick={() => zoom(0.65)}><Plus size={17} /></button><button className="icon-button" aria-label="Отдалить карту" title="Отдалить" disabled={box[2] > parsed.bounds[2] * 2} onClick={() => zoom(1.5)}><Minus size={17} /></button><button className="icon-button" aria-label="Показать всю Москву" title="Вся Москва" onClick={() => setView(undefined)}><Maximize size={17} /></button><button className="icon-button" aria-label="Приблизить выбранные территории" title="Выбранные территории" disabled={!selectedBox} onClick={() => selectedBox && setView(selectedBox)}><MapPin size={17} /></button></div>
-      <svg ref={svg} className="stock-district-map" viewBox={box.join(' ')} aria-label="Карта районов Москвы по доле нежилой площади" onPointerDown={event => {
+      <svg ref={svg} className="stock-district-map" viewBox={box.join(' ')} aria-label={`Карта ${mode === 'okrugs' ? 'округов' : 'районов'} Москвы по доле нежилой площади`} onPointerDown={event => {
         if (event.button !== 0 || !svg.current) return;
         dragged.current = false; drag.current = { x: event.clientX, y: event.clientY, view: [...box], moved: false };
       }} onPointerMove={event => {
@@ -60,7 +61,7 @@ function DistrictMap({ districts, selected, select, okrugs, mode }: { districts:
         const dx = event.clientX - start.x, dy = event.clientY - start.y;
         if (Math.hypot(dx, dy) > 5 || start.moved) { start.moved = true; dragged.current = true; svg.current?.setPointerCapture(event.pointerId); setView([start.view[0] - dx / matrix.a, start.view[1] - dy / matrix.d, start.view[2], start.view[3]]); }
       }} onPointerUp={event => { drag.current = undefined; if (svg.current?.hasPointerCapture(event.pointerId)) svg.current.releasePointerCapture(event.pointerId); }} onPointerCancel={() => { drag.current = undefined; }}>
-        {parsed.shapes.map(feature => { const district = districts.find(d => d.id === feature.id)!; const row = mode === 'okrugs' ? okrugs.find(o => district.okrugs.includes(o.id)) ?? district : district; return <path key={feature.id} d={feature.path} fill={stockColor(row.nonresidentialPercent)} fillRule="evenodd" vectorEffect="non-scaling-stroke" className={selected.includes(feature.id) ? 'selected' : ''} tabIndex={0} role="button" aria-pressed={selected.includes(feature.id)} aria-label={`${row.name}, доля нежилой площади ${pct(row.nonresidentialPercent)}`} onMouseEnter={() => setHover(feature.id)} onMouseLeave={() => setHover(undefined)} onFocus={() => setHover(feature.id)} onBlur={() => setHover(undefined)} onClick={() => { if (!dragged.current) select(mode === 'okrugs' ? district.okrugs[0] ?? feature.id : feature.id); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(mode === 'okrugs' ? district.okrugs[0] ?? feature.id : feature.id); } }}><title>{row.name}: жильё {pct(row.housingPercent)}, нежильё {pct(row.nonresidentialPercent)}</title></path>; })}
+        {parsed.shapes.map(feature => { const row = units.find(unit => unit.id === feature.id)!; const selection = stockShapeSelection(feature.id, selected, mode === 'okrugs' ? okrugs : undefined); return <path key={feature.id} d={feature.path} fill={stockColor(row.nonresidentialPercent)} fillRule="evenodd" vectorEffect="non-scaling-stroke" className={selection === 'mixed' ? 'partly-selected' : selection ? 'selected' : ''} tabIndex={0} role="button" aria-pressed={selection} aria-label={`${row.name}, доля нежилой площади ${pct(row.nonresidentialPercent)}`} onMouseEnter={() => setHover(feature.id)} onMouseLeave={() => setHover(undefined)} onFocus={() => setHover(feature.id)} onBlur={() => setHover(undefined)} onClick={() => { if (!dragged.current) select(feature.id); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(feature.id); } }}><title>{row.name}: жильё {pct(row.housingPercent)}, нежильё {pct(row.nonresidentialPercent)}</title></path>; })}
       </svg>
       <div className="stock-map-attribution">Границы: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a></div>
     </>}
@@ -93,7 +94,7 @@ export default function MoscowProperty({ query, change }: { query: string; chang
     {!report || !city ? <div className="load-state" role={error ? 'alert' : 'status'}>{error ? <AlertCircle /> : <RefreshCw className="loading-icon" />}<p>{error || 'Загрузка существующего положения…'}</p>{error && <><button onClick={() => retry(n => n + 1)}>Повторить</button><button onClick={clear}>Вся Москва</button></>}</div> : <>
       <div className="stock-city-kpis">
         <article className="stock-kpi"><span><Building2 size={20} />Всего недвижимости</span><div><strong>{million(city.totalM2)}</strong><small>млн м²</small></div><p>Общая площадь объектов Москвы</p></article>
-        <article className="stock-kpi"><span><House size={20} />Жилые объекты</span><div><strong>{million(city.housingM2)}</strong><small>млн м²</small></div><dl className="stock-housing-split"><div><dt>В жилой площади:</dt><dd>{million(city.housingLivingM2)} млн м²</dd></div><div><dt>В нежилой площади:</dt><dd>{million(city.housingNonlivingM2)} млн м²</dd></div></dl><p>{pct(city.housingPercent)} от площади города</p></article>
+        <article className="stock-kpi"><span><House size={20} />Жилые объекты</span><p className="stock-metric-caption">Общая площадь</p><div><strong>{housingMillion(city.housingM2)}</strong><small>млн м²</small></div><dl className="stock-housing-split"><div><dt>Жилая площадь:</dt><dd>{housingMillion(city.housingLivingM2)} млн м²</dd></div></dl><p>{pct(city.housingPercent)} от площади города</p></article>
         <article className="stock-kpi"><span><Building2 size={20} />Нежилые объекты</span><div><strong>{million(city.nonresidentialM2)}</strong><small>млн м²</small></div><p>{pct(city.nonresidentialPercent)} от площади города</p></article>
       </div>
       <section className="section stock-geography"><div className="section-heading"><div><h2>Площади по территориям Москвы</h2><p>Выберите несколько округов или районов. Итоги ниже рассчитаны по выбранной территории.</p></div><ExcelExportButton rows={exportRows} filename={`moscow-stock-selection-${report.sourceDate}`} label="Скачать итоги выбранной территории в Excel" text /></div>
@@ -104,17 +105,19 @@ export default function MoscowProperty({ query, change }: { query: string; chang
           <span className="muted">{selectedIds.length ? `Выбрано районов: ${selectedIds.length}` : 'Вся Москва'}</span>
         </div>
         <div className="stock-map-mode" role="group" aria-label="Выбор на карте"><span>На карте:</span><button aria-pressed={mode === 'districts'} onClick={() => change({ map: null })}>Районы</button><button aria-pressed={mode === 'okrugs'} onClick={() => change({ map: 'okrugs' })}>Округа</button></div>
-        <div className="stock-geography-grid"><DistrictMap districts={report.districts} okrugs={report.okrugs} selected={selectedIds} mode={mode} select={mode === 'districts' ? toggleDistrict : toggleOkrug} />
+        <div className="stock-territory-panel" aria-busy={loading}><div className="stock-geography-grid"><DistrictMap districts={report.districts} okrugs={report.okrugs} selected={selectedIds} mode={mode} select={mode === 'districts' ? toggleDistrict : toggleOkrug} />
           <aside className="stock-map-summary" aria-busy={loading}><span className="eyebrow">{selected?.id === 'city' ? 'ГОРОД В ЦЕЛОМ' : 'ВЫБРАННАЯ ТЕРРИТОРИЯ'}</span><h3>{scopeName}</h3>{selected && <>
             <p className="muted">{selected.id === 'city' ? 'Москва' : `${report.selection.districtIds.length} районов · ${selected.okrugs.join(', ')}`}</p><Ratio row={selected} />
-            <dl><div><dt>Всего площади</dt><dd>{thousand(selected.totalM2)}<small>тыс. м²</small></dd></div><div><dt>Жилые объекты</dt><dd>{thousand(selected.housingM2)}<small>тыс. м²</small></dd></div><div><dt>В жилой площади:</dt><dd>{thousand(selected.housingLivingM2)}<small>тыс. м²</small></dd></div><div><dt>В нежилой площади:</dt><dd>{thousand(selected.housingNonlivingM2)}<small>тыс. м²</small></dd></div><div><dt>Нежилые объекты</dt><dd>{thousand(selected.nonresidentialM2)}<small>тыс. м²</small></dd></div><div><dt>Нежилая площадь на жителя</dt><dd>{number(selected.nonresidentialPerPersonM2, 1)}<small>м² / чел.</small></dd></div></dl>
+            <dl><div><dt>Всего площади</dt><dd>{thousand(selected.totalM2)}<small>тыс. м²</small></dd></div><div className="stock-summary-housing"><dt>Жилые объекты</dt><dd className="stock-summary-housing-breakdown"><dl><div><dt>Общая площадь</dt><dd>{housingMillion(selected.housingM2)}<small>млн м²</small></dd></div><div><dt>Жилая площадь</dt><dd>{housingMillion(selected.housingLivingM2)}<small>млн м²</small></dd></div></dl></dd></div><div><dt>Нежилые объекты</dt><dd>{thousand(selected.nonresidentialM2)}<small>тыс. м²</small></dd></div><div><dt>Нежилая площадь на жителя</dt><dd>{number(selected.nonresidentialPerPersonM2, 1)}<small>м² / чел.</small></dd></div></dl>
             <p className="stock-population-note">Население: {number(selected.population)} чел. на {date(report.populationDate)}</p>
           </>}{loading && <p role="status">Обновление выбранной территории…</p>}</aside>
         </div>
+        {selected && !error && <div className={`stock-territory-groups ${loading ? 'stock-detail-loading' : ''}`}><h3>Функциональный состав · {scopeName}</h3>
+        <div className="stock-group-cards">{selected.groups.map(group => <article key={group.id} style={{ borderTopColor: groupColors[group.id] }}><h3>{group.label}</h3><div className="stock-group-value">{thousand(group.areaM2)}<small>тыс. м²</small></div><div className="stock-group-share"><i style={{ width: `${group.sharePercent ?? 0}%`, background: groupColors[group.id] }} /></div><p>{pct(group.sharePercent)} нежилой площади</p><p className="muted">{number(group.perPersonM2, 2)} м² на жителя</p></article>)}</div>
+        </div>}
+        </div>
       </section>
       {error ? <div className="stock-load-error" role="alert"><AlertCircle size={18} /><p>{error}</p><button onClick={() => retry(n => n + 1)}>Повторить</button><button onClick={clear}>Вернуться к Москве</button></div> : selected && <div className={`stock-detail ${loading ? 'stock-detail-loading' : ''}`} aria-busy={loading}>
-        <div className="stock-detail-heading"><div><span className="eyebrow">СОСТАВ НЕДВИЖИМОСТИ</span><h2>{scopeName}</h2></div><span className="stock-detail-badge">{selected.id === 'city' ? 'Весь город' : `Районов: ${report.selection.districtIds.length}`}</span></div>
-        <div className="stock-group-cards">{selected.groups.map(group => <article key={group.id} style={{ borderTopColor: groupColors[group.id] }}><h3>{group.label}</h3><div className="stock-group-value">{thousand(group.areaM2)}<small>тыс. м²</small></div><div className="stock-group-share"><i style={{ width: `${group.sharePercent ?? 0}%`, background: groupColors[group.id] }} /></div><p>{pct(group.sharePercent)} нежилой площади</p><p className="muted">{number(group.perPersonM2, 2)} м² на жителя</p></article>)}</div>
         <section className="section"><div className="section-heading"><div><h2>Площадь по назначению</h2><p>Классификация ФНО и функциональные группы</p></div><ExcelExportButton rows={[["Территория", 'Назначение', 'Группа', 'Площадь, м²', 'Записей', 'Дата среза'], ...(selected.categories ?? []).map(row => [selected.name, row.label, categoryGroup(row.group, selected), row.areaM2, row.records, report.sourceDate])]} filename={`moscow-stock-categories-${report.sourceDate}-${selected.id}`} label="Скачать площади по назначению в Excel" /></div>
           <div className="table-wrap"><table><thead><tr><th>Назначение</th><th>Группа</th><th>Площадь, тыс. м²</th><th>Доля общей площади</th><th>Записей</th></tr></thead><tbody>{selected.categories?.map(row => <tr key={row.id}><th scope="row">{row.label}</th><td><span className="stock-group-label">{categoryGroup(row.group, selected)}</span></td><td>{thousand(row.areaM2)}</td><td>{pct(selected.totalM2 ? row.areaM2 / selected.totalM2 * 100 : null)}</td><td>{number(row.records)}</td></tr>)}</tbody><tfoot><tr><th>Итого</th><td /><td>{thousand(selected.totalM2)}</td><td>100%</td><td>{number(selected.records)}</td></tr></tfoot></table></div>
         </section>

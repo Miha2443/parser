@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { stockColor, stockReport, stockShapes, stockExportRows, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
+import { stockColor, stockReport, stockShapes, stockShapeSelection, stockExportRows, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
 
 const source = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-11-05.json', import.meta.url), 'utf8'));
 const report = { ...source, selected: source.city, okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } };
 const geometry = JSON.parse(readFileSync(new URL('../public/moscow-property-districts.geojson', import.meta.url), 'utf8'));
+const okrugGeometry = JSON.parse(readFileSync(new URL('../public/moscow-property-okrugs.geojson', import.meta.url), 'utf8'));
+const okrugs = okrugGeometry.features.map(feature => ({ ...feature.properties }));
 
 test('color bands have explicit lower-inclusive boundaries and missing is gray', () => {
   assert.notEqual(stockColor(29.999), stockColor(30));
@@ -24,6 +26,21 @@ test('all 132 districts project to selectable shapes with valid bounds', () => {
   const mismatch = structuredClone(geometry);
   mismatch.features.pop();
   assert.throws(() => stockShapes(mismatch, source.districts), /Границы/);
+});
+
+test('okrug mode projects 12 selectable merged zones, including multipart territories', () => {
+  const { shapes, bounds } = stockShapes(okrugGeometry, okrugs);
+  assert.equal(shapes.length, 12);
+  assert.equal(new Set(shapes.map(row => row.id)).size, 12);
+  assert.ok(bounds.every(Number.isFinite));
+  assert.ok(okrugGeometry.features.some(feature => feature.geometry.coordinates.length > 1));
+  const covered = okrugs.flatMap(row => row.districtIds);
+  assert.equal(covered.length, 132);
+  assert.equal(new Set(covered).size, 132);
+  const cao = okrugs.find(row => row.id === 'ЦАО');
+  assert.equal(stockShapeSelection('ЦАО', [], okrugs), false);
+  assert.equal(stockShapeSelection('ЦАО', [cao.districtIds[0]], okrugs), 'mixed');
+  assert.equal(stockShapeSelection('ЦАО', cao.districtIds, okrugs), true);
 });
 
 test('city and district reports preserve actual selected data; invalid IDs do not fall back', () => {

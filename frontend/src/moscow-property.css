@@ -10,6 +10,8 @@
 .stock-kpi strong { font-size: clamp(24px, 2.8vw, 37px); letter-spacing: -1px; line-height: 1.15; }
 .stock-kpi small, .stock-group-value small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
 .stock-kpi p { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.stock-kpi .stock-metric-caption { margin-top: 16px; }
+.stock-kpi .stock-metric-caption + div { margin-top: 4px; }
 .stock-map-filters { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; }
 .stock-housing-split { margin: 14px 0 0; font-size: 11px; }
 .stock-housing-split > div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
@@ -33,6 +35,15 @@
 .stock-map-filters select, .stock-search { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); color: var(--text); font: inherit; }
 .stock-map-filters > .muted { font-size: 11px; padding-bottom: 10px; }
 .stock-geography-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stock-territory-panel { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.stock-territory-panel .stock-geography-grid { border: 0; border-radius: 0; }
+.stock-territory-groups { padding: 18px 22px 22px; border-top: 1px solid var(--line); }
+.stock-territory-groups > h3 { margin: 0 0 15px; font-size: 13px; font-weight: 650; }
+.stock-territory-groups .stock-group-cards { margin-bottom: 0; }
+.stock-territory-groups .stock-group-cards article { padding: 16px 18px; border-radius: 6px; }
+.stock-territory-groups .stock-group-cards h3 { margin-bottom: 12px; }
+.stock-territory-groups .stock-group-value { font-size: clamp(20px, 2vw, 26px); }
+.stock-territory-groups .stock-group-share { margin-top: 14px; }
 .stock-map-wrap { min-width: 0; background: #f7f9fa; position: relative; }
 .stock-map-caption { height: 66px; padding: 16px 18px 0; display: grid; align-content: start; gap: 5px; font-size: 12px; }
 .stock-map-caption span { color: var(--muted); font-size: 11px; }
@@ -42,6 +53,7 @@
 .stock-district-map path { stroke: #fff; stroke-width: 1; transition: fill .15s; cursor: pointer; }
 .stock-district-map path:hover, .stock-district-map path:focus { filter: brightness(.92); outline: none; stroke: #263d4c; stroke-width: 1.5; }
 .stock-district-map path.selected { stroke: #263d4c; stroke-width: 3; }
+.stock-district-map path.partly-selected { stroke: #263d4c; stroke-width: 2; stroke-dasharray: 4 3; }
 .stock-map-attribution { text-align: right; padding: 5px 12px 9px; font-size: 9px; color: var(--muted); }
 .stock-map-attribution a { text-decoration: underline; }
 .stock-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; padding: 15px; border-top: 1px solid var(--line); font-size: 10px; }
@@ -62,6 +74,9 @@
 .stock-map-summary dt { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
 .stock-map-summary dd { margin: 0; font-size: 17px; font-weight: 650; }
 .stock-map-summary dd small { margin-left: 6px; font-size: 10px; color: var(--muted); font-weight: 400; }
+.stock-map-summary .stock-summary-housing > dt { color: var(--text); font-weight: 650; }
+.stock-map-summary .stock-summary-housing-breakdown { margin-top: 8px; }
+.stock-map-summary .stock-summary-housing dl > div { border: 0; padding: 6px 0; }
 .stock-population-note { color: var(--muted); }
 .stock-detail-heading { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 20px; }
 .stock-detail-heading h2 { font-size: 26px; margin: 8px 0 0; }

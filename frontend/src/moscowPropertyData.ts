@@ -64,6 +64,11 @@ export function stockShapes(data: BoundaryCollection, districts: StockDistrict[]
   });
   return { shapes, bounds: extent(all) };
 }
+export function stockShapeSelection(identifier: string, selected: string[], okrugs?: StockOkrug[]): boolean | 'mixed' {
+  const members = okrugs?.find(row => row.id === identifier)?.districtIds ?? [identifier];
+  const count = members.filter(id => selected.includes(id)).length;
+  return count === 0 ? false : count === members.length ? true : 'mixed';
+}
 function extent(points: number[][]): number[] {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const [x, y] of points) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }

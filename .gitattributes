@@ -1,5 +1,8 @@
 # Keep the byte-verified generated snapshot independent of Windows newline conversion.
 frontend/public/profile-snapshot.json text eol=lf
+data/imports/moscow-property-*.json text eol=lf
+data/imports/moscow-property-*.xlsx binary
+frontend/public/moscow-property-districts.geojson text eol=lf
 *.sh text eol=lf
 *.service text eol=lf
 *.timer text eol=lf

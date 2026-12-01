@@ -321,6 +321,10 @@ def verify_inventory(root, publication):
     if preferential is not None:
         from docker.preferential import verify_snapshot as verify_preferential
         verify_preferential(root, preferential)
+    stock = supplemental.get("moscow_property")
+    if stock is not None:
+        from docker.moscow_property import verify_snapshot as verify_property
+        verify_property(root, stock)
 
 
 def verify_manifest(root):
@@ -385,6 +389,15 @@ def manifest_signature(root):
     preferential_file = root / preferential_relative
     if preferential_file.exists() or preferential is not None and preferential.get("state") != "unavailable":
         files.add(preferential_file)
+    stock = supplemental.get("moscow_property")
+    if stock is not None and not isinstance(stock, dict):
+        raise RuntimeError("Invalid Moscow property declaration")
+    from pipeline.moscow_property import RELATIVE as stock_relative
+    from docker.moscow_property import RAW_RELATIVE as stock_raw_relative
+    for relative in (stock_relative, stock_raw_relative):
+        file = root / relative
+        if file.exists() or stock is not None and stock.get("state") != "unavailable":
+            files.add(file)
     for identifier in indicator_ids({alias for alias, row in publication.get("sources", {}).items() if row["state"] != "unavailable"}):
         path = root / "data/processed" / (identifier + ".pkl")
         if path.exists():

@@ -315,6 +315,14 @@ _MARKET_CATALOG = {**_META, **_fields(regions=[_CHOICE], permitKinds=[_CHOICE], 
 _MORTGAGE_CATALOG = {**_META, **_fields("defaultRegion", regions=[_fields("id label", periods=[_scalar], characteristicPeriods=[_scalar])], months=[_CHOICE])}
 
 _ROUTES = {
+    "/api/v1/moscow-property": _fields("schemaVersion version sourceDate populationDate",
+        city=_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
+            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")]),
+        districts=[_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
+            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")])],
+        selected=_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
+            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")],
+            categories=[_fields("id label areaM2 records group")], types=[_fields("label areaM2 records")])),
     "/api/v1/catalog": _PROFILES, "/api/v1/profile": _PROFILES,
     "/api/v1/apartments": _APARTMENTS, "/api/v1/apartments/developer": _APARTMENT_DETAIL,
     "/api/v1/apartments/catalog": {**_META, **_fields(regions=[_CHOICE], developersByRegion=_mapping([_fields("id name place")]))},

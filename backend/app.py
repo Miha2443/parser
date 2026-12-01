@@ -60,6 +60,8 @@ def create_app(service=None, apartments_service=None, sales_service=None, *, aut
     app.include_router(create_construction_router(DataContext.from_environment(), call))
     from backend.construction_tree_routes import create_router as create_construction_tree_router
     app.include_router(create_construction_tree_router(context, call))
+    from backend.moscow_property_routes import create_router as create_moscow_property_router
+    app.include_router(create_moscow_property_router(context, call))
     from backend.construction_pages_routes import create_router as create_construction_pages_router
     app.include_router(create_construction_pages_router(context, call))
     from backend.table_export import create_router as create_table_export_router

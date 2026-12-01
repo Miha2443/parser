@@ -1,0 +1,79 @@
+.moscow-stock-page .page-heading { align-items: flex-start; }
+.moscow-stock-page .page-heading p { margin: 8px 0 0; }
+.stock-source-date { display: grid; gap: 5px; text-align: right; white-space: nowrap; }
+.stock-source-date span { color: var(--muted); font-size: 11px; }
+.stock-source-date strong { font-size: 16px; }
+.stock-city-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
+.stock-kpi { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 22px; min-width: 0; }
+.stock-kpi > span { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.stock-kpi > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 16px; }
+.stock-kpi strong { font-size: clamp(24px, 2.8vw, 37px); letter-spacing: -1px; line-height: 1.15; }
+.stock-kpi small, .stock-group-value small, .stock-focus-cards small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+.stock-kpi p { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.stock-map-filters { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; }
+.stock-map-filters label { display: grid; gap: 7px; min-width: 250px; font-size: 12px; }
+.stock-map-filters select, .stock-search { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); color: var(--text); font: inherit; }
+.stock-map-filters > .muted { font-size: 11px; padding-bottom: 10px; }
+.stock-geography-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stock-map-wrap { min-width: 0; background: #f7f9fa; position: relative; }
+.stock-map-caption { height: 66px; padding: 16px 18px 0; display: grid; align-content: start; gap: 5px; font-size: 12px; }
+.stock-map-caption span { color: var(--muted); font-size: 11px; }
+.stock-map-controls { position: absolute; z-index: 1; right: 12px; top: 78px; display: grid; gap: 5px; }
+.stock-map-controls button { background: white; box-shadow: 0 1px 5px #132f4014; }
+.stock-district-map { display: block; width: 100%; height: 535px; touch-action: pan-y; cursor: grab; padding: 8px; }
+.stock-district-map path { stroke: #fff; stroke-width: 1; transition: fill .15s; cursor: pointer; }
+.stock-district-map path:hover, .stock-district-map path:focus { filter: brightness(.92); outline: none; stroke: #263d4c; stroke-width: 1.5; }
+.stock-district-map path.selected { stroke: #263d4c; stroke-width: 3; }
+.stock-map-attribution { text-align: right; padding: 5px 12px 9px; font-size: 9px; color: var(--muted); }
+.stock-map-attribution a { text-decoration: underline; }
+.stock-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; padding: 15px; border-top: 1px solid var(--line); font-size: 10px; }
+.stock-map-legend span { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+.stock-map-legend i { width: 12px; height: 12px; border-radius: 2px; }
+.stock-map-summary { padding: 26px 22px; border-left: 1px solid var(--line); background: var(--panel); }
+.stock-map-summary h3 { margin: 12px 0 6px; font-size: 23px; line-height: 1.3; }
+.stock-map-summary > p { font-size: 11px; line-height: 1.6; }
+.stock-ratio { margin: 27px 0 22px; }
+.stock-ratio-values { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; }
+.stock-ratio-values strong { display: block; margin-top: 6px; font-size: 19px; }
+.stock-ratio-values > span:last-child { text-align: right; }
+.stock-ratio-bar { height: 12px; border-radius: 4px; overflow: hidden; display: flex; gap: 2px; margin-top: 10px; }
+.stock-ratio-bar i:first-child { background: #5d8c77; }
+.stock-ratio-bar i:last-child { background: #b99365; }
+.stock-map-summary dl { margin: 0; }
+.stock-map-summary dl > div { border-top: 1px solid var(--line); padding: 13px 0; }
+.stock-map-summary dt { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.stock-map-summary dd { margin: 0; font-size: 17px; font-weight: 650; }
+.stock-map-summary dd small { margin-left: 6px; font-size: 10px; color: var(--muted); font-weight: 400; }
+.stock-population-note { color: var(--muted); }
+.stock-detail-heading { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 20px; }
+.stock-detail-heading h2 { font-size: 26px; margin: 8px 0 0; }
+.stock-detail-badge { border: 1px solid var(--line); border-radius: 20px; padding: 7px 12px; font-size: 11px; }
+.stock-group-cards, .stock-focus-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stock-group-cards { margin-bottom: 25px; }
+.stock-group-cards article { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid; padding: 22px; border-radius: 10px; min-width: 0; }
+.stock-group-cards h3, .stock-focus-cards h3 { font-size: 14px; margin: 0 0 16px; }
+.stock-group-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: clamp(20px, 2.3vw, 29px); font-weight: 650; }
+.stock-group-value small { margin-left: 0; white-space: nowrap; }
+.stock-group-share { height: 5px; background: #edf0f2; border-radius: 3px; margin-top: 20px; overflow: hidden; }
+.stock-group-share i { height: 100%; display: block; }
+.stock-group-cards p { font-size: 12px; margin: 9px 0 0; }
+.stock-focus-cards article { border-right: 1px solid var(--line); padding: 4px 20px 4px 0; }
+.stock-focus-cards article:last-child { border-right: none; }
+.stock-focus-cards strong { font-size: 24px; }
+.stock-focus-cards p, .stock-help { font-size: 11px; line-height: 1.7; color: var(--muted); }
+.stock-help { margin-top: 18px; }
+.stock-search { width: min(100%, 400px); margin: 0 0 16px; font-size: 12px; }
+.stock-type-table { max-height: 430px; overflow: auto; }
+.stock-type-table thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.stock-group-label { color: var(--muted); font-size: 10px; }
+.stock-detail-loading { opacity: .5; pointer-events: none; }
+.stock-load-error { padding: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stock-district-table summary, .stock-methodology summary { font-size: 13px; font-weight: 650; cursor: pointer; padding: 3px 0; }
+.stock-district-table[open] summary, .stock-methodology[open] summary { margin-bottom: 20px; }
+.stock-methodology p { font-size: 12px; line-height: 1.8; max-width: 1050px; color: var(--muted); }
+.stock-district-link { padding: 0; display: inline-flex; gap: 4px; align-items: center; background: none; border: 0; text-align: left; color: inherit; font: inherit; }
+.stock-district-link:hover { color: var(--accent); }
+@media (max-width: 1150px) { .stock-geography-grid { grid-template-columns: minmax(0, 1fr) 245px; } .stock-map-summary { padding: 22px 16px; } .stock-city-kpis { gap: 10px; } .stock-kpi { padding: 18px; } }
+@media (max-width: 800px) { .stock-geography-grid { grid-template-columns: minmax(0, 1fr); } .stock-map-summary { border-left: 0; border-top: 1px solid var(--line); } .stock-map-summary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; } .stock-ratio { margin: 18px 0; } .stock-district-map { height: 460px; } .stock-city-kpis { grid-template-columns: minmax(0, 1fr); } .stock-group-cards { grid-template-columns: minmax(0, 1fr); } .stock-kpi > div { margin-top: 10px; } .stock-kpi strong { font-size: 31px; } .stock-group-value { font-size: 28px; } }
+@media (max-width: 560px) { .moscow-stock-page .page-heading { gap: 18px; flex-wrap: wrap; } .stock-source-date { text-align: left; } .stock-map-filters label { min-width: 0; width: 100%; } .stock-map-filters select { width: 100%; } .stock-focus-cards { grid-template-columns: minmax(0, 1fr); } .stock-focus-cards article { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 0; } .stock-focus-cards article:last-child { border-bottom: none; } .stock-district-map { height: 400px; } .stock-map-caption { height: 75px; padding-right: 12px; } .stock-map-summary dd { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .stock-district-map path { transition: none; } }

@@ -40,6 +40,11 @@ def probe(base="http://127.0.0.1:8000", expected=None, *, identity_only=False):
                 return {"sourceUnavailable": True, "sources": sorted(blocked)}
             raise
     validate_pages(get, source_states=health.get("sources", {}))
+    from pipeline.data_access import DataContext
+    from pipeline.moscow_property import RELATIVE as property_relative
+    if (DataContext.from_environment().root / property_relative).is_file():
+        from docker.moscow_property import validate_api_payload
+        validate_api_payload(get("/api/v1/moscow-property"))
 
 
 if __name__ == "__main__":

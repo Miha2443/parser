@@ -32,6 +32,7 @@ PASSWORDS = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 HASH_SLOTS = threading.BoundedSemaphore(4)
 AUTH_PATHS = frozenset({"/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout"})
 GRAPH_PATHS = frozenset({
+    "/api/v1/moscow-property",
     "/api/v1/catalog", "/api/v1/profile", "/api/v1/apartments/catalog", "/api/v1/apartments",
     "/api/v1/apartments/developer", "/api/v1/sales/catalog", "/api/v1/sales",
     "/api/v1/construction/catalog", "/api/v1/construction", "/api/v1/construction/permits",

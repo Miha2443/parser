@@ -8,7 +8,7 @@
 .demo-stock-totals span { color: var(--muted); font-size: clamp(12px, 1cqw, 24px); white-space: nowrap; }
 .demo-stock-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; min-height: 0; min-width: 0; }
 .demo-stock-map { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.demo-stock-map svg { display: block; width: 100%; flex: 1 1 0; min-height: 220px; margin-block: 8px; }
+.demo-stock-map svg { display: block; width: 100%; flex: 1 1 0; min-height: 220px; margin-block: 8px; overflow: hidden; }
 .demo-stock-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: clamp(10px, .8cqw, 20px); color: var(--muted); }
 .demo-stock-map-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .demo-stock-map-legend i { width: .9em; height: .9em; border-radius: 2px; }

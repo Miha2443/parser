@@ -6,6 +6,9 @@ const value = (areaM2: number) => new Intl.NumberFormat('ru-RU', { maximumFracti
 const pct = (share: number | null) => share === null ? '—' : `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(share)}%`;
 
 export function DemoMoscowStock({ data }: { data: DemoMoscowStockData }) {
+  const [x, y, width, height] = data.map.bounds, zoom = 1.22;
+  // Keep the north edge visible; the southern tip may extend below the frame.
+  const mapView = [x + width * (1 - 1 / zoom) / 2, y, width / zoom, height / zoom];
   return <div className="demo-stock-content">
     <div className="demo-stock-totals">{data.totals.map(row => <section key={row.id} aria-label={row.label} style={{ borderTopColor: row.color }}>
       <h2>{row.label}</h2><p><strong>{value(row.areaM2)}</strong><span>млн м²</span></p>
@@ -13,7 +16,7 @@ export function DemoMoscowStock({ data }: { data: DemoMoscowStockData }) {
     <div className="demo-stock-body">
       <section className="demo-stock-map" aria-label="Доля нежилой площади по районам Москвы">
         <h2>Доля нежилой площади по районам</h2>
-        <svg viewBox={data.map.bounds.join(' ')} role="img" aria-label="Карта районов Москвы: цвет показывает долю нежилой площади">
+        <svg viewBox={mapView.join(' ')} preserveAspectRatio="xMidYMin meet" role="img" aria-label="Карта районов Москвы: цвет показывает долю нежилой площади">
           {data.map.shapes.map(shape => <path key={shape.id} d={shape.path} fill={shape.color} fillRule="evenodd" stroke="var(--panel)" strokeWidth="1" vectorEffect="non-scaling-stroke">
             <title>{`${shape.name} · Нежильё ${pct(shape.nonresidentialPercent)}`}</title>
           </path>)}

@@ -107,7 +107,7 @@ test('profile charts remain on their ordinary page but are excluded from the pre
 test('block source order omits profile and combines the regional market panels', async t => {
   const urls = [];
   t.mock.method(globalThis, 'fetch', async url => { urls.push(String(url)); return Response.json(blockFixtures.response(url)); });
-  assert.deepEqual(demoBlockSources.map(source => source.id), ['domrf', 'sales', 'annual', 'operational', 'linear', 'permits', 'mortgage', 'preferential', 'accounts', 'ipc', 'salary']);
+  assert.deepEqual(demoBlockSources.map(source => source.id), ['moscow-property', 'domrf', 'sales', 'annual', 'operational', 'linear', 'permits', 'mortgage', 'preferential', 'accounts', 'ipc', 'salary']);
   const charts = demoMainCharts(await demoBlockSources.find(source => source.id === 'sales').load(new AbortController().signal, { region: 'rf' }));
   const blocks = demoBlocks(charts);
   assert.equal(blocks.length, 1); assert.equal(blocks[0].layout, 'pair');
@@ -593,4 +593,68 @@ test('home has no update status or update request; brand and pinned Home use rea
   assert.doesNotMatch(home, /Последнее обновление|Свежесть источников|Обновить сводку/); assert.match(home, /href="\/demo"/);
   const sidebar = renderToStaticMarkup(createElement(Sidebar, { open: false, onClose() {}, compact: false, onCompact() {}, path: '/home', onNavigate() {} }));
   assert.match(sidebar, /<a class="brand" href="\/home" aria-label=/); assert.match(sidebar, /class="navigation-home"/); assert.match(sidebar, /aria-current="page"/);
+});
+
+const stockSeed = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-11-05.json', import.meta.url), 'utf8'));
+const stockGeometry = JSON.parse(readFileSync(new URL('../public/moscow-property-districts.geojson', import.meta.url), 'utf8'));
+const stockFixture = () => ({ ...structuredClone(stockSeed), selected: structuredClone(stockSeed.city), okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } });
+
+test('existing-stock demonstration is one selectable screen with a coherent city/map snapshot', async t => {
+  const report = stockFixture(), before = JSON.stringify(report), calls = [], signal = new AbortController().signal;
+  // A district previously selected on the ordinary page must not change this city-wide screen.
+  report.selected = report.districts[0];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(url); assert.equal(options.signal, signal); assert.equal(options.credentials, 'same-origin');
+    return Response.json(url === '/api/v1/moscow-property' ? report : stockGeometry);
+  });
+  const source = demoBlockSources.find(source => source.id === 'moscow-property');
+  const charts = demoMainCharts(await source.load(signal));
+  const blocks = demoBlocks(charts), block = blocks[0], data = block.charts[0].stock;
+  assert.deepEqual(calls, ['/api/v1/moscow-property', '/moscow-property-districts.geojson']);
+  assert.equal(blocks.length, 1); assert.equal(block.layout, 'stock'); assert.equal(block.title, 'Существующее положение');
+  assert.equal(block.sourceTitle, 'Недвижимость Москвы'); assert.match(block.context, /05\.11\.2026/);
+  assert.deepEqual(demoBlockSelection(blocks, new Set()), []);
+  assert.deepEqual(demoBlockSelection(blocks, new Set([block.id])), [block]);
+  assert.deepEqual(demoBlockSelection(blocks, new Set(['moscow-property/housing'])), []);
+  assert.equal(data.version, report.version);
+  assert.deepEqual(data.totals.map(row => row.areaM2), [report.city.totalM2, report.city.housingM2, report.city.nonresidentialM2]);
+  assert.ok(Math.abs(data.housingPercent + data.nonresidentialPercent - 100) < 1e-10);
+  assert.equal(data.map.shapes.length, 132);
+  assert.equal(new Set(data.map.shapes.map(shape => shape.id)).size, 132);
+  assert.ok(data.map.bounds.every(Number.isFinite));
+  assert.ok(data.map.shapes.every(shape => shape.path.startsWith('M') && /^#[a-f0-9]{6}$/i.test(shape.color)));
+  assert.deepEqual(data.groups.map(group => group.id), ['social', 'mpt', 'utilities']);
+  assert.ok(data.groups.reduce((sum, group) => sum + group.sharePercent, 0) < 100, 'do not distribute dachas among three functional groups');
+  for (const group of data.groups) assert.equal(group.sharePercent, group.areaM2 / report.city.nonresidentialM2 * 100);
+  report.selected = structuredClone(stockSeed.city);
+  assert.equal(JSON.stringify(report), before, 'the display adapter does not mutate source values');
+});
+
+test('existing-stock screen renders only three totals, map, shares and functional groups', async () => {
+  const { moscowStockDemo } = await import('./demoMoscowStockData.ts');
+  const { DemoMoscowStock } = await import('./DemoMoscowStock.tsx');
+  const { createElement } = await import('react'), { renderToStaticMarkup } = await import('react-dom/server');
+  const chart = moscowStockDemo(stockFixture(), stockGeometry), before = JSON.stringify(chart.stock);
+  const html = renderToStaticMarkup(createElement(DemoMoscowStock, { data: chart.stock }));
+  for (const label of ['Всего недвижимости', 'Жилые объекты', 'Нежилые объекты', '644,7', '407,7', '237', '63,2%', '36,8%', 'СОЦ-БЫТ', 'МПТ', 'ЖКХ']) assert.ok(html.includes(label), label);
+  assert.equal((html.match(/<path /g) ?? []).length, 132);
+  assert.match(html, /Доля нежилой площади по районам/); assert.match(html, /openstreetmap.org\/copyright/);
+  assert.doesNotMatch(html, /Жилая площадь|В жилой площади|В нежилой площади|Магазины|Школы|Поликлиники|категори|<button|<select|<input/);
+  assert.equal(JSON.stringify(chart.stock), before);
+});
+
+test('stock source fails explicitly on missing geometry, invalid composition, server errors and cancellation', async t => {
+  const { moscowStockDemo } = await import('./demoMoscowStockData.ts');
+  const geometry = structuredClone(stockGeometry); geometry.features.pop();
+  assert.throws(() => moscowStockDemo(stockFixture(), geometry), /Границы/);
+  const report = stockFixture(); report.city.groups.pop();
+  assert.throws(() => moscowStockDemo(report, stockGeometry), /функционального состава/);
+  report.city.groups = stockSeed.city.groups.map(group => ({ ...group, areaM2: stockSeed.city.nonresidentialM2 }));
+  assert.throws(() => moscowStockDemo(report, stockGeometry), /превышает/);
+  const source = demoBlockSources.find(source => source.id === 'moscow-property');
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 503 }));
+  await assert.rejects(source.load(new AbortController().signal), /503/);
+  const controller = new AbortController(); controller.abort();
+  globalThis.fetch = async (_url, options) => options.signal.throwIfAborted();
+  await assert.rejects(source.load(controller.signal), { name: 'AbortError' });
 });

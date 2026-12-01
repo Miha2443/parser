@@ -1,7 +1,9 @@
 import { demoSources, type DemoChart, type DemoSource } from './demoData';
 import { demoSlides, type DemoSlide } from './demoSlides';
+import { demoMoscowStockSource } from './demoMoscowStockData';
 
 const mainIds = new Set([
+  'moscow-property/stock',
   'domrf/construction', 'domrf/realization', 'domrf/sold', 'domrf/unsold', 'domrf/sales_not_open',
   'sales/monthly_percent', 'apartments/distribution',
   'annual/b1', 'annual/b2_1', 'operational/housing', 'operational/nonres',
@@ -19,14 +21,14 @@ export function demoMainCharts(charts: DemoChart[]): DemoChart[] {
   return charts.filter(chart => mainIds.has(chart.id));
 }
 
-export const demoBlockSources: DemoSource[] = demoSources.filter(source => !['profile', 'apartments'].includes(source.id)).map(source => source.id === 'sales' ? {
+export const demoBlockSources: DemoSource[] = [demoMoscowStockSource, ...demoSources.filter(source => !['profile', 'apartments'].includes(source.id)).map<DemoSource>(source => source.id === 'sales' ? {
   ...source, title: 'Распроданность, стройготовность и квартирография',
   load: async (signal, options) => {
     const sales = await source.load(signal, options);
     const apartments = await demoSources.find(source => source.id === 'apartments')!.load(signal, options);
     return [...sales, ...apartments].map(chart => ({ ...chart, scope: `market/${options?.region ?? 'msk'}` }));
   },
-} : source);
+} : source)];
 
 export type DemoBlock = DemoSlide & { empty: boolean };
 export function demoBlocks(charts: DemoChart[]): DemoBlock[] {

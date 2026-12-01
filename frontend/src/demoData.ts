@@ -19,6 +19,7 @@ import { characteristicChartOption, characteristicRows, characteristics, flowCha
 import { loadSalesCatalog, loadSalesData, salesChartRows, salesFilters } from './salesData.ts';
 import type { SalesChart } from './salesData';
 import type { Theme } from './types';
+import type { DemoMoscowStockData } from './demoMoscowStockData';
 
 export const DEMO_MIN_SECONDS = 15;
 export const DEMO_MAX_SECONDS = 1800;
@@ -33,6 +34,7 @@ export type DemoFocus = { group: string; cohort: string; title: string; detailTi
 export type DemoChart = {
   id: string; title: string; context: string; href: string; empty: boolean; rows: DemoRows;
   scope?: string;
+  stock?: DemoMoscowStockData;
   focus?: DemoFocus;
   summary?: DemoSummary;
   highlights?: DemoHighlight[];

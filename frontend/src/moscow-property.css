@@ -93,6 +93,8 @@
 .stock-group-label { color: var(--muted); font-size: 10px; }
 .stock-detail-loading { opacity: .5; pointer-events: none; }
 .stock-load-error { padding: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stock-export-control { max-width: 370px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.stock-export-control > [role=status] { font-size: 11px; line-height: 1.5; text-align: right; }
 .stock-methodology p { font-size: 12px; line-height: 1.8; max-width: 1050px; color: var(--muted); }
 @media (max-width: 1150px) { .stock-geography-grid { grid-template-columns: minmax(0, 1fr) 245px; } .stock-map-summary { padding: 22px 16px; } .stock-city-kpis { gap: 10px; } .stock-kpi { padding: 18px; } }
 @media (max-width: 800px) { .stock-geography-grid { grid-template-columns: minmax(0, 1fr); } .stock-map-summary { border-left: 0; border-top: 1px solid var(--line); } .stock-map-summary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; } .stock-ratio { margin: 18px 0; } .stock-district-map { height: 460px; } .stock-city-kpis { grid-template-columns: minmax(0, 1fr); } .stock-group-cards { grid-template-columns: minmax(0, 1fr); } .stock-kpi > div { margin-top: 10px; } .stock-kpi strong { font-size: 31px; } .stock-group-value { font-size: 28px; } }

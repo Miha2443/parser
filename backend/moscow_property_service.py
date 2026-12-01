@@ -50,6 +50,15 @@ class MoscowPropertyService:
         self._lock = threading.Lock()
         self._signature = self._data = None
 
+    def workbook_path(self):
+        canonical = self.context.root / RELATIVE
+        path = canonical.with_name("source.xlsx")
+        if not canonical.is_file() and self.context.root == Path(__file__).resolve().parents[1]:
+            path = self.context.root / WORKBOOK
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(self.context.root):
+            raise SourceUnavailable("Moscow property original workbook is unavailable")
+        return path
+
     def _load(self):
         path = self.context.root / RELATIVE
         # A development checkout can read its tracked aggregate directly. A

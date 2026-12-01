@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { stockColor, stockReport, stockShapes, stockShapeSelection, stockExportRows, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
+import { stockColor, stockReport, stockShapes, stockShapeSelection, stockExportUrl, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
 
 const source = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-11-05.json', import.meta.url), 'utf8'));
 const report = { ...source, selected: source.city, okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } };
@@ -51,15 +51,13 @@ test('city and district reports preserve actual selected data; invalid IDs do no
   assert.throws(() => stockReport({ ...report, city: { ...source.city, totalM2: 1 } }), /баланс/);
 });
 
-test('district export contains all city records, unassigned areas and raw square meters', () => {
-  const rows = stockExportRows(report);
-  assert.equal(rows.length, 2);
-  assert.equal(rows[1][1], source.city.totalM2);
-  assert.equal(rows[1][11], source.city.housingLivingM2);
-  assert.equal(rows[1][12], source.city.housingNonlivingM2);
-  assert.equal(rows[0][2], 'Жилые объекты, м²');
-  assert.equal(rows[1][4], source.city.nonresidentialPercent);
-  assert.equal(rows[1][10], '2026-11-05');
+test('Excel request preserves repeated territorial filters and pins the displayed data version', () => {
+  const query = new URLSearchParams([['district', 'district-a'], ['district', 'district-b'], ['okrug', 'ЦАО']]);
+  const url = new URL(stockExportUrl(query.toString(), 'categories', 'version-2026'), 'http://dashboard.test');
+  assert.deepEqual(url.searchParams.getAll('district'), ['district-a', 'district-b']);
+  assert.deepEqual(url.searchParams.getAll('okrug'), ['ЦАО']);
+  assert.equal(url.searchParams.get('kind'), 'categories');
+  assert.equal(url.searchParams.get('required_version'), 'version-2026');
 });
 
 test('multiple territories form a union, and a district can be removed from a selected okrug', () => {
@@ -86,5 +84,4 @@ test('dachas do not contribute to residential objects or their living/nonliving 
   assert.equal(source.city.housingM2, housing.areaM2);
   assert.equal(source.city.categories.find(row => row.id === 'dachas').group, 'other');
   assert.ok(Math.abs(source.city.housingLivingM2 + source.city.housingNonlivingM2 - housing.areaM2) < .01);
-  assert.ok(!stockExportRows(report)[0].some(label => label.includes('дач')));
 });

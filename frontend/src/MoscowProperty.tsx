@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Building2, House, MapPin, Maximize, Minus, Plus, RefreshCw, RotateCcw } from 'lucide-react';
 import { request } from './data';
 import { date, number } from './format';
-import { ExcelExportButton } from './ExcelExport';
+import MoscowStockExport from './MoscowStockExport';
 import { AnalystOnly } from './auth';
-import { selectionDistricts, stockBins, stockColor, stockExportRows, stockReport, stockShapeSelection, stockShapes, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData';
+import { selectionDistricts, stockBins, stockColor, stockReport, stockShapeSelection, stockShapes, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData';
 import type { BoundaryCollection, StockDistrict, StockOkrug, StockReport } from './moscowPropertyData';
 import './moscow-property.css';
 
@@ -88,7 +88,6 @@ export default function MoscowProperty({ query, change }: { query: string; chang
   const selectedIds = report ? selectionDistricts(report.districts, chosen, chosenOkrugs) : [];
   const selected = report?.selected, city = report?.city;
   const selectedOkrugs = report?.okrugs.filter(row => row.districtIds.every(id => selectedIds.includes(id))).map(row => row.id) ?? [];
-  const exportRows = useMemo(() => report ? stockExportRows(report) : [], [report]);
   const scopeName = selected?.id === 'selection' ? 'Выбранная территория' : selected?.name;
   return <main className="moscow-stock-page"><div className="page-heading"><div><div className="eyebrow">НЕДВИЖИМОСТЬ МОСКВЫ</div><h1>Существующее положение</h1><p className="muted">Жилые и нежилые объекты города · площади и функциональный состав</p></div>{report && <div className="stock-source-date"><span>Срез данных</span><strong>{date(report.sourceDate)}</strong></div>}</div>
     {!report || !city ? <div className="load-state" role={error ? 'alert' : 'status'}>{error ? <AlertCircle /> : <RefreshCw className="loading-icon" />}<p>{error || 'Загрузка существующего положения…'}</p>{error && <><button onClick={() => retry(n => n + 1)}>Повторить</button><button onClick={clear}>Вся Москва</button></>}</div> : <>
@@ -97,7 +96,7 @@ export default function MoscowProperty({ query, change }: { query: string; chang
         <article className="stock-kpi"><span><House size={20} />Жилые объекты</span><p className="stock-metric-caption">Общая площадь</p><div><strong>{housingMillion(city.housingM2)}</strong><small>млн м²</small></div><dl className="stock-housing-split"><div><dt>Жилая площадь:</dt><dd>{housingMillion(city.housingLivingM2)} млн м²</dd></div></dl><p>{pct(city.housingPercent)} от площади города</p></article>
         <article className="stock-kpi"><span><Building2 size={20} />Нежилые объекты</span><div><strong>{million(city.nonresidentialM2)}</strong><small>млн м²</small></div><p>{pct(city.nonresidentialPercent)} от площади города</p></article>
       </div>
-      <section className="section stock-geography"><div className="section-heading"><div><h2>Площади по территориям Москвы</h2><p>Выберите несколько округов или районов. Итоги ниже рассчитаны по выбранной территории.</p></div><ExcelExportButton rows={exportRows} filename={`moscow-stock-selection-${report.sourceDate}`} label="Скачать итоги выбранной территории в Excel" text /></div>
+      <section className="section stock-geography"><div className="section-heading"><div><h2>Площади по территориям Москвы</h2><p>Выберите несколько округов или районов. Итоги ниже рассчитаны по выбранной территории.</p></div><MoscowStockExport apiQuery={apiQuery} kind="map" version={report.version} sourceDate={report.sourceDate} disabled={loading || !!error} text /></div>
         <div className="stock-map-filters">
           <TerritoryPicker title="Округа" options={report.okrugs.map(row => ({ id: row.id, label: `${row.id} · ${row.label}` }))} chosen={selectedOkrugs} toggle={toggleOkrug} />
           <TerritoryPicker title="Районы" options={report.districts.map(row => ({ id: row.id, label: row.name }))} chosen={selectedIds} toggle={toggleDistrict} />
@@ -118,7 +117,7 @@ export default function MoscowProperty({ query, change }: { query: string; chang
         </div>
       </section>
       {error ? <div className="stock-load-error" role="alert"><AlertCircle size={18} /><p>{error}</p><button onClick={() => retry(n => n + 1)}>Повторить</button><button onClick={clear}>Вернуться к Москве</button></div> : selected && <div className={`stock-detail ${loading ? 'stock-detail-loading' : ''}`} aria-busy={loading}>
-        <section className="section"><div className="section-heading"><div><h2>Площадь по назначению</h2><p>Классификация ФНО и функциональные группы</p></div><ExcelExportButton rows={[["Территория", 'Назначение', 'Группа', 'Площадь, м²', 'Записей', 'Дата среза'], ...(selected.categories ?? []).map(row => [selected.name, row.label, categoryGroup(row.group, selected), row.areaM2, row.records, report.sourceDate])]} filename={`moscow-stock-categories-${report.sourceDate}-${selected.id}`} label="Скачать площади по назначению в Excel" /></div>
+        <section className="section"><div className="section-heading"><div><h2>Площадь по назначению</h2><p>Классификация ФНО и функциональные группы</p></div><MoscowStockExport apiQuery={apiQuery} kind="categories" version={report.version} sourceDate={report.sourceDate} disabled={loading || !!error} /></div>
           <div className="table-wrap"><table><thead><tr><th>Назначение</th><th>Группа</th><th>Площадь, тыс. м²</th><th>Доля общей площади</th><th>Записей</th></tr></thead><tbody>{selected.categories?.map(row => <tr key={row.id}><th scope="row">{row.label}</th><td><span className="stock-group-label">{categoryGroup(row.group, selected)}</span></td><td>{thousand(row.areaM2)}</td><td>{pct(selected.totalM2 ? row.areaM2 / selected.totalM2 * 100 : null)}</td><td>{number(row.records)}</td></tr>)}</tbody><tfoot><tr><th>Итого</th><td /><td>{thousand(selected.totalM2)}</td><td>100%</td><td>{number(selected.records)}</td></tr></tfoot></table></div>
         </section>
       </div>}

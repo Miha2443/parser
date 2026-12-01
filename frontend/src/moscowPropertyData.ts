@@ -76,10 +76,10 @@ function extent(points: number[][]): number[] {
   const pad = Math.max(maxX - minX, maxY - minY) * 0.035;
   return [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2];
 }
-export function stockExportRows(report: StockReport): (string | number | null)[][] {
-  return [['Территория', 'Общая площадь, м²', 'Жилые объекты, м²', 'Нежилые объекты, м²', 'Доля нежилых объектов, %', 'СОЦ-БЫТ, м²', 'МПТ, м²', 'ЖКХ, м²', 'Население на 01.01.2025', 'Нежилая площадь на жителя, м²', 'Дата среза', 'В жилой площади, м²', 'В нежилой площади, м²'],
-    ...[report.selected].map(row => [row.name, row.totalM2, row.housingM2, row.nonresidentialM2, row.nonresidentialPercent,
-      ...['social', 'mpt', 'utilities'].map(id => row.groups.find(group => group.id === id)?.areaM2 ?? null), row.population, row.nonresidentialPerPersonM2, report.sourceDate, row.housingLivingM2, row.housingNonlivingM2])];
+export function stockExportUrl(apiQuery: string, kind: 'map' | 'categories', version: string): string {
+  const params = new URLSearchParams(apiQuery);
+  params.set('kind', kind); params.set('required_version', version);
+  return `/api/v1/moscow-property/export?${params}`;
 }
 
 export function selectionDistricts(districts: StockDistrict[], chosen: string[], okrugs: string[]): string[] {

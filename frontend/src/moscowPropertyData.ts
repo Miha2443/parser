@@ -3,12 +3,14 @@ export type StockGroup = StockItem & { sharePercent: number | null; perPersonM2:
 export type StockDistrict = {
   id: string; name: string; okrugs: string[]; totalM2: number; housingM2: number; nonresidentialM2: number;
   dachasM2: number; housingPercent: number | null; nonresidentialPercent: number | null;
+  housingLivingM2: number; housingNonlivingM2: number;
   records: number; population: number | null; nonresidentialPerPersonM2: number | null;
-  groups: StockGroup[]; focus: (StockItem & { type: string })[];
-  categories?: (StockItem & { group: string })[]; types?: { label: string; areaM2: number; records: number }[];
+  groups: StockGroup[]; categories?: (StockItem & { group: string })[];
 };
+export type StockOkrug = StockDistrict & { label: string; districtIds: string[] };
 export type StockReport = { schemaVersion: number; version: string; sourceDate: string; populationDate: string;
   city: StockDistrict; districts: StockDistrict[]; selected: StockDistrict;
+  okrugs: StockOkrug[]; selection: { districts: string[]; okrugs: string[]; districtIds: string[] };
   source?: { file: string; rawSheet: string; summarySheet: string; areaColumn: string };
 };
 export const stockBins = [
@@ -25,13 +27,16 @@ export function stockColor(value: number | null): string {
 export function stockReport(value: unknown): StockReport {
   const data = value as StockReport;
   if (data?.schemaVersion !== 1 || !data.version || !/^\d{4}-\d{2}-\d{2}$/.test(data.sourceDate)
-    || !Array.isArray(data.districts) || !data.districts.length || !data.selected || !data.city
+    || !Array.isArray(data.districts) || !data.districts.length || !data.selected || !data.city || !Array.isArray(data.okrugs) || !data.selection
     || new Set(data.districts.map(row => row.id)).size !== data.districts.length) throw new Error('Не удалось прочитать данные недвижимости Москвы.');
-  for (const row of [data.city, data.selected, ...data.districts]) {
+  for (const row of [data.city, data.selected, ...data.districts, ...data.okrugs]) {
     if (!row.id || !row.name || ![row.totalM2, row.housingM2, row.nonresidentialM2].every(n => Number.isFinite(n) && n >= 0)
-      || Math.abs(row.totalM2 - row.housingM2 - row.nonresidentialM2) > 0.01 || !Array.isArray(row.groups)) throw new Error('Нарушен баланс площадей недвижимости Москвы.');
+      || Math.abs(row.totalM2 - row.housingM2 - row.nonresidentialM2) > 0.01 || !Array.isArray(row.groups)
+      || !Number.isFinite(row.housingLivingM2) || !Number.isFinite(row.housingNonlivingM2)
+      || Math.abs(row.housingM2 - row.housingLivingM2 - row.housingNonlivingM2) > 0.01) throw new Error('Нарушен баланс площадей существующего положения.');
   }
-  if (data.selected.id !== 'city' && !data.districts.some(row => row.id === data.selected.id)) throw new Error('Выбранный район отсутствует в данных.');
+  if (data.selected.id !== 'city' && data.selected.id !== 'selection' && !data.districts.some(row => row.id === data.selected.id)) throw new Error('Выбранный район отсутствует в данных.');
+  if (data.selection.districtIds.some(id => !data.districts.some(row => row.id === id))) throw new Error('Выбранный район отсутствует в данных.');
   return data;
 }
 
@@ -67,7 +72,28 @@ function extent(points: number[][]): number[] {
   return [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2];
 }
 export function stockExportRows(report: StockReport): (string | number | null)[][] {
-  return [['Район', 'Общая площадь, м²', 'Жилая площадь с дачами, м²', 'Нежилая площадь, м²', 'Доля нежилой площади, %', 'СОЦ-БЫТ, м²', 'МПТ, м²', 'ЖКХ, м²', 'Население на 01.01.2025', 'Нежилая площадь на жителя, м²', 'Дата среза'],
-    ...[report.city, ...report.districts].map(row => [row.name, row.totalM2, row.housingM2, row.nonresidentialM2, row.nonresidentialPercent,
-      ...['social', 'mpt', 'utilities'].map(id => row.groups.find(group => group.id === id)?.areaM2 ?? null), row.population, row.nonresidentialPerPersonM2, report.sourceDate])];
+  return [['Территория', 'Общая площадь, м²', 'Жилые объекты, м²', 'Нежилые объекты, м²', 'Доля нежилых объектов, %', 'СОЦ-БЫТ, м²', 'МПТ, м²', 'ЖКХ, м²', 'Население на 01.01.2025', 'Нежилая площадь на жителя, м²', 'Дата среза', 'В жилой площади, м²', 'В нежилой площади, м²'],
+    ...[report.selected].map(row => [row.name, row.totalM2, row.housingM2, row.nonresidentialM2, row.nonresidentialPercent,
+      ...['social', 'mpt', 'utilities'].map(id => row.groups.find(group => group.id === id)?.areaM2 ?? null), row.population, row.nonresidentialPerPersonM2, report.sourceDate, row.housingLivingM2, row.housingNonlivingM2])];
+}
+
+export function selectionDistricts(districts: StockDistrict[], chosen: string[], okrugs: string[]): string[] {
+  return districts.filter(row => chosen.includes(row.id) || row.okrugs.some(code => okrugs.includes(code))).map(row => row.id);
+}
+export function toggleStockDistrict(districts: StockDistrict[], chosen: string[], okrugs: string[], id: string) {
+  const district = districts.find(row => row.id === id);
+  if (!district) return { districts: chosen, okrugs };
+  const covering = okrugs.filter(code => district.okrugs.includes(code));
+  const next = new Set(chosen);
+  if (covering.length) {
+    for (const row of districts) if (row.id !== id && row.okrugs.some(code => covering.includes(code))) next.add(row.id);
+    next.delete(id);
+  } else if (next.has(id)) next.delete(id); else next.add(id);
+  return { districts: [...next].sort(), okrugs: okrugs.filter(code => !covering.includes(code)) };
+}
+export function toggleStockOkrug(districts: StockDistrict[], chosen: string[], okrugs: string[], code: string) {
+  const ids = districts.filter(row => row.okrugs.includes(code)).map(row => row.id);
+  const selected = selectionDistricts(districts, chosen, okrugs);
+  const remove = okrugs.includes(code) || ids.length > 0 && ids.every(id => selected.includes(id));
+  return { districts: chosen.filter(id => !ids.includes(id)), okrugs: remove ? okrugs.filter(id => id !== code) : [...okrugs, code].sort() };
 }

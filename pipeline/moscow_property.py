@@ -1,7 +1,8 @@
 """Existing Moscow property stock: a reproducible aggregate of the supplied workbook.
 
 Areas use column J, not gross floor area (G) or apartment area (K). The source's
-Sheet2 definition includes dachas in housing. No record is treated as a unique
+Sheet2 includes dachas in housing; the dashboard classifies them as nonhousing.
+Column K splits the area of residential objects. No record is treated as a unique
 building: the workbook has neither an object identifier nor a cadastral number.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ import math
 from pathlib import Path
 import re
 
-REVISION = "moscow-stock-v1"
+REVISION = "moscow-stock-v2"
 RELATIVE = Path("data/raw/realty/moscow_property/stock.json")
 SEED = Path("data/imports/moscow-property-2026-11-05.json")
 WORKBOOK = Path("data/imports/moscow-property-2026-11-05.xlsx")
@@ -46,9 +47,9 @@ def _number(value):
     return value
 
 
-def _summarize(name, categories, types, population, okrugs):
+def _summarize(name, categories, types, population, okrugs, living=0):
     cats = [{"id": key, "label": value[0], "areaM2": value[1], "records": value[2],
-             "group": "housing" if key in {"01", "dachas"} else next(g for g, (_, ids) in GROUPS.items() if key in ids)}
+             "group": "housing" if key == "01" else "other" if key == "dachas" else next(g for g, (_, ids) in GROUPS.items() if key in ids)}
             for key, value in sorted(categories.items())]
     rows = [{"label": key, "areaM2": value[0], "records": value[1]} for key, value in sorted(types.items())]
     total = sum(row["areaM2"] for row in cats)
@@ -57,6 +58,7 @@ def _summarize(name, categories, types, population, okrugs):
     return {"id": "city" if name == "Москва" else "unassigned" if name == "Без района" else district_id(name),
             "name": name, "okrugs": sorted(okrugs), "totalM2": total, "housingM2": housing,
             "nonresidentialM2": nonres, "dachasM2": sum(row["areaM2"] for row in cats if row["id"] == "dachas"),
+            "housingLivingM2": living, "housingNonlivingM2": housing - living,
             "housingPercent": ratio(housing, total), "nonresidentialPercent": ratio(nonres, total),
             "records": sum(row["records"] for row in cats), "population": population,
             "nonresidentialPerPersonM2": nonres / population if population else None,
@@ -89,7 +91,7 @@ def build(workbook, *, source_date="2026-11-05"):
             if name in sheet2:
                 raise ValueError("Duplicate Sheet2 district: " + name)
             sheet2[name] = row
-        categories, types, okrugs = {}, {}, {}
+        categories, types, okrugs, living = {}, {}, {}, defaultdict(float)
         canonical = {normalized(name): name for name in sheet2}
         if len(canonical) != len(sheet2):
             raise ValueError("Ambiguous normalized district names")
@@ -112,6 +114,11 @@ def build(workbook, *, source_date="2026-11-05"):
             if key != "01" and key != "dachas" and not any(key in ids for _, ids in GROUPS.values()):
                 raise ValueError(f"Unknown functional category at row {index}: {label}")
             area = _number(row[9])
+            apartment_area = _number(row[10]) if key == "01" else 0
+            # Six source records differ by 0.02–0.04 m² due to source rounding.
+            # Preserve their literal values; never clamp or redistribute areas.
+            if key == "01" and apartment_area > area + 0.05:
+                raise ValueError(f"Apartment area exceeds residential object area at row {index}")
             typ = " ".join(str(row[5] or "Тип не указан").split())
             for target in ("Москва", name):
                 cat = categories[target].setdefault(key, [label, 0.0, 0])
@@ -119,14 +126,16 @@ def build(workbook, *, source_date="2026-11-05"):
                 cat[2] += 1
                 types[target][typ][0] += area
                 types[target][typ][1] += 1
+                living[target] += apartment_area
                 if row[0]:
                     okrugs[target].add(str(row[0]).strip())
         districts = []
         deviations = []
         for name, row in sheet2.items():
             population = _number(row[4]) if row[4] is not None else None
-            item = _summarize(name, categories[name], types[name], population, okrugs[name])
-            actual = [item[key] for key in ("totalM2", "housingM2", "nonresidentialM2")]
+            item = _summarize(name, categories[name], types[name], population, okrugs[name], living[name])
+            # Reconcile the original Sheet2 convention before reclassification.
+            actual = [item["totalM2"], item["housingM2"] + item["dachasM2"], item["nonresidentialM2"] - item["dachasM2"]]
             actual += [g["areaM2"] for g in item["groups"]]
             for column, value in zip((1, 2, 3, 6, 7, 8), actual):
                 expected = _number(row[column])
@@ -136,7 +145,7 @@ def build(workbook, *, source_date="2026-11-05"):
                     raise ValueError(f"Sheet2 reconciliation failed: {name}, column {column+1}, {value} != {expected}")
             districts.append(item)
         city = _summarize("Москва", categories["Москва"], types["Москва"],
-                          sum(item["population"] or 0 for item in districts), okrugs["Москва"])
+                          sum(item["population"] or 0 for item in districts), okrugs["Москва"], living["Москва"])
         sha = hashlib.sha256(workbook.read_bytes()).hexdigest()
         result = {"schemaVersion": 1, "version": f"{REVISION}-{sha[:16]}", "sourceDate": source_date,
                   "populationDate": "2025-01-01", "source": {"file": workbook.name, "sha256": sha,
@@ -150,16 +159,18 @@ def build(workbook, *, source_date="2026-11-05"):
         book.close()
 
 
-def validate(document):
+def validate(document, *, allow_legacy=False):
     """Structural and accounting checks also run before publishing a static seed."""
-    if document.get("schemaVersion") != 1 or not str(document.get("version", "")).startswith(REVISION + "-"):
+    revision = "moscow-stock-v1" if allow_legacy and str(document.get("version", "")).startswith("moscow-stock-v1-") else REVISION
+    legacy = revision != REVISION
+    if document.get("schemaVersion") != 1 or not str(document.get("version", "")).startswith(revision + "-"):
         raise ValueError("Unsupported Moscow property snapshot")
     date.fromisoformat(document["sourceDate"])
     date.fromisoformat(document["populationDate"])
     source = document["source"]
     if not re.fullmatch(r"[a-f0-9]{64}", source["sha256"]):
         raise ValueError("Missing workbook checksum")
-    if document["version"] != f"{REVISION}-{source['sha256'][:16]}":
+    if document["version"] != f"{revision}-{source['sha256'][:16]}":
         raise ValueError("Property version does not match the workbook")
     districts = document["districts"]
     if not districts or len({row["id"] for row in districts}) != len(districts):
@@ -185,8 +196,13 @@ def validate(document):
             raise ValueError("Duplicate property type")
         if not close(row["housingM2"] + row["nonresidentialM2"], row["totalM2"]):
             raise ValueError("Property housing/nonhousing balance mismatch")
-        if not close(sum(g["areaM2"] for g in row["groups"]), row["nonresidentialM2"]):
+        if not close(sum(g["areaM2"] for g in row["groups"]) + (0 if legacy else row["dachasM2"]), row["nonresidentialM2"]):
             raise ValueError("Property functional group balance mismatch")
+        if not legacy:
+            if not close(_number(row["housingLivingM2"]) + _number(row["housingNonlivingM2"]), row["housingM2"]):
+                raise ValueError("Residential object area split mismatch")
+            if not close(row["housingM2"], sum(c["areaM2"] for c in row["categories"] if c["id"] == "01")):
+                raise ValueError("Residential objects must contain only FNO 01")
         if not close(sum(g["areaM2"] for g in row["categories"]), row["totalM2"]):
             raise ValueError("Property category balance mismatch")
         if not close(sum(g["areaM2"] for g in row["types"]), row["totalM2"]):
@@ -215,7 +231,7 @@ def validate(document):
             expected = types.get(typ, {"areaM2": 0, "records": 0})
             if item["id"] != identifier or item["type"] != typ or not close(item["areaM2"], expected["areaM2"]) or item["records"] != expected["records"]:
                 raise ValueError("Property focus/type mismatch")
-    for key in NUMBERS:
+    for key in NUMBERS + (() if legacy else ("housingLivingM2", "housingNonlivingM2")):
         if not close(sum(row[key] or 0 for row in districts), document["city"][key]):
             raise ValueError("Property city total differs from its districts: " + key)
     return document

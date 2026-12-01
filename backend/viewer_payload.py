@@ -313,16 +313,15 @@ _COMMISSIONING_CATALOG = {**_META, **_fields("defaultMonth currentYear", months=
 _LINEAR_CATALOG = {**_META, **_fields(years=[_fields("id label defaultQuarter", quarters=[_scalar])], indicators=[_CHOICE])}
 _MARKET_CATALOG = {**_META, **_fields(regions=[_CHOICE], permitKinds=[_CHOICE], monthsByKind=_mapping([_scalar]))}
 _MORTGAGE_CATALOG = {**_META, **_fields("defaultRegion", regions=[_fields("id label", periods=[_scalar], characteristicPeriods=[_scalar])], months=[_CHOICE])}
+_STOCK_ROW = _fields("id name totalM2 housingM2 nonresidentialM2 housingLivingM2 housingNonlivingM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
+    okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")])
 
 _ROUTES = {
     "/api/v1/moscow-property": _fields("schemaVersion version sourceDate populationDate",
-        city=_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
-            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")]),
-        districts=[_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
-            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")])],
-        selected=_fields("id name totalM2 housingM2 nonresidentialM2 dachasM2 housingPercent nonresidentialPercent records population nonresidentialPerPersonM2",
-            okrugs=[_scalar], groups=[_fields("id label areaM2 records sharePercent perPersonM2")], focus=[_fields("id label type areaM2 records")],
-            categories=[_fields("id label areaM2 records group")], types=[_fields("label areaM2 records")])),
+        city=_STOCK_ROW, districts=[_STOCK_ROW],
+        okrugs=[{**_STOCK_ROW, **_fields("label", districtIds=[_scalar])}],
+        selection=_fields(districts=[_scalar], okrugs=[_scalar], districtIds=[_scalar]),
+        selected={**_STOCK_ROW, **_fields(categories=[_fields("id label areaM2 records group")])}),
     "/api/v1/catalog": _PROFILES, "/api/v1/profile": _PROFILES,
     "/api/v1/apartments": _APARTMENTS, "/api/v1/apartments/developer": _APARTMENT_DETAIL,
     "/api/v1/apartments/catalog": {**_META, **_fields(regions=[_CHOICE], developersByRegion=_mapping([_fields("id name place")]))},

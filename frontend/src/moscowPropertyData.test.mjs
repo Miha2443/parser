@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { stockColor, stockReport, stockShapes, stockExportRows } from './moscowPropertyData.ts';
+import { stockColor, stockReport, stockShapes, stockExportRows, selectionDistricts, toggleStockDistrict, toggleStockOkrug } from './moscowPropertyData.ts';
 
 const source = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-11-05.json', import.meta.url), 'utf8'));
-const report = { ...source, selected: source.city };
+const report = { ...source, selected: source.city, okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } };
 const geometry = JSON.parse(readFileSync(new URL('../public/moscow-property-districts.geojson', import.meta.url), 'utf8'));
 
 test('color bands have explicit lower-inclusive boundaries and missing is gray', () => {
@@ -36,9 +36,38 @@ test('city and district reports preserve actual selected data; invalid IDs do no
 
 test('district export contains all city records, unassigned areas and raw square meters', () => {
   const rows = stockExportRows(report);
-  assert.equal(rows.length, 135);
+  assert.equal(rows.length, 2);
   assert.equal(rows[1][1], source.city.totalM2);
-  assert.equal(rows.at(-1)[0], 'Без района');
+  assert.equal(rows[1][11], source.city.housingLivingM2);
+  assert.equal(rows[1][12], source.city.housingNonlivingM2);
+  assert.equal(rows[0][2], 'Жилые объекты, м²');
   assert.equal(rows[1][4], source.city.nonresidentialPercent);
   assert.equal(rows[1][10], '2026-11-05');
+});
+
+test('multiple territories form a union, and a district can be removed from a selected okrug', () => {
+  const rows = source.districts, cao = rows.filter(row => row.okrugs.includes('ЦАО'));
+  const zao = rows.filter(row => row.okrugs.includes('ЗАО'));
+  const picked = selectionDistricts(rows, [cao[0].id, zao[0].id], ['ЦАО']);
+  assert.equal(picked.length, cao.length + 1);
+  assert.equal(new Set(picked).size, picked.length);
+  const next = toggleStockDistrict(rows, [zao[0].id], ['ЦАО'], cao[0].id);
+  assert.deepEqual(next.okrugs, []);
+  assert.equal(next.districts.length, cao.length);
+  assert.ok(!next.districts.includes(cao[0].id));
+  assert.ok(next.districts.includes(zao[0].id));
+  const all = toggleStockOkrug(rows, [cao[0].id, zao[0].id], [], 'ЦАО');
+  assert.deepEqual(all.okrugs, ['ЦАО']);
+  assert.deepEqual(all.districts, [zao[0].id]);
+  const cleared = toggleStockOkrug(rows, all.districts, all.okrugs, 'ЦАО');
+  assert.deepEqual(cleared.okrugs, []);
+  assert.deepEqual(cleared.districts, [zao[0].id]);
+});
+
+test('dachas do not contribute to residential objects or their living/nonliving split', () => {
+  const housing = source.city.categories.find(row => row.id === '01');
+  assert.equal(source.city.housingM2, housing.areaM2);
+  assert.equal(source.city.categories.find(row => row.id === 'dachas').group, 'other');
+  assert.ok(Math.abs(source.city.housingLivingM2 + source.city.housingNonlivingM2 - housing.areaM2) < .01);
+  assert.ok(!stockExportRows(report)[0].some(label => label.includes('дач')));
 });

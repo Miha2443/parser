@@ -22,7 +22,7 @@ def _verified(root, *, seed=False):
     if not path.is_file():
         return None
     content = path.read_bytes()
-    data = validate(json.loads(content))
+    data = validate(json.loads(content), allow_legacy=True)
     raw = _safe(root, WORKBOOK if seed else RAW_RELATIVE)
     if not raw.is_file() or hashlib.sha256(raw.read_bytes()).hexdigest() != data["source"]["sha256"]:
         raise ValueError("Moscow property original workbook checksum mismatch")
@@ -59,6 +59,14 @@ def select_source(candidate, previous=None, *, source=None, required=False):
         destination.parent.mkdir(parents=True, exist_ok=True)
         if source_path.resolve() != destination.resolve():
             shutil.copy2(source_path, destination)
+    from pipeline.moscow_property import REVISION, build
+    if not chosen["data"]["version"].startswith(REVISION + "-"):
+        # A newer operator workbook keeps its date and raw bytes while gaining
+        # the current classification. Old archived release proofs stay readable.
+        document = build(_safe(candidate, RAW_RELATIVE), source_date=chosen["data"]["sourceDate"])
+        content = (json.dumps(document, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n").encode("utf-8")
+        _safe(candidate, RELATIVE).write_bytes(content)
+        chosen = {**chosen, "data": document, "sha256": hashlib.sha256(content).hexdigest()}
     return {"state": "available", "selection": origin, "sourceDate": chosen["data"]["sourceDate"],
             "version": chosen["data"]["version"], "file": RELATIVE.as_posix(),
             "sha256": chosen["sha256"], "workbookSha256": chosen["data"]["source"]["sha256"],

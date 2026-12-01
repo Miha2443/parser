@@ -9,7 +9,8 @@ def create_router(context, call):
     service = MoscowPropertyService(context)
 
     @router.get("/api/v1/moscow-property")
-    def report(district: str | None = Query(default=None, max_length=80)):
-        return call(service.report, district, scope="Moscow property")
+    def report(district: list[str] | None = Query(default=None, max_length=133),
+               okrug: list[str] | None = Query(default=None, max_length=12)):
+        return call(service.report, district, okrug, scope="Moscow property")
 
     return router

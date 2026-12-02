@@ -30,8 +30,24 @@ after(() => hooks.deregister());
 const { AnalystOnly, AuthAccount, AuthContext, AuthGate, AuthProvider, analystRoute, readAuthSession, useAccess } = await import('./auth.tsx');
 const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } = await import('./data.ts');
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
+const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
+
+test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {
+  const raw = { passwordChangeRequired: true, csrfToken: 'private-setup-csrf-token', expiresIn: 600 };
+  assert.deepEqual(readPasswordSetupChallenge(raw), { csrfToken: raw.csrfToken, expiresIn: 600 });
+  assert.equal(readPasswordSetupChallenge({ mfaRequired: true }), null);
+  for (const bad of [{ ...raw, csrfToken: '' }, { ...raw, expiresIn: 601 }, { ...raw, expiresIn: 0 }]) assert.throws(() => readPasswordSetupChallenge(bad));
+  assert.equal(personalPasswordError('Пароль1234', 'Пароль1234'), '');
+  assert.equal(personalPasswordError('Abcdefgh12', 'Abcdefgh12'), '');
+  for (const password of ['short1A', '1234567890', 'lowercase123', 'UPPERCASE123', 'NoNumbersHere', 'Bad\nPassword12']) assert.ok(personalPasswordError(password, password));
+  assert.match(personalPasswordError('Abcdefgh12', 'Different123'), /не совпадают/);
+  const html = renderToStaticMarkup(h(AuthPasswordSetup, { busy: false, error: '', emailLogin: true, save: async () => true, cancel() {} }));
+  assert.match(html, /Создайте свой пароль/); assert.match(html, /Повторите новый пароль/); assert.match(html, /После сохранения отправим код/);
+  assert.equal((html.match(/autoComplete="new-password"/g) || []).length, 2);
+  assert.match(html, /minLength="10"/); assert.doesNotMatch(html, /private-setup-csrf-token|one-time-code|Google Authenticator/);
+});
 
 test('email challenge accepts only a bounded server response and renders no authenticator or recovery fallback', () => {
   const raw = { mfaRequired: true, method: 'email', csrfToken: 'csrf-for-email-challenge', emailMasked: 'p***@example.org', expiresIn: 300, resendAfter: 60 };

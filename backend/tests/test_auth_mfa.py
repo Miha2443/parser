@@ -32,7 +32,7 @@ class MFATests(unittest.TestCase):
         self.app.get("/api/v1/future-data")(lambda: {"data": True})
         self.store = install_auth(self.app, self.settings)
         self.store.clock = lambda: self.now
-        self.store.create_user("person", PASSWORD)
+        self.store.create_user("person", PASSWORD, temporary=False)
         self.client = TestClient(self.app, base_url="http://dashboard.test", client=("192.0.2.10", 1234))
         self.origin = {"Origin": "http://dashboard.test"}
 

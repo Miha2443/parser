@@ -6,6 +6,7 @@ import { RefreshCw } from 'lucide-react';
 type AuditEvent = { id: number; at: string; event: string; username: string; address: string; method: string; path: string; status: number | null; detail: Record<string, unknown> };
 const labels: Record<string, string> = {
   login: 'Вход', logout: 'Выход', login_rejected: 'Вход отклонён', login_limited: 'Ограничение попыток входа',
+  password_setup_required: 'Требуется смена временного пароля', password_setup_rejected: 'Смена пароля отклонена', password_changed: 'Пароль изменён пользователем',
   email_changed: 'Изменена почта входа', email_code_sent: 'Письмо с кодом отправлено', email_delivery_failed: 'Ошибка отправки письма', email_send_limited: 'Ограничение отправки писем',
   mfa_challenge: 'Запрошен второй фактор', mfa_enrolled: 'Подключён Authenticator', mfa_rejected: 'Код отклонён', mfa_limited: 'Ограничение попыток второго фактора', mfa_reset: 'Сброс Authenticator', recovery_code_used: 'Использован резервный код',
   account_created: 'Создан аккаунт', account_changed: 'Изменён аккаунт', account_disabled: 'Аккаунт отключён', role_changed: 'Изменена роль', sessions_revoked: 'Сессии отозваны', audit_access_changed: 'Изменён доступ к аудиту',
@@ -14,11 +15,13 @@ const labels: Record<string, string> = {
 function details(row: AuditEvent) {
   const detail = row.detail, parts: string[] = [];
   if (detail.actor === 'local-admin') parts.push('Администратор сервера');
+  if (detail.actor === 'account-owner') parts.push('Владелец аккаунта');
+  if (detail.first_login === true) parts.push('Первый вход');
   if (detail.role) parts.push(`Роль: ${detail.role === 'analyst' ? 'Аналитик' : 'Зритель'}`);
   if (detail.factor) parts.push(detail.factor === 'email' ? 'Код из письма' : detail.factor === 'recovery' ? 'Резервный код' : detail.factor === 'totp' ? 'Google Authenticator' : 'Пароль');
   if (typeof detail.granted === 'boolean') parts.push(detail.granted ? 'Право выдано' : 'Право отозвано');
   if (detail.enrollment === true) parts.push('Первое подключение');
-  if (detail.reason) parts.push(detail.reason === 'invalid_challenge' ? 'Вход истёк или отменён' : 'Неверный или использованный код');
+  if (detail.reason) parts.push(detail.reason === 'invalid_challenge' ? 'Вход истёк или отменён' : detail.reason === 'password_policy' ? 'Не выполнены требования к новому паролю' : 'Неверный или использованный код');
   return parts.join(' · ') || '—';
 }
 export default function AuditPage() {

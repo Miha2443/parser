@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 from backend.mail_otp import EmailSecurityStore, migrate_email, normalize_email
+from backend.password_setup import PasswordSetupStore, migrate_password_setup
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ def migrate_security(db):
     if "mfa" not in {row[1] for row in db.execute("PRAGMA table_info(sessions)")}:
         db.execute("ALTER TABLE sessions ADD COLUMN mfa INTEGER NOT NULL DEFAULT 0")
     migrate_email(db)
+    migrate_password_setup(db)
     if "login_attempt" not in {row[1] for row in db.execute("PRAGMA table_info(mfa_challenges)")}:
         db.execute("ALTER TABLE mfa_challenges ADD COLUMN login_attempt TEXT NOT NULL DEFAULT ''")
     if not db.execute("SELECT 1 FROM auth_meta WHERE key='audit_v2'").fetchone():
@@ -48,14 +50,14 @@ def migrate_security(db):
         db.execute("INSERT INTO auth_meta VALUES ('audit_v2','1')")
 
 
-class SecurityStore(EmailSecurityStore):
+class SecurityStore(PasswordSetupStore, EmailSecurityStore):
     def list_security_users(self):
         with self._connect() as db:
-            return [dict(row) for row in db.execute("SELECT u.username,u.role,u.enabled,e.email,EXISTS(SELECT 1 FROM mfa_credentials m WHERE m.username=u.username) AS mfa,EXISTS(SELECT 1 FROM audit_readers a WHERE a.username=u.username) AS audit FROM users u LEFT JOIN account_emails e USING(username) ORDER BY u.username")]
+            return [dict(row) for row in db.execute("SELECT u.username,u.role,u.enabled,e.email,EXISTS(SELECT 1 FROM account_passwords p WHERE p.username=u.username AND p.must_change=1) AS must_change_password,EXISTS(SELECT 1 FROM mfa_credentials m WHERE m.username=u.username) AS mfa,EXISTS(SELECT 1 FROM audit_readers a WHERE a.username=u.username) AS audit FROM users u LEFT JOIN account_emails e USING(username) ORDER BY u.username")]
 
-    def create_user(self, username, password, email=None):
+    def create_user(self, username, password, email=None, *, temporary=True):
         email = normalize_email(email) if email is not None else None
-        username, encoded, role = self._encoded_user(username, password, "viewer")
+        username, encoded, role = self._encoded_user(username, password, "viewer", temporary=temporary)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
@@ -63,6 +65,7 @@ class SecurityStore(EmailSecurityStore):
             if email and db.execute("SELECT 1 FROM account_emails WHERE email=?", (email,)).fetchone():
                 raise ValueError("Email is already assigned to another account")
             db.execute("INSERT INTO users VALUES (?,?,?,1)", (username, encoded, role))
+            self._password_policy(db, username, temporary)
             if email:
                 db.execute("INSERT INTO account_emails VALUES (?,?)", (username, email))
             self._audit(db, "account_created", username, detail={"actor": "local-admin", "role": role})
@@ -78,6 +81,7 @@ class SecurityStore(EmailSecurityStore):
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
             db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM password_setup_challenges WHERE username=?", (username,))
             self._audit(db, "role_changed", username, detail={"actor": "local-admin", "role": role})
 
     def _audit(self, db, event, username="", *, address="", method="", path="", status=None, detail=None):
@@ -120,6 +124,7 @@ class SecurityStore(EmailSecurityStore):
     def prune_security(self, db, now):
         db.execute("DELETE FROM mfa_challenges WHERE expires<=?", (now,))
         db.execute("DELETE FROM email_challenges WHERE expires<=?", (now,))
+        db.execute("DELETE FROM password_setup_challenges WHERE expires<=?", (now,))
         db.execute("DELETE FROM audit_events WHERE at<?", (now - self.settings.audit_days * 86400,))
         db.execute("DELETE FROM audit WHERE at<?", (now - self.settings.audit_days * 86400,))
 
@@ -249,6 +254,6 @@ class SecurityStore(EmailSecurityStore):
         with self._connect() as db:
             if not db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                 raise ValueError("Account not found")
-            for table in ("mfa_credentials", "mfa_challenges", "email_challenges", "recovery_codes", "sessions"):
+            for table in ("mfa_credentials", "mfa_challenges", "email_challenges", "password_setup_challenges", "recovery_codes", "sessions"):
                 db.execute(f"DELETE FROM {table} WHERE username=?", (username,))
             self._audit(db, "mfa_reset", username, detail={"actor": "local-admin"})

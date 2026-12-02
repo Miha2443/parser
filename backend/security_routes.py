@@ -6,6 +6,15 @@ from starlette.concurrency import run_in_threadpool
 from backend.mail_otp import MailDeliveryError, MailLimited, mask_email
 
 
+def password_setup_response(store, challenge):
+    response = JSONResponse({"passwordChangeRequired": True, "csrfToken": challenge.csrf, "expiresIn": 600})
+    response.set_cookie(store.settings.password_cookie, challenge.token, max_age=600,
+                        secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+    response.delete_cookie(store.settings.cookie_name, secure=store.settings.secure_cookie, httponly=True, samesite="lax", path="/")
+    response.delete_cookie(store.settings.challenge_cookie, secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+    return response
+
+
 async def email_challenge_response(store, challenge, address):
     try:
         await run_in_threadpool(store.deliver_email, challenge, address)
@@ -39,6 +48,48 @@ async def json_body(request, limit=2048):
 def security_router(store):
     from backend.auth import client_address, same_origin, session_payload
     router = APIRouter(prefix="/api/v1")
+
+    @router.post("/auth/password/setup")
+    async def password_setup(request: Request):
+        from backend.auth import LoginLimited
+        from backend.mail_otp import EmailChallenge
+        if not store.settings.enabled:
+            raise HTTPException(409, "Authentication is disabled")
+        if not same_origin(request):
+            raise HTTPException(403, "Untrusted request origin")
+        if store.settings.secure_cookie and not request.headers.get("origin", "").startswith("https://"):
+            raise HTTPException(426, "HTTPS is required")
+        body = await json_body(request, limit=16384)
+        password, confirmation = body.get("password"), body.get("confirmation")
+        try:
+            valid = isinstance(password, str) and isinstance(confirmation, str) and password == confirmation and len(password.encode("utf-8")) <= 1024
+        except UnicodeError:
+            valid = False
+        if not valid:
+            raise HTTPException(422, "Passwords must match and be at most 1024 UTF-8 bytes")
+        address = await run_in_threadpool(client_address, request, store.settings)
+        try:
+            result = await run_in_threadpool(store.finish_password_setup, request.cookies.get(store.settings.password_cookie, ""),
+                                             request.headers.get("x-csrf-token", ""), password, address)
+        except ValueError as exc:
+            await run_in_threadpool(store.audit_event, "password_setup_rejected", address=address, detail={"reason": "password_policy"})
+            raise HTTPException(422, str(exc)) from None
+        except (LoginLimited, MailLimited):
+            raise HTTPException(429, "Too many requests. Try again later.", headers={"Retry-After": "900"}) from None
+        except MailDeliveryError:
+            raise HTTPException(503, "Login email is not configured") from None
+        if result is None:
+            raise HTTPException(401, "Password setup expired or cancelled; sign in again")
+        if isinstance(result, EmailChallenge):
+            response = await email_challenge_response(store, result, address)
+        elif result is True:
+            response = JSONResponse({"passwordChanged": True})
+        else:
+            response = JSONResponse({"mfaRequired": True, "csrfToken": result.csrf, "enrollment": result.enrollment})
+            response.set_cookie(store.settings.challenge_cookie, result.token, max_age=600,
+                                secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+        response.delete_cookie(store.settings.password_cookie, secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+        return response
 
     @router.post("/auth/mfa/resend")
     async def resend(request: Request):

@@ -25,7 +25,7 @@ class EmailLoginTests(unittest.TestCase):
         self.app.get("/api/v1/profile/export")(lambda: {"download": True})
         self.store = install_auth(self.app, self.settings)
         self.store.clock = lambda: self.now
-        self.store.create_user("petrov", PASSWORD, email="petrov@example.org")
+        self.store.create_user("petrov", PASSWORD, email="petrov@example.org", temporary=False)
         self.sender = patch("backend.mail_otp.send_login_email").start()
         self.addCleanup(patch.stopall)
         self.client = TestClient(self.app, base_url="http://dashboard.test", client=("192.0.2.10", 1234))

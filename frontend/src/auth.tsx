@@ -4,6 +4,7 @@ import { AlertCircle, Eye, EyeOff, LockKeyhole, LogIn, LogOut, RefreshCw, UserRo
 import { AUTH_EXPIRED_EVENT, setRequestAccess } from './data';
 import './auth.css';
 import { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge, type MfaChallenge } from './AuthMfaForm';
+import { AuthPasswordSetup, readPasswordSetupChallenge, type PasswordSetupChallenge } from './AuthPasswordSetup';
 
 export type AuthUser = { username: string; role: 'analyst' | 'viewer'; canAudit?: boolean; email?: string };
 export type Access = { enabled: boolean; user: AuthUser | null; canAnalyze: boolean; logout: () => Promise<void>; csrfToken?: string | null };
@@ -13,7 +14,7 @@ export function AnalystOnly({ children }: { children: ReactNode }) { return useA
 export const analystRoute = (path: string) => ['/updates', '/tdm', '/service/constant-prices'].includes(path.replace(/\/+$/, '') || '/');
 
 type Session = { enabled: boolean; user: AuthUser | null; csrfToken: string | null; secureCookie?: boolean; emailLogin?: boolean };
-type State = { phase: 'checking' | 'ready' | 'error' | 'login' | 'logout' | 'logout-error' | 'mfa' | 'mfa-submit' | 'recovery'; session: Session; error: string; version: number; mfa?: MfaChallenge; recoveryCodes?: string[] };
+type State = { phase: 'checking' | 'ready' | 'error' | 'login' | 'logout' | 'logout-error' | 'mfa' | 'mfa-submit' | 'recovery' | 'password' | 'password-submit'; session: Session; error: string; version: number; mfa?: MfaChallenge; passwordSetup?: PasswordSetupChallenge; recoveryCodes?: string[] };
 const emptySession: Session = { enabled: true, user: null, csrfToken: null };
 const initialState: State = { phase: 'checking', session: emptySession, error: '', version: 0 };
 const identity = (session: Session) => JSON.stringify([session.enabled, session.user?.username, session.user?.role, session.user?.canAudit]);
@@ -30,7 +31,7 @@ async function authRequest(path: string, signal: AbortSignal, init: RequestInit 
   signal.throwIfAborted();
   const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
   signal.addEventListener('abort', cancel, { once: true });
-  const timeout = path === 'login' || path === 'mfa/resend' ? 45000 : 15000;
+  const timeout = path === 'login' || path === 'mfa/resend' || path === 'password/setup' ? 45000 : 15000;
   const timer = window.setTimeout(() => controller.abort(new DOMException('Сервер не ответил вовремя. Повторите попытку.', 'TimeoutError')), timeout);
   try {
     const response = await fetch(`/api/v1/auth/${path}`, { ...init, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
@@ -45,7 +46,7 @@ async function sessionRequest(signal: AbortSignal): Promise<Session> {
   if (!response.ok) throw new Error('Не удалось проверить сессию. Повторите попытку.');
   return readAuthSession(response.value);
 }
-type Actions = { state: State; login: (username: string, password: string) => Promise<boolean>; verifyMfa: (code: string) => Promise<void>; resendMfa: () => Promise<void>; acknowledgeCodes: () => void; retry: () => void };
+type Actions = { state: State; login: (username: string, password: string) => Promise<boolean>; finishPassword: (password: string, confirmation: string) => Promise<boolean>; verifyMfa: (code: string) => Promise<void>; resendMfa: () => Promise<void>; acknowledgeCodes: () => void; retry: () => void };
 const ActionsContext = createContext<Actions | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -98,6 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await authRequest('login', controller.signal, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
       if (!response.ok) throw new Error(response.status === 401 ? before.session.emailLogin ? 'Неверная почта или пароль.' : 'Неверное имя пользователя или пароль.' : response.status === 426 ? 'Для входа необходимо защищённое подключение HTTPS.' : response.status === 429 ? 'Слишком много попыток входа или отправки писем. Повторите позже.' : 'Сервис входа временно недоступен. Повторите попытку позже.');
+      const passwordSetup = readPasswordSetupChallenge(response.value);
+      if (passwordSetup) {
+        if (!alive.current || controller.signal.aborted || sequence !== generation.current) return false;
+        publish({ phase: 'password', session: { ...before.session, user: null, csrfToken: null }, error: '', version: before.version + 1, passwordSetup });
+        return true;
+      }
       const mfa = readMfaChallenge(response.value);
       if (mfa) {
         if (!alive.current || controller.signal.aborted || sequence !== generation.current) return false;
@@ -112,6 +119,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (error) {
       if (alive.current && !controller.signal.aborted && sequence === generation.current) publish({ ...before, phase: 'ready', session: { ...before.session, user: null, csrfToken: null }, error: error instanceof SyntaxError ? 'Сервер вернул некорректный ответ. Повторите попытку.' : error instanceof Error && !(error instanceof TypeError) ? error.message : 'Не удалось подключиться к серверу. Повторите попытку.' });
+      return false;
+    } finally { if (active.current === controller) active.current = undefined; }
+  }, [publish]);
+  const finishPassword = useCallback(async (password: string, confirmation: string) => {
+    const before = current.current;
+    if (!alive.current || before.phase !== 'password' || !before.passwordSetup) return false;
+    active.current?.abort();
+    const controller = new AbortController(), sequence = ++generation.current;
+    active.current = controller;
+    publish({ ...before, phase: 'password-submit', error: '' });
+    try {
+      const response = await authRequest('password/setup', controller.signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': before.passwordSetup.csrfToken }, body: JSON.stringify({ password, confirmation }) });
+      if (!response.ok) throw new Error(response.status === 422 ? 'Проверьте требования к паролю, совпадение полей и отличие от временного пароля.' : response.status === 401 ? 'Время смены пароля истекло. Вернитесь к входу.' : response.status === 429 ? 'Слишком много попыток. Подождите 15 минут.' : 'Не удалось завершить подтверждение. Вернитесь к входу. Если пароль уже сохранён, используйте новый пароль.');
+      const mfa = readMfaChallenge(response.value);
+      if (!mfa && (response.value as { passwordChanged?: unknown })?.passwordChanged !== true) throw new Error('Не удалось подтвердить смену пароля. Вернитесь к входу.');
+      if (!alive.current || controller.signal.aborted || sequence !== generation.current) return false;
+      if (mfa) publish({ phase: 'mfa', session: before.session, error: '', version: before.version + 1, mfa });
+      else publish({ phase: 'ready', session: before.session, error: 'Пароль сохранён. Войдите с новым паролем.', version: before.version + 1 });
+      return true;
+    } catch (error) {
+      if (alive.current && !controller.signal.aborted && sequence === generation.current) publish({ ...before, phase: 'password', error: error instanceof Error ? error.message : 'Не удалось сохранить пароль.' });
       return false;
     } finally { if (active.current === controller) active.current = undefined; }
   }, [publish]);
@@ -182,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally { if (active.current === controller) active.current = undefined; }
   }, [publish]);
   const access: Access = { enabled: state.session.enabled, user: state.session.user, canAnalyze: state.phase === 'ready' && (!state.session.enabled || state.session.user?.role === 'analyst'), logout, csrfToken: state.session.csrfToken };
-  return <AuthContext.Provider value={access}><ActionsContext.Provider value={{ state, login, verifyMfa, resendMfa, acknowledgeCodes: () => { const before = current.current; if (before.phase === 'recovery') publish({ phase: 'ready', session: before.session, error: '', version: before.version }); }, retry: () => { void refresh(true); } }}>{children}</ActionsContext.Provider></AuthContext.Provider>;
+  return <AuthContext.Provider value={access}><ActionsContext.Provider value={{ state, login, finishPassword, verifyMfa, resendMfa, acknowledgeCodes: () => { const before = current.current; if (before.phase === 'recovery') publish({ phase: 'ready', session: before.session, error: '', version: before.version }); }, retry: () => { void refresh(true); } }}>{children}</ActionsContext.Provider></AuthContext.Provider>;
 }
 
 function AuthShell({ children }: { children: ReactNode }) {
@@ -210,6 +238,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const actions = useContext(ActionsContext), access = useAccess();
   if (!actions) return <>{children}</>;
   const { state } = actions;
+  if ((state.phase === 'password' || state.phase === 'password-submit') && state.passwordSetup) return <AuthShell><AuthPasswordSetup busy={state.phase === 'password-submit'} error={state.error} emailLogin={state.session.emailLogin} save={actions.finishPassword} cancel={actions.retry} /></AuthShell>;
   if ((state.phase === 'mfa' || state.phase === 'mfa-submit') && state.mfa) return <AuthShell><AuthMfaForm challenge={state.mfa} busy={state.phase === 'mfa-submit'} error={state.error} verify={actions.verifyMfa} resend={actions.resendMfa} cancel={actions.retry} /></AuthShell>;
   if (state.phase === 'recovery' && state.recoveryCodes) return <AuthShell><AuthRecoveryCodes codes={state.recoveryCodes} done={actions.acknowledgeCodes} /></AuthShell>;
   if (state.phase === 'checking' || state.phase === 'logout') return <AuthShell><div className="auth-state" role="status"><RefreshCw className="loading-icon" size={22} /><p>{state.phase === 'logout' ? 'Выход…' : 'Проверка сессии…'}</p></div></AuthShell>;

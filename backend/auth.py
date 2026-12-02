@@ -26,13 +26,14 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from backend.auth_security import MFAChallenge, SecurityStore, migrate_security
 from backend.mail_otp import EmailChallenge, MailDeliveryError, MailLimited, normalize_email
+from backend.password_setup import PasswordSetupChallenge
 
 logger = logging.getLogger(__name__)
 ROLES = frozenset({"analyst", "viewer"})
 USERNAME = re.compile(r"[a-z][a-z0-9_.-]{2,63}\Z")
 PASSWORDS = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 HASH_SLOTS = threading.BoundedSemaphore(4)
-AUTH_PATHS = frozenset({"/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/mfa/verify", "/api/v1/auth/mfa/resend"})
+AUTH_PATHS = frozenset({"/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/mfa/verify", "/api/v1/auth/mfa/resend", "/api/v1/auth/password/setup"})
 GRAPH_PATHS = frozenset({
     "/api/v1/moscow-property",
     "/api/v1/catalog", "/api/v1/profile", "/api/v1/apartments/catalog", "/api/v1/apartments",
@@ -77,6 +78,10 @@ class AuthSettings:
     @property
     def challenge_cookie(self):
         return "__Host-dashboard-mfa" if self.secure_cookie else "dashboard_mfa"
+
+    @property
+    def password_cookie(self):
+        return "__Host-dashboard-password" if self.secure_cookie else "dashboard_password"
 
     @classmethod
     def from_environment(cls):
@@ -172,24 +177,26 @@ class AuthStore(SecurityStore):
             db.close()
 
     @staticmethod
-    def _encoded_user(username, password, role):
+    def _encoded_user(username, password, role, *, temporary=False):
         username = username.strip().lower()
         if not USERNAME.fullmatch(username) or role not in ROLES:
             raise ValueError("Use a 3-64 character Latin username and analyst/viewer role")
-        if not isinstance(password, str) or len(password) < 14 or len(password.encode("utf-8")) > 1024:
-            raise ValueError("Password must contain at least 14 characters and at most 1024 UTF-8 bytes")
+        minimum = 1 if temporary else 14
+        if not isinstance(password, str) or len(password) < minimum or len(password.encode("utf-8")) > 1024:
+            raise ValueError(f"Password must contain at least {minimum} characters and at most 1024 UTF-8 bytes")
         with HASH_SLOTS:
             password_hash = PASSWORDS.hash(password)
         return username, password_hash, role
 
-    def set_user(self, username, password, role):
-        username, password_hash, role = self._encoded_user(self._account_name(username), password, role)
+    def set_user(self, username, password, role, *, temporary=False):
+        username, password_hash, role = self._encoded_user(self._account_name(username), password, role, temporary=temporary)
         with self._connect() as db:
             db.execute("INSERT INTO users VALUES (?, ?, ?, 1) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role=excluded.role, enabled=1",
                        (username, password_hash, role))
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
             db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
+            self._password_policy(db, username, temporary)
             self._audit(db, "account_changed", username, detail={"actor": "local-admin", "role": role})
 
     def bootstrap(self, credentials):
@@ -216,6 +223,7 @@ class AuthStore(SecurityStore):
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
             db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM password_setup_challenges WHERE username=?", (username,))
             self._audit(db, "account_disabled", username, detail={"actor": "local-admin"})
 
     def revoke_all(self, username):
@@ -226,6 +234,7 @@ class AuthStore(SecurityStore):
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
             db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM password_setup_challenges WHERE username=?", (username,))
             self._audit(db, "sessions_revoked", username, detail={"actor": "local-admin"})
 
     def _reserve_attempt(self, username, address):
@@ -277,6 +286,8 @@ class AuthStore(SecurityStore):
             if replacement:
                 db.execute("UPDATE users SET password_hash=? WHERE username=?", (replacement, username))
             db.execute("DELETE FROM sessions WHERE expires<=? OR seen<=?", (now, now - self.settings.idle_seconds))
+            if self._must_change_password(db, username):
+                return self._password_setup_challenge(db, username, replacement or encoded, address, attempt)
             if self.settings.mfa_required or db.execute("SELECT 1 FROM mfa_credentials WHERE username=?", (username,)).fetchone():
                 if old_token:
                     db.execute("DELETE FROM sessions WHERE token_hash=?", (digest(old_token),))
@@ -298,6 +309,8 @@ class AuthStore(SecurityStore):
             row = db.execute("SELECT s.*, u.role FROM sessions s JOIN users u USING(username) WHERE s.token_hash=? AND u.enabled=1 AND s.expires>? AND s.seen>?",
                              (digest(token), now, now - self.settings.idle_seconds)).fetchone()
             if not row or row["role"] not in ROLES:
+                return None
+            if self._must_change_password(db, row["username"]):
                 return None
             if row["mfa"] != 1 and (self.settings.mfa_required or db.execute("SELECT 1 FROM mfa_credentials WHERE username=?", (row["username"],)).fetchone()):
                 return None
@@ -417,6 +430,9 @@ def auth_router(store):
             raise HTTPException(503, "Login email is not configured") from None
         if not result:
             raise HTTPException(401, "Invalid username or password")
+        if isinstance(result, PasswordSetupChallenge):
+            from backend.security_routes import password_setup_response
+            return password_setup_response(store, result)
         if isinstance(result, EmailChallenge):
             from backend.security_routes import email_challenge_response
             return await email_challenge_response(store, result, address)

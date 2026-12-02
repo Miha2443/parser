@@ -127,7 +127,7 @@ class EmailSecurityStore:
             if db.execute("SELECT 1 FROM account_emails WHERE email=? AND username<>?", (email, username)).fetchone():
                 raise ValueError("Email is already assigned to another account")
             db.execute("INSERT INTO account_emails VALUES (?,?) ON CONFLICT(username) DO UPDATE SET email=excluded.email", (username, email))
-            for table in ("sessions", "mfa_challenges", "email_challenges"):
+            for table in ("sessions", "mfa_challenges", "email_challenges", "password_setup_challenges"):
                 db.execute(f"DELETE FROM {table} WHERE username=?", (username,))
             self._audit(db, "email_changed", username, detail={"actor": "local-admin", "email": mask_email(email)})
 

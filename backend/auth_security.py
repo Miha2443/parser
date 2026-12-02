@@ -9,6 +9,7 @@ import json
 import os
 import re
 import secrets
+from backend.mail_otp import EmailSecurityStore, migrate_email, normalize_email
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ def migrate_security(db):
     """)
     if "mfa" not in {row[1] for row in db.execute("PRAGMA table_info(sessions)")}:
         db.execute("ALTER TABLE sessions ADD COLUMN mfa INTEGER NOT NULL DEFAULT 0")
+    migrate_email(db)
     if "login_attempt" not in {row[1] for row in db.execute("PRAGMA table_info(mfa_challenges)")}:
         db.execute("ALTER TABLE mfa_challenges ADD COLUMN login_attempt TEXT NOT NULL DEFAULT ''")
     if not db.execute("SELECT 1 FROM auth_meta WHERE key='audit_v2'").fetchone():
@@ -46,36 +48,42 @@ def migrate_security(db):
         db.execute("INSERT INTO auth_meta VALUES ('audit_v2','1')")
 
 
-class SecurityStore:
+class SecurityStore(EmailSecurityStore):
     def list_security_users(self):
         with self._connect() as db:
-            return [dict(row) for row in db.execute("SELECT u.username,u.role,u.enabled,EXISTS(SELECT 1 FROM mfa_credentials m WHERE m.username=u.username) AS mfa,EXISTS(SELECT 1 FROM audit_readers a WHERE a.username=u.username) AS audit FROM users u ORDER BY u.username")]
+            return [dict(row) for row in db.execute("SELECT u.username,u.role,u.enabled,e.email,EXISTS(SELECT 1 FROM mfa_credentials m WHERE m.username=u.username) AS mfa,EXISTS(SELECT 1 FROM audit_readers a WHERE a.username=u.username) AS audit FROM users u LEFT JOIN account_emails e USING(username) ORDER BY u.username")]
 
-    def create_user(self, username, password):
+    def create_user(self, username, password, email=None):
+        email = normalize_email(email) if email is not None else None
         username, encoded, role = self._encoded_user(username, password, "viewer")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                 raise ValueError("Account already exists")
+            if email and db.execute("SELECT 1 FROM account_emails WHERE email=?", (email,)).fetchone():
+                raise ValueError("Email is already assigned to another account")
             db.execute("INSERT INTO users VALUES (?,?,?,1)", (username, encoded, role))
+            if email:
+                db.execute("INSERT INTO account_emails VALUES (?,?)", (username, email))
             self._audit(db, "account_created", username, detail={"actor": "local-admin", "role": role})
 
     def set_role(self, username, role):
         from backend.auth import ROLES
         if role not in ROLES:
             raise ValueError("Invalid role")
-        username = username.strip().lower()
+        username = self._account_name(username)
         with self._connect() as db:
             if not db.execute("UPDATE users SET role=? WHERE username=?", (role, username)).rowcount:
                 raise ValueError("Account not found")
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
             self._audit(db, "role_changed", username, detail={"actor": "local-admin", "role": role})
 
     def _audit(self, db, event, username="", *, address="", method="", path="", status=None, detail=None):
         # Callers supply event metadata, never request bodies, cookies or full URLs.
         db.execute("INSERT INTO audit_events (at,event,username,address,method,path,status,detail) VALUES (?,?,?,?,?,?,?,?)",
-                   (self.clock(), event[:80], username[:64], address[:64], method[:12], path[:512], status,
+                   (self.clock(), event[:80], username[:254], address[:64], method[:12], path[:512], status,
                     json.dumps(detail or {}, ensure_ascii=False)))
 
     def audit_event(self, event, username="", **kwargs):
@@ -86,7 +94,7 @@ class SecurityStore:
         return bool(db.execute("SELECT 1 FROM audit_readers WHERE username=?", (username,)).fetchone())
 
     def grant_audit(self, username, enabled=True):
-        username = username.strip().lower()
+        username = self._account_name(username)
         with self._connect() as db:
             if not db.execute("SELECT 1 FROM users WHERE username=? AND enabled=1", (username,)).fetchone():
                 raise ValueError("Enabled account not found")
@@ -100,7 +108,10 @@ class SecurityStore:
         where, values = ["id < ?"], [before or 2**63 - 1]
         if username:
             where.append("username=?")
-            values.append(username[:64])
+            try:
+                values.append(self._account_name(username))
+            except ValueError:
+                return []
         with self._connect() as db:
             rows = db.execute("SELECT * FROM audit_events WHERE " + " AND ".join(where) + " ORDER BY id DESC LIMIT ?",
                               (*values, min(500, max(1, limit)))).fetchall()
@@ -108,6 +119,7 @@ class SecurityStore:
 
     def prune_security(self, db, now):
         db.execute("DELETE FROM mfa_challenges WHERE expires<=?", (now,))
+        db.execute("DELETE FROM email_challenges WHERE expires<=?", (now,))
         db.execute("DELETE FROM audit_events WHERE at<?", (now - self.settings.audit_days * 86400,))
         db.execute("DELETE FROM audit WHERE at<?", (now - self.settings.audit_days * 86400,))
 
@@ -143,6 +155,8 @@ class SecurityStore:
             raise OSError("Cannot decrypt MFA credential; restore the correct key") from exc
 
     def _challenge(self, db, username, encoded, address, attempt):
+        if self.settings.mfa_method == "email":
+            return self._email_challenge(db, username, encoded, address, attempt)
         import pyotp
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         enrollment, encrypted = None, None
@@ -176,6 +190,8 @@ class SecurityStore:
         return max(matches) if matches and max(matches) > last_step else None
 
     def verify_mfa(self, token, csrf, code, address, old_token=None):
+        if self.settings.mfa_method == "email":
+            return self.verify_email(token, csrf, code, address, old_token)
         from backend.auth import Principal, digest, equal_secret
         now = self.clock()
         with self._connect() as db:
@@ -220,7 +236,7 @@ class SecurityStore:
             session, session_csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
             if old_token:
                 db.execute("DELETE FROM sessions WHERE token_hash=?", (digest(old_token),))
-            db.execute("INSERT INTO sessions (token_hash,username,csrf,created,expires,seen,mfa) VALUES (?,?,?,?,?,?,1)",
+            db.execute("INSERT INTO sessions (token_hash,username,csrf,created,expires,seen,mfa,mfa_method) VALUES (?,?,?,?,?,?,1,'totp')",
                        (digest(session), username, session_csrf, now, now + self.settings.session_seconds, now))
             self._audit(db, "login", username, address=address, detail={"factor": "recovery" if recovery else "totp"})
             if recovery:
@@ -229,10 +245,10 @@ class SecurityStore:
         return session, principal, ["-".join(value[i:i+8] for i in range(0, 32, 8)) for value in codes]
 
     def reset_mfa(self, username):
-        username = username.strip().lower()
+        username = self._account_name(username)
         with self._connect() as db:
             if not db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                 raise ValueError("Account not found")
-            for table in ("mfa_credentials", "mfa_challenges", "recovery_codes", "sessions"):
+            for table in ("mfa_credentials", "mfa_challenges", "email_challenges", "recovery_codes", "sessions"):
                 db.execute(f"DELETE FROM {table} WHERE username=?", (username,))
             self._audit(db, "mfa_reset", username, detail={"actor": "local-admin"})

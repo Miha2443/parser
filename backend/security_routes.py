@@ -3,6 +3,20 @@ import json
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
+from backend.mail_otp import MailDeliveryError, MailLimited, mask_email
+
+
+async def email_challenge_response(store, challenge, address):
+    try:
+        await run_in_threadpool(store.deliver_email, challenge, address)
+    except MailDeliveryError:
+        raise HTTPException(503, "Could not send login email. Try again later.") from None
+    response = JSONResponse({"mfaRequired": True, "method": "email", "csrfToken": challenge.csrf,
+                             "emailMasked": mask_email(challenge.recipient), "expiresIn": 300, "resendAfter": 60})
+    response.set_cookie(store.settings.challenge_cookie, challenge.token, max_age=300,
+                        secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+    response.delete_cookie(store.settings.cookie_name, secure=store.settings.secure_cookie, httponly=True, samesite="lax", path="/")
+    return response
 
 
 async def json_body(request, limit=2048):
@@ -25,6 +39,24 @@ async def json_body(request, limit=2048):
 def security_router(store):
     from backend.auth import client_address, same_origin, session_payload
     router = APIRouter(prefix="/api/v1")
+
+    @router.post("/auth/mfa/resend")
+    async def resend(request: Request):
+        if not store.settings.enabled or store.settings.mfa_method != "email":
+            raise HTTPException(409, "Email login is not enabled")
+        if not same_origin(request):
+            raise HTTPException(403, "Untrusted request origin")
+        if store.settings.secure_cookie and not request.headers.get("origin", "").startswith("https://"):
+            raise HTTPException(426, "HTTPS is required")
+        address = await run_in_threadpool(client_address, request, store.settings)
+        try:
+            challenge = await run_in_threadpool(store.resend_email, request.cookies.get(store.settings.challenge_cookie, ""), request.headers.get("x-csrf-token", ""), address)
+        except MailLimited as exc:
+            await run_in_threadpool(store.audit_event, "email_send_limited", address=address)
+            raise HTTPException(429, "Too many email requests", headers={"Retry-After": str(exc.retry_after)}) from None
+        if not challenge:
+            raise HTTPException(401, "Login expired or cancelled")
+        return await email_challenge_response(store, challenge, address)
 
     @router.post("/auth/mfa/verify")
     async def verify(request: Request):
@@ -54,7 +86,7 @@ def security_router(store):
         return response
 
     @router.get("/audit/events")
-    async def events(request: Request, before: int | None = Query(default=None, gt=0, le=2**63 - 1), username: str | None = Query(default=None, max_length=64), limit: int = Query(default=100, ge=1, le=500)):
+    async def events(request: Request, before: int | None = Query(default=None, gt=0, le=2**63 - 1), username: str | None = Query(default=None, max_length=254), limit: int = Query(default=100, ge=1, le=500)):
         principal = getattr(request.state, "principal", None)
         if not principal or not principal.can_audit:
             raise HTTPException(403, "Audit administrator access required")

@@ -33,6 +33,21 @@ const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./Aut
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
 
+test('email challenge accepts only a bounded server response and renders no authenticator or recovery fallback', () => {
+  const raw = { mfaRequired: true, method: 'email', csrfToken: 'csrf-for-email-challenge', emailMasked: 'p***@example.org', expiresIn: 300, resendAfter: 60 };
+  const challenge = readMfaChallenge(raw);
+  assert.equal(challenge.method, 'email'); assert.equal(challenge.enrollment, null);
+  const html = renderToStaticMarkup(h(AuthMfaForm, { challenge, busy: false, error: '', verify: async () => {}, resend: async () => {}, cancel() {} }));
+  assert.match(html, /Код из письма/); assert.match(html, /p\*\*\*@example.org/); assert.match(html, /через 60 с/);
+  assert.match(html, /maxLength="6"/); assert.match(html, /one-time-code/);
+  assert.doesNotMatch(html, /Google Authenticator|Резервный код|<img|Ввести ключ вручную|csrf-for-email-challenge/);
+  for (const bad of [{ ...raw, emailMasked: 'bad' }, { ...raw, expiresIn: 0 }, { ...raw, resendAfter: -1 }, { ...raw, method: 'unknown' }]) assert.throws(() => readMfaChallenge(bad));
+  const session = { enabled: true, user: { username: 'petrov', role: 'viewer', email: 'petrov@example.org' }, csrfToken: 'token', emailLogin: true };
+  assert.deepEqual(readAuthSession(session), session);
+  const htmlAccount = renderToStaticMarkup(h(AuthContext.Provider, { value: { ...access('viewer'), user: session.user } }, h(AuthAccount)));
+  assert.match(htmlAccount, /petrov@example.org/);
+});
+
 test('MFA challenge parser accepts local QR enrollment and rejects missing CSRF and external QR links', () => {
   const challenge = { mfaRequired: true, csrfToken: 'csrf-token-for-mfa-challenge', enrollment: { secret: 'A'.repeat(32), qrDataUrl: 'data:image/svg+xml;base64,PHN2Zy8+' } };
   assert.deepEqual(readMfaChallenge(challenge), { csrfToken: challenge.csrfToken, enrollment: challenge.enrollment });

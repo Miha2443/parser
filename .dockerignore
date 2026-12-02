@@ -57,6 +57,8 @@ data/raw/realty/linear_objects/*
 state
 logs
 **/mfa.key
+**/email-otp.key
+**/smtp-password
 **/accounts*.sqlite3*
 private-auth-backup
 config/telegram.json

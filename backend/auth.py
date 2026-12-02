@@ -25,13 +25,14 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from backend.auth_security import MFAChallenge, SecurityStore, migrate_security
+from backend.mail_otp import EmailChallenge, MailDeliveryError, MailLimited, normalize_email
 
 logger = logging.getLogger(__name__)
 ROLES = frozenset({"analyst", "viewer"})
 USERNAME = re.compile(r"[a-z][a-z0-9_.-]{2,63}\Z")
 PASSWORDS = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 HASH_SLOTS = threading.BoundedSemaphore(4)
-AUTH_PATHS = frozenset({"/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/mfa/verify"})
+AUTH_PATHS = frozenset({"/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/mfa/verify", "/api/v1/auth/mfa/resend"})
 GRAPH_PATHS = frozenset({
     "/api/v1/moscow-property",
     "/api/v1/catalog", "/api/v1/profile", "/api/v1/apartments/catalog", "/api/v1/apartments",
@@ -66,6 +67,7 @@ class AuthSettings:
     idle_seconds: int = 4 * 60 * 60
     trusted_proxies: tuple[str, ...] = ()
     mfa_required: bool = True
+    mfa_method: str = "totp"
     audit_days: int = 365
 
     @property
@@ -85,12 +87,13 @@ class AuthSettings:
         if allow_http not in {"0", "1"}:
             raise ValueError("PARSER_AUTH_ALLOW_HTTP must be 0 or 1")
         mfa = os.environ.get("PARSER_AUTH_MFA_REQUIRED", "1")
+        method = os.environ.get("PARSER_AUTH_MFA_METHOD", "totp")
         days = int(os.environ.get("PARSER_AUTH_AUDIT_DAYS", "365"))
-        if mfa not in {"0", "1"} or not 30 <= days <= 3650:
+        if mfa not in {"0", "1"} or method not in {"email", "totp"} or not 30 <= days <= 3650:
             raise ValueError("Invalid MFA policy or audit retention (30-3650 days)")
         return cls(enabled=enabled == "1", database=Path(os.environ.get("PARSER_AUTH_DB", str(cls.database))),
                    secure_cookie=allow_http != "1", trusted_proxies=tuple(filter(None, os.environ.get("PARSER_AUTH_TRUSTED_PROXIES", "").split(","))),
-                   mfa_required=mfa == "1", audit_days=days)
+                   mfa_required=mfa == "1", mfa_method=method, audit_days=days)
 
 
 @dataclass(frozen=True)
@@ -100,9 +103,10 @@ class Principal:
     csrf: str
     session_hash: str
     can_audit: bool = False
+    email: str | None = None
 
     def public(self):
-        return {"username": self.username, "role": self.role, **({"canAudit": True} if self.can_audit else {})}
+        return {"username": self.username, "role": self.role, **({"canAudit": True} if self.can_audit else {}), **({"email": self.email} if self.email else {})}
 
 
 def digest(value):
@@ -179,12 +183,13 @@ class AuthStore(SecurityStore):
         return username, password_hash, role
 
     def set_user(self, username, password, role):
-        username, password_hash, role = self._encoded_user(username, password, role)
+        username, password_hash, role = self._encoded_user(self._account_name(username), password, role)
         with self._connect() as db:
             db.execute("INSERT INTO users VALUES (?, ?, ?, 1) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role=excluded.role, enabled=1",
                        (username, password_hash, role))
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
             self._audit(db, "account_changed", username, detail={"actor": "local-admin", "role": role})
 
     def bootstrap(self, credentials):
@@ -204,21 +209,23 @@ class AuthStore(SecurityStore):
             return [dict(row) for row in db.execute("SELECT username, role, enabled FROM users ORDER BY username")]
 
     def disable_user(self, username):
-        username = username.strip().lower()
+        username = self._account_name(username)
         with self._connect() as db:
             if not db.execute("UPDATE users SET enabled=0 WHERE username=?", (username,)).rowcount:
                 raise ValueError("Account not found")
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
             self._audit(db, "account_disabled", username, detail={"actor": "local-admin"})
 
     def revoke_all(self, username):
-        username = username.strip().lower()
+        username = self._account_name(username)
         with self._connect() as db:
             if not db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                 raise ValueError("Account not found")
             db.execute("DELETE FROM sessions WHERE username=?", (username,))
             db.execute("DELETE FROM mfa_challenges WHERE username=?", (username,))
+            db.execute("DELETE FROM email_challenges WHERE username=?", (username,))
             self._audit(db, "sessions_revoked", username, detail={"actor": "local-admin"})
 
     def _reserve_attempt(self, username, address):
@@ -238,7 +245,16 @@ class AuthStore(SecurityStore):
         username = username.strip().lower()
         attempt = self._reserve_attempt(username, address)
         with self._connect() as db:
-            row = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+            if self.settings.mfa_required and self.settings.mfa_method == "email":
+                try:
+                    email = normalize_email(username)
+                except ValueError:
+                    email = ""
+                row = db.execute("SELECT u.* FROM users u JOIN account_emails e USING(username) WHERE e.email=?", (email,)).fetchone()
+            else:
+                row = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        if row:
+            username = row["username"]
         with HASH_SLOTS:
             if self._dummy is None:
                 self._dummy = PASSWORDS.hash(secrets.token_urlsafe(32))
@@ -285,9 +301,11 @@ class AuthStore(SecurityStore):
                 return None
             if row["mfa"] != 1 and (self.settings.mfa_required or db.execute("SELECT 1 FROM mfa_credentials WHERE username=?", (row["username"],)).fetchone()):
                 return None
+            if self.settings.mfa_required and row["mfa_method"] != self.settings.mfa_method:
+                return None
             if row["seen"] < now - 60:
                 db.execute("UPDATE sessions SET seen=? WHERE token_hash=?", (now, row["token_hash"]))
-            return Principal(row["username"], row["role"], row["csrf"], row["token_hash"], self.can_read_audit(db, row["username"]))
+            return Principal(row["username"], row["role"], row["csrf"], row["token_hash"], self.can_read_audit(db, row["username"]), self._account_email(db, row["username"]))
 
     def logout(self, principal, address=""):
         with self._connect() as db:
@@ -353,7 +371,8 @@ def client_address(request, settings):
 
 def session_payload(store, principal=None):
     return {"enabled": store.settings.enabled, "user": principal.public() if principal else None,
-            "csrfToken": principal.csrf if principal else None, "secureCookie": store.settings.secure_cookie}
+            "csrfToken": principal.csrf if principal else None, "secureCookie": store.settings.secure_cookie,
+            **({"emailLogin": True} if store.settings.mfa_required and store.settings.mfa_method == "email" else {})}
 
 
 def auth_router(store):
@@ -381,7 +400,7 @@ def auth_router(store):
         try:
             body = json.loads(content)
             username, password = body["username"], body["password"]
-            if not isinstance(username, str) or not isinstance(password, str) or len(username) > 64 or len(password.encode("utf-8")) > 1024:
+            if not isinstance(username, str) or not isinstance(password, str) or len(username) > 254 or len(password.encode("utf-8")) > 1024:
                 raise ValueError()
         except (ValueError, KeyError, TypeError):
             raise HTTPException(400, "Invalid login request") from None
@@ -391,8 +410,16 @@ def auth_router(store):
         except LoginLimited:
             await run_in_threadpool(store.audit_event, "login_limited", username.strip().lower(), address=address)
             raise HTTPException(429, "Too many login attempts. Try again in 15 minutes.", headers={"Retry-After": "900"}) from None
+        except MailLimited as exc:
+            await run_in_threadpool(store.audit_event, "email_send_limited", address=address)
+            raise HTTPException(429, "Too many email requests", headers={"Retry-After": str(exc.retry_after)}) from None
+        except MailDeliveryError:
+            raise HTTPException(503, "Login email is not configured") from None
         if not result:
             raise HTTPException(401, "Invalid username or password")
+        if isinstance(result, EmailChallenge):
+            from backend.security_routes import email_challenge_response
+            return await email_challenge_response(store, result, address)
         if isinstance(result, MFAChallenge):
             response = JSONResponse({"mfaRequired": True, "csrfToken": result.csrf, "enrollment": result.enrollment})
             response.set_cookie(store.settings.challenge_cookie, result.token, max_age=600,

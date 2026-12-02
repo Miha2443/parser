@@ -16,6 +16,7 @@ services:
       PARSER_AUTH_DB: /auth/accounts.sqlite3
       PARSER_AUTH_ALLOW_HTTP: ${PARSER_AUTH_ALLOW_HTTP:-0}
       PARSER_AUTH_MFA_REQUIRED: ${PARSER_AUTH_MFA_REQUIRED:-1}
+      PARSER_AUTH_MFA_METHOD: ${PARSER_AUTH_MFA_METHOD:-totp}
       PARSER_AUTH_AUDIT_DAYS: ${PARSER_AUTH_AUDIT_DAYS:-365}
       PARSER_AUTH_TRUSTED_PROXIES: web
     volumes:
@@ -59,6 +60,9 @@ services:
       PARSER_USE_REALTY_MARTS: "1"
       KVART_PER_DEV: "1"
       UPDATE_ERZ: ${UPDATE_ERZ:-1}
+      # Mail credentials belong to the backend only, not the collectors.
+      PARSER_SMTP_PASSWORD: ""
+      PARSER_SMTP_PASSWORD_FILE: ""
     volumes:
       - ./downloads:/app/downloads
       - ./data:/app/data

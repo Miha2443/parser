@@ -29,6 +29,10 @@ def main(argv=None):
     actions.add_parser("list")
     create = actions.add_parser("create-user", help="Create a personal viewer account (refuses existing users)")
     create.add_argument("username")
+    create.add_argument("--email", help="Login email bound to this personal account")
+    mail = actions.add_parser("set-email", help="Set/change the login email locally; revoke sessions and codes")
+    mail.add_argument("username")
+    mail.add_argument("email")
     role = actions.add_parser("set-role", help="Change role locally; revoke existing sessions")
     role.add_argument("username")
     role.add_argument("--role", choices=sorted(ROLES), required=True)
@@ -63,8 +67,13 @@ def main(argv=None):
             store.revoke_all(args.username)
             print("Account sessions revoked.")
         elif args.action == "create-user":
-            store.create_user(args.username, password(args.username))
-            print("Personal viewer account created. Authenticator setup is required at first login.")
+            if settings.mfa_required and settings.mfa_method == "email" and not args.email:
+                raise ValueError("Email login requires --email employee@example.org")
+            store.create_user(args.username, password(args.username), email=args.email)
+            print("Personal viewer account created.")
+        elif args.action == "set-email":
+            store.set_email(args.username, args.email)
+            print("Login email saved; sessions and pending codes revoked.")
         elif args.action == "set-role":
             store.set_role(args.username, args.role)
             print("Role changed; existing sessions revoked.")
@@ -80,7 +89,8 @@ def main(argv=None):
                 print(json.dumps(row, ensure_ascii=False))
         else:
             for row in store.list_security_users():
-                print(f"{row['username']}\t{row['role']}\t{'enabled' if row['enabled'] else 'disabled'}\tmfa={'on' if row['mfa'] else 'pending'}\taudit={'yes' if row['audit'] else 'no'}")
+                mfa = ("email-ready" if row["email"] else "email-missing") if settings.mfa_method == "email" else ("totp-on" if row["mfa"] else "totp-pending")
+                print(f"{row['username']}\t{row['role']}\t{'enabled' if row['enabled'] else 'disabled'}\temail={row['email'] or '-'}\tmfa={mfa}\taudit={'yes' if row['audit'] else 'no'}")
     except (ValueError, EOFError, KeyboardInterrupt) as exc:
         print(str(exc) or "Cancelled", file=sys.stderr)
         return 1

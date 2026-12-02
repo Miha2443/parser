@@ -26,7 +26,7 @@ class MFATests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.now = 1800000000
-        self.settings = AuthSettings(enabled=True, secure_cookie=False, mfa_required=True, database=Path(self.tmp.name) / "auth.sqlite3")
+        self.settings = AuthSettings(enabled=True, secure_cookie=False, mfa_required=True, mfa_method="totp", database=Path(self.tmp.name) / "auth.sqlite3")
         self.app = FastAPI()
         self.app.get("/api/v1/profile/export")(lambda: {"download": True})
         self.app.get("/api/v1/future-data")(lambda: {"data": True})

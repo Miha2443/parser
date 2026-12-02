@@ -63,5 +63,7 @@ logs/
 
 # Authentication database/key and private account backups must never be published.
 mfa.key
+email-otp.key
+smtp-password
 accounts*.sqlite3*
 /private-auth-backup/

@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ExcelExportButton } from './ExcelExport';
 import { AlertCircle, ArrowDownToLine, Building2, CalendarDays, ChevronRight, Database, Menu, RefreshCw, Star } from 'lucide-react';
 import Sidebar from './Sidebar';
+import AuditPage from './AuditPage';
+import { request as auditRequest } from './data';
 import { Chart, annualOption, donutOption } from './Chart';
 import Objects from './Objects';
 import { area, categories, date, exportCsv, money, number, percent, sumAreas } from './format';
@@ -46,13 +48,20 @@ export default function App() {
 }
 
 function Dashboard() {
-  const { canAnalyze } = useAccess();
+  const { canAnalyze, user, enabled: authEnabled, csrfToken } = useAccess();
   const theme: Theme = 'light';
   const [compact, setCompact] = useState(() => localStorage.getItem('dashboard.compact') === 'true');
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState(window.location.search);
   const [requestedPath, setPath] = useState(window.location.pathname);
-  const path = !canAnalyze && analystRoute(requestedPath) ? '/home' : requestedPath;
+  const path = !canAnalyze && analystRoute(requestedPath) || requestedPath === '/service/audit' && !user?.canAudit ? '/home' : requestedPath;
+  const auditedPage = useRef('');
+  useEffect(() => {
+    if (!authEnabled || !user || !csrfToken || auditedPage.current === path) return;
+    auditedPage.current = path;
+    // No query values or credentials are sent to the navigation journal.
+    void auditRequest('/api/v1/audit/navigation', new AbortController().signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify({ path }) }).catch(() => {});
+  }, [path, user, authEnabled, csrfToken]);
   const routeQueries = useRef<Record<string, string>>({ [window.location.pathname]: window.location.search });
   const apartmentQuery = useRef(window.location.pathname.startsWith('/apartments') ? window.location.search : '');
   useEffect(() => { document.documentElement.dataset.theme = 'light'; try { localStorage.setItem('dashboard.theme', 'light'); } catch { /* Storage is optional. */ } }, []);
@@ -93,14 +102,15 @@ function Dashboard() {
   const mortgage = path === '/economics/mortgage';
   const preferentialMortgage = path === '/economics/preferential-mortgage';
   const constantPrices = path === '/service/constant-prices';
+  const audit = path === '/service/audit';
   const home = path === '/home', updates = path === '/updates', tdm = path === '/tdm', demo = path === '/demo';
   const economics = path === '/economics/salary' ? 'salary' : path === '/economics/ipc' ? 'ipc' : path === '/economics/accounts' ? 'accounts' : null;
-  const title = moscowProperty ? 'Существующее положение' : constantPrices ? 'Калькулятор сопоставимых цен' : demo ? 'Демонстрация' : preferentialMortgage ? 'Льготное ипотечное кредитование' : mortgage ? 'Ипотечное кредитование' : economics ? { salary: 'Заработная плата', ipc: 'ИПЦ', accounts: 'ВРП и ВВП' }[economics] : home ? 'Главная' : updates ? 'Журнал обновлений' : tdm ? 'Отправка в TDM' : annual ? 'Годовой ввод' : constructionTree ? 'Дерево текущего строительства' : permits ? 'Разрешения на строительство' : domrf ? 'Данные ДОМ.РФ' : map ? 'Карта объектов' : operational ? 'Оперативный ввод' : linear ? 'Ввод линейных объектов'  : apartments ? detail ? 'Квартирография по девелоперу' : 'Квартирография' : 'Профиль застройщика';
+  const title = audit ? 'Журнал аудита' : moscowProperty ? 'Существующее положение' : constantPrices ? 'Калькулятор сопоставимых цен' : demo ? 'Демонстрация' : preferentialMortgage ? 'Льготное ипотечное кредитование' : mortgage ? 'Ипотечное кредитование' : economics ? { salary: 'Заработная плата', ipc: 'ИПЦ', accounts: 'ВРП и ВВП' }[economics] : home ? 'Главная' : updates ? 'Журнал обновлений' : tdm ? 'Отправка в TDM' : annual ? 'Годовой ввод' : constructionTree ? 'Дерево текущего строительства' : permits ? 'Разрешения на строительство' : domrf ? 'Данные ДОМ.РФ' : map ? 'Карта объектов' : operational ? 'Оперативный ввод' : linear ? 'Ввод линейных объектов'  : apartments ? detail ? 'Квартирография по девелоперу' : 'Квартирография' : 'Профиль застройщика';
   return <div className={`app-shell ${compact ? 'compact-shell' : ''}`}>
     <Sidebar open={menu} onClose={() => setMenu(false)} compact={compact} onCompact={() => { setCompact(!compact); localStorage.setItem('dashboard.compact', String(!compact)); }} path={domrf ? '/construction/domrf' : path} onNavigate={navigate} />
     <div className="workspace">
-      <header className="topbar"><div className="breadcrumbs"><button className="icon-button menu-button" onClick={() => setMenu(true)} title="Открыть навигацию" aria-label="Открыть навигацию"><Menu size={20} /></button><span>{constantPrices || demo || updates || tdm ? 'Сервис' : mortgage || preferentialMortgage ? 'Отраслевые показатели' : 'Рынок недвижимости'}</span><ChevronRight size={13} /><strong>{title}</strong></div><div className="topbar-actions"><div className="institutional-brand"><img src="/brand-gk.svg" alt="" /><span>Градостроительный<br />комплекс Москвы</span><img src="/brand-dgp.svg" alt="" /><span>Департамент градостроительной<br />политики города Москвы</span></div><AuthAccount /></div></header>
-      {moscowProperty ? <Suspense fallback={<main><div className="load-state" role="status"><RefreshCw className="loading-icon" /><p>Загрузка существующего положения…</p></div></main>}><MoscowProperty query={query} change={change} /></Suspense> : constantPrices ? <Suspense fallback={<main><div className="load-state" role="status"><RefreshCw className="loading-icon" size={26} /><p>Загрузка калькулятора…</p></div></main>}><ConstantPrices /></Suspense> : demo ? <DemoPage theme={theme} /> : preferentialMortgage ? <PreferentialMortgage theme={theme} query={query} change={change} /> : mortgage ? <Mortgage theme={theme} query={query} change={change} /> : economics ? <Economics key={economics} family={economics} theme={theme} query={query} change={change} /> : home ? <Home navigate={navigate} /> : updates ? <Updates query={query} change={change} /> : tdm ? <Tdm /> : annual ? <Annual theme={theme} query={query} change={change} /> : constructionTree ? <ConstructionTree /> : permits ? <PermitsPage theme={theme} query={query} change={change} /> : domrf ? <DomRfPage key={path} legacySales={path === '/sales'} theme={theme} query={query} change={change} /> : map ? <Suspense fallback={<main><div className="load-state" role="status" aria-live="polite"><RefreshCw className="loading-icon" size={26} /><p>Загрузка карты…</p></div></main>}><MapPage theme={theme} query={query} change={change} /></Suspense> : operational ? <Operational theme={theme} query={query} change={change} /> : linear ? <Linear theme={theme} query={query} change={change} /> : apartments ? <Apartments key={path} detail={detail} theme={theme} query={query} change={change} navigate={navigate} /> : <ProfilePage theme={theme} query={query} change={change} />}
+      <header className="topbar"><div className="breadcrumbs"><button className="icon-button menu-button" onClick={() => setMenu(true)} title="Открыть навигацию" aria-label="Открыть навигацию"><Menu size={20} /></button><span>{audit || constantPrices || demo || updates || tdm ? 'Сервис' : mortgage || preferentialMortgage ? 'Отраслевые показатели' : 'Рынок недвижимости'}</span><ChevronRight size={13} /><strong>{title}</strong></div><div className="topbar-actions"><div className="institutional-brand"><img src="/brand-gk.svg" alt="" /><span>Градостроительный<br />комплекс Москвы</span><img src="/brand-dgp.svg" alt="" /><span>Департамент градостроительной<br />политики города Москвы</span></div><AuthAccount /></div></header>
+      {audit ? <AuditPage /> : moscowProperty ? <Suspense fallback={<main><div className="load-state" role="status"><RefreshCw className="loading-icon" /><p>Загрузка существующего положения…</p></div></main>}><MoscowProperty query={query} change={change} /></Suspense> : constantPrices ? <Suspense fallback={<main><div className="load-state" role="status"><RefreshCw className="loading-icon" size={26} /><p>Загрузка калькулятора…</p></div></main>}><ConstantPrices /></Suspense> : demo ? <DemoPage theme={theme} /> : preferentialMortgage ? <PreferentialMortgage theme={theme} query={query} change={change} /> : mortgage ? <Mortgage theme={theme} query={query} change={change} /> : economics ? <Economics key={economics} family={economics} theme={theme} query={query} change={change} /> : home ? <Home navigate={navigate} /> : updates ? <Updates query={query} change={change} /> : tdm ? <Tdm /> : annual ? <Annual theme={theme} query={query} change={change} /> : constructionTree ? <ConstructionTree /> : permits ? <PermitsPage theme={theme} query={query} change={change} /> : domrf ? <DomRfPage key={path} legacySales={path === '/sales'} theme={theme} query={query} change={change} /> : map ? <Suspense fallback={<main><div className="load-state" role="status" aria-live="polite"><RefreshCw className="loading-icon" size={26} /><p>Загрузка карты…</p></div></main>}><MapPage theme={theme} query={query} change={change} /></Suspense> : operational ? <Operational theme={theme} query={query} change={change} /> : linear ? <Linear theme={theme} query={query} change={change} /> : apartments ? <Apartments key={path} detail={detail} theme={theme} query={query} change={change} navigate={navigate} /> : <ProfilePage theme={theme} query={query} change={change} />}
     </div>
   </div>;
 }

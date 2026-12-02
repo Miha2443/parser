@@ -60,3 +60,8 @@ logs/
 .venv-dashboard/
 # Docker immutable publications and host restart transaction.
 /runtime/
+
+# Authentication database/key and private account backups must never be published.
+mfa.key
+accounts*.sqlite3*
+/private-auth-backup/

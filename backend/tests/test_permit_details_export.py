@@ -71,7 +71,7 @@ class PermitDetailsExportTests(unittest.TestCase):
         app.include_router(create_router(self.fixture.context, call, self.fixture.permits,
                                          self.fixture.domrf, permit_history_details=self.details))
         if authenticated:
-            settings = AuthSettings(enabled=True, database=self.fixture.root / "auth/test.sqlite3",
+            settings = AuthSettings(enabled=True, mfa_required=False, database=self.fixture.root / "auth/test.sqlite3",
                                     secure_cookie=False)
             store = install_auth(app, settings)
             store.set_user("viewer", "fixture-viewer-password-123", "viewer")

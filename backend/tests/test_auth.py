@@ -26,7 +26,7 @@ class AuthStoreTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.now = 100000
-        self.settings = AuthSettings(enabled=True, database=Path(self.tmp.name) / "auth/db.sqlite3",
+        self.settings = AuthSettings(enabled=True, mfa_required=False, database=Path(self.tmp.name) / "auth/db.sqlite3",
                                      secure_cookie=False, session_seconds=1000, idle_seconds=300)
         self.store = AuthStore(self.settings, clock=lambda: self.now)
         self.store.set_user("analyst", PASSWORD, "analyst")
@@ -168,7 +168,7 @@ class AuthApiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
-        cls.settings = AuthSettings(enabled=True, database=Path(cls.tmp.name) / "auth.sqlite3", secure_cookie=False)
+        cls.settings = AuthSettings(enabled=True, mfa_required=False, database=Path(cls.tmp.name) / "auth.sqlite3", secure_cookie=False)
         cls.app = FastAPI()
         cls.calls = []
 
@@ -359,7 +359,7 @@ class AuthTdmIntegrationTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             app = FastAPI()
             app.include_router(create_router(DataContext(Path(directory))))
-            store = install_auth(app, AuthSettings(enabled=True, database=Path(directory) / "auth.sqlite3", secure_cookie=False))
+            store = install_auth(app, AuthSettings(enabled=True, mfa_required=False, database=Path(directory) / "auth.sqlite3", secure_cookie=False))
             store.set_user("analyst", PASSWORD, "analyst")
             store.set_user("viewer", PASSWORD + "v", "viewer")
             analyst = TestClient(app, base_url="http://dashboard.test", client=("203.0.113.30", 1234))

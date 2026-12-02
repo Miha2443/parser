@@ -29,8 +29,40 @@ const hooks = registerHooks({
 after(() => hooks.deregister());
 const { AnalystOnly, AuthAccount, AuthContext, AuthGate, AuthProvider, analystRoute, readAuthSession, useAccess } = await import('./auth.tsx');
 const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } = await import('./data.ts');
+const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
+
+test('MFA challenge parser accepts local QR enrollment and rejects missing CSRF and external QR links', () => {
+  const challenge = { mfaRequired: true, csrfToken: 'csrf-token-for-mfa-challenge', enrollment: { secret: 'A'.repeat(32), qrDataUrl: 'data:image/svg+xml;base64,PHN2Zy8+' } };
+  assert.deepEqual(readMfaChallenge(challenge), { csrfToken: challenge.csrfToken, enrollment: challenge.enrollment });
+  assert.deepEqual(readMfaChallenge({ ...challenge, enrollment: null }), { csrfToken: challenge.csrfToken, enrollment: null });
+  assert.equal(readMfaChallenge({ enabled: true, user: null }), null);
+  for (const bad of [{ ...challenge, csrfToken: '' }, { ...challenge, enrollment: undefined }, { ...challenge, enrollment: { ...challenge.enrollment, qrDataUrl: 'https://external.test/qr' } }]) assert.throws(() => readMfaChallenge(bad));
+});
+
+test('Authenticator enrollment and recovery UI do not expose credentials in URLs or offer role editing', () => {
+  const challenge = { csrfToken: 'not-rendered-in-markup', enrollment: { secret: 'A'.repeat(32), qrDataUrl: 'data:image/svg+xml;base64,PHN2Zy8+' } };
+  const html = renderToStaticMarkup(h(AuthMfaForm, { challenge, busy: false, error: '', verify: async () => {}, cancel() {} }));
+  assert.match(html, /Google Authenticator/); assert.match(html, /inputMode="numeric"/); assert.match(html, /one-time-code/);
+  assert.doesNotMatch(html, /not-rendered-in-markup|password|https:\/\/|localStorage|Роль/);
+  const existing = renderToStaticMarkup(h(AuthMfaForm, { challenge: { ...challenge, enrollment: null }, busy: false, error: '', verify: async () => {}, cancel() {} }));
+  assert.match(existing, /Использовать резервный код/); assert.doesNotMatch(existing, /<img|Ввести ключ вручную/);
+  const recovery = renderToStaticMarkup(h(AuthRecoveryCodes, { codes: ['one-use-recovery-code'], done() {} }));
+  assert.match(recovery, /Я сохранил коды/); assert.match(recovery, /one-use-recovery-code/);
+});
+
+test('audit permission is separate from the two data roles and never inferred from analyst access', async t => {
+  mockGlobal(t, 'localStorage', { getItem: () => '{"service":true}' });
+  const { default: Sidebar } = await import('./Sidebar.tsx');
+  const node = h(Sidebar, { open: true, onClose() {}, compact: false, onCompact() {}, path: '/home', onNavigate() {} });
+  assert.doesNotMatch(renderAs('analyst', node), /href="\/service\/audit"/);
+  const session = { enabled: true, user: { username: 'admin', role: 'viewer', canAudit: true }, csrfToken: 'csrf' };
+  assert.equal(readAuthSession(session).user.canAudit, true);
+  const html = renderToStaticMarkup(h(AuthContext.Provider, { value: { ...access('viewer'), user: session.user } }, node));
+  assert.match(html, /href="\/service\/audit"/);
+  assert.doesNotMatch(html, /Изменить роль|Создать пользователя/);
+});
 function mockGlobal(t, key, value) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });

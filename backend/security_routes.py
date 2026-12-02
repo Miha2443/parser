@@ -1,0 +1,81 @@
+"""Bounded MFA verification and audit access; no secrets enter event metadata."""
+import json
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+
+
+async def json_body(request, limit=2048):
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        raise HTTPException(415, "JSON is required")
+    content = bytearray()
+    async for chunk in request.stream():
+        content.extend(chunk)
+        if len(content) > limit:
+            raise HTTPException(413, "Request is too large")
+    try:
+        result = json.loads(content)
+        if not isinstance(result, dict):
+            raise ValueError()
+        return result
+    except (ValueError, TypeError):
+        raise HTTPException(400, "Invalid request") from None
+
+
+def security_router(store):
+    from backend.auth import client_address, same_origin, session_payload
+    router = APIRouter(prefix="/api/v1")
+
+    @router.post("/auth/mfa/verify")
+    async def verify(request: Request):
+        if not store.settings.enabled:
+            raise HTTPException(409, "Authentication is disabled")
+        if not same_origin(request):
+            raise HTTPException(403, "Untrusted request origin")
+        if store.settings.secure_cookie and not request.headers.get("origin", "").startswith("https://"):
+            raise HTTPException(426, "HTTPS is required")
+        body = await json_body(request)
+        code = body.get("code")
+        if not isinstance(code, str) or len(code) > 80:
+            raise HTTPException(400, "Invalid verification code")
+        address = await run_in_threadpool(client_address, request, store.settings)
+        result = await run_in_threadpool(store.verify_mfa, request.cookies.get(store.settings.challenge_cookie, ""),
+                                         request.headers.get("x-csrf-token", ""), code.strip(), address,
+                                         request.cookies.get(store.settings.cookie_name))
+        if result is False:
+            raise HTTPException(429, "Too many verification attempts. Try again in 15 minutes.", headers={"Retry-After": "900"})
+        if not result:
+            raise HTTPException(401, "Invalid, reused or expired code; retry or sign in again")
+        token, principal, codes = result
+        response = JSONResponse({**session_payload(store, principal), **({"recoveryCodes": codes} if codes else {})})
+        response.set_cookie(store.settings.cookie_name, token, max_age=store.settings.session_seconds,
+                            secure=store.settings.secure_cookie, httponly=True, samesite="lax", path="/")
+        response.delete_cookie(store.settings.challenge_cookie, secure=store.settings.secure_cookie, httponly=True, samesite="strict", path="/")
+        return response
+
+    @router.get("/audit/events")
+    async def events(request: Request, before: int | None = Query(default=None, gt=0, le=2**63 - 1), username: str | None = Query(default=None, max_length=64), limit: int = Query(default=100, ge=1, le=500)):
+        principal = getattr(request.state, "principal", None)
+        if not principal or not principal.can_audit:
+            raise HTTPException(403, "Audit administrator access required")
+        rows = await run_in_threadpool(store.read_audit, before=before, username=username, limit=limit)
+        return {"events": rows, "nextBefore": rows[-1]["id"] if len(rows) == limit else None, "retentionDays": store.settings.audit_days}
+
+    @router.post("/audit/navigation")
+    async def navigation(request: Request):
+        principal = getattr(request.state, "principal", None)
+        if not principal:
+            raise HTTPException(401, "Authentication required")
+        body = await json_body(request)
+        path = body.get("path")
+        # No query strings, hashes or arbitrary URLs in navigation events.
+        from backend.audit_metadata import PAGE_PATHS
+        if not isinstance(path, str) or path not in PAGE_PATHS:
+            raise HTTPException(400, "Unknown page")
+        if path in {"/updates", "/tdm", "/service/constant-prices"} and principal.role != "analyst" or path == "/service/audit" and not principal.can_audit:
+            raise HTTPException(403, "Page access denied")
+        address = await run_in_threadpool(client_address, request, store.settings)
+        await run_in_threadpool(store.audit_event, "page_view", principal.username, address=address, path=path, status=200)
+        return {"ok": True}
+
+    return router

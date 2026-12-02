@@ -24,6 +24,7 @@ class AuthDeploymentTests(unittest.TestCase):
         backend = compose["services"]["backend"]
         self.assertEqual(compose["services"]["updater"]["profiles"], ["updater"])
         self.assertEqual(backend["environment"]["PARSER_AUTH_ENABLED"], "${PARSER_AUTH_ENABLED:-1}")
+        self.assertEqual(backend["environment"]["PARSER_AUTH_MFA_REQUIRED"], "${PARSER_AUTH_MFA_REQUIRED:-1}")
         self.assertEqual(backend["environment"]["PARSER_AUTH_DB"], "/auth/accounts.sqlite3")
         self.assertIn("auth_state:/auth", backend["volumes"])
         self.assertIn("./runtime:/runtime:ro", backend["volumes"])
@@ -68,6 +69,7 @@ class AuthDeploymentTests(unittest.TestCase):
             settings = AuthSettings.from_environment()
             self.assertFalse(settings.enabled)
             self.assertTrue(settings.secure_cookie)
+            self.assertTrue(settings.mfa_required)
         with patch.dict("os.environ", {"PARSER_AUTH_ENABLED": "1", "PARSER_AUTH_ALLOW_HTTP": "1"}):
             settings = AuthSettings.from_environment()
             self.assertTrue(settings.enabled)

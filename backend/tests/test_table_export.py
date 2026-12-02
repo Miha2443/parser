@@ -136,7 +136,7 @@ class TableExportAuthTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.app = app()
-        store = install_auth(cls.app, AuthSettings(enabled=True,
+        store = install_auth(cls.app, AuthSettings(enabled=True, mfa_required=False,
                              database=Path(cls.tmp.name) / "auth.sqlite3", secure_cookie=False))
         cls.password = "Test-table-export-password-2026!"
         store.set_user("analyst", cls.password, "analyst")

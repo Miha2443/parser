@@ -23,7 +23,7 @@ def create_app(database: Path, setup_token: str) -> FastAPI:
     if not setup_token or len(setup_token) < 24:
         raise ValueError("A temporary fixture setup token is required")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    store = install_auth(app, AuthSettings(enabled=True, database=database, secure_cookie=False))
+    store = install_auth(app, AuthSettings(enabled=True, mfa_required=False, database=database, secure_cookie=False))
     store.set_user("viewer", FIXTURE_PASSWORD, "viewer")
     store.set_user("analyst", FIXTURE_PASSWORD, "analyst")
     payloads: dict[str, dict] = {}

@@ -27,6 +27,20 @@ def main(argv=None):
         sub = actions.add_parser(action)
         sub.add_argument("username")
     actions.add_parser("list")
+    create = actions.add_parser("create-user", help="Create a personal viewer account (refuses existing users)")
+    create.add_argument("username")
+    role = actions.add_parser("set-role", help="Change role locally; revoke existing sessions")
+    role.add_argument("username")
+    role.add_argument("--role", choices=sorted(ROLES), required=True)
+    reset = actions.add_parser("reset-mfa", help="Reset a lost authenticator locally; revoke all sessions")
+    reset.add_argument("username")
+    audit = actions.add_parser("audit-access", help="Grant/revoke audit reader permission locally")
+    audit.add_argument("username")
+    audit.add_argument("--revoke", action="store_true")
+    events = actions.add_parser("audit", help="Print recent audit events as JSON Lines; no passwords or tokens")
+    events.add_argument("--limit", type=int, default=100)
+    events.add_argument("--before", type=int)
+    events.add_argument("--username")
     args = parser.parse_args(argv)
     settings = AuthSettings.from_environment()
     if args.db:
@@ -48,9 +62,25 @@ def main(argv=None):
         elif args.action == "revoke":
             store.revoke_all(args.username)
             print("Account sessions revoked.")
+        elif args.action == "create-user":
+            store.create_user(args.username, password(args.username))
+            print("Personal viewer account created. Authenticator setup is required at first login.")
+        elif args.action == "set-role":
+            store.set_role(args.username, args.role)
+            print("Role changed; existing sessions revoked.")
+        elif args.action == "reset-mfa":
+            store.reset_mfa(args.username)
+            print("Authenticator reset; sessions revoked. Verify the person's identity before their next enrollment.")
+        elif args.action == "audit-access":
+            store.grant_audit(args.username, not args.revoke)
+            print("Audit permission updated.")
+        elif args.action == "audit":
+            import json
+            for row in store.read_audit(before=args.before, username=args.username, limit=args.limit):
+                print(json.dumps(row, ensure_ascii=False))
         else:
-            for row in store.list_users():
-                print(f"{row['username']}\t{row['role']}\t{'enabled' if row['enabled'] else 'disabled'}")
+            for row in store.list_security_users():
+                print(f"{row['username']}\t{row['role']}\t{'enabled' if row['enabled'] else 'disabled'}\tmfa={'on' if row['mfa'] else 'pending'}\taudit={'yes' if row['audit'] else 'no'}")
     except (ValueError, EOFError, KeyboardInterrupt) as exc:
         print(str(exc) or "Cancelled", file=sys.stderr)
         return 1

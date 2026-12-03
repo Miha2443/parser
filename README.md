@@ -399,6 +399,54 @@ PARSER_SMTP_PASSWORD=пароль_приложения_почтового_сер
 с путём **внутри backend-контейнера**, например `/auth/smtp-password`.
 Файл создаётся администратором, права 0600. Updater не получает SMTP-пароль.
 
+**REG.RU: сначала настройка и проверка письма при прежнем входе.** Для ящика
+`noreply-msd@ci-lab.ru` используйте `mail.hosting.reg.ru:465`, `ssl` и полный
+адрес ящика в качестве SMTP-логина. Это параметры шифрованного подключения из
+[инструкции REG.RU](https://help.reg.ru/support/hosting/nastroyka-pochty-regru/nastroyka-pochty-i-pochtovykh-kliyentovv/nastroyka-pochtovykh-kliyentovv).
+Выполните на сервере в интерактивном SSH-терминале одним блоком:
+
+```bash
+cd /opt/parser-dashboard &&
+git pull --ff-only origin linux-docker &&
+test -f .env &&
+sed -i -E '/^[[:space:]]*(PARSER_AUTH_(ENABLED|MFA_REQUIRED|AUDIT_ENABLED)|PARSER_SMTP_(HOST|PORT|SECURITY|FROM|USERNAME|PASSWORD|PASSWORD_FILE))[[:space:]]*=/d' .env &&
+printf '%s\n' '' \
+  'PARSER_AUTH_ENABLED=1' \
+  'PARSER_AUTH_MFA_REQUIRED=0' \
+  'PARSER_AUTH_AUDIT_ENABLED=0' \
+  'PARSER_SMTP_HOST=mail.hosting.reg.ru' \
+  'PARSER_SMTP_PORT=465' \
+  'PARSER_SMTP_SECURITY=ssl' \
+  'PARSER_SMTP_FROM=noreply-msd@ci-lab.ru' \
+  'PARSER_SMTP_USERNAME=noreply-msd@ci-lab.ru' \
+  'PARSER_SMTP_PASSWORD_FILE=/auth/smtp-password' >> .env &&
+docker compose build backend &&
+docker compose run --rm --no-deps backend python -m backend.mail_cli configure-test
+```
+
+Укажите адрес **получателя тестового письма**, затем дважды пароль **ящика
+отправителя**. Пароль не отображается и не передаётся аргументом команды;
+символы `$`, кавычки и обратные слеши не требуют экранирования при скрытом вводе.
+Не добавляйте `-T`, перенаправление ввода или `tee`. При невозможности скрытого
+ввода команда прекращает работу. До принятия тестового письма SMTP-сервером
+прежний файл с паролем не заменяется. После успешной отправки пароль атомарно
+сохраняется в volume `auth_state`, с правами 0600 на Linux. Ошибка отправки
+не выводит SMTP-ответы или пароль.
+
+Этот блок **не перезапускает рабочий сайт**, не создаёт аккаунты и не включает
+2FA / аудит. Прежний вход сохраняется и при следующем обновлении. Проверьте
+фактическую доставку во «Входящие» или «Спам»: принятие SMTP — ещё не доставка.
+Повторная проверка с сохранённым паролем:
+
+```bash
+docker compose run --rm --no-deps backend python -m backend.mail_cli test
+```
+
+После проверки создайте/привяжите личные аккаунты по шагам ниже и только затем
+включайте `PARSER_AUTH_MFA_REQUIRED=1`, `PARSER_AUTH_MFA_METHOD=email` и,
+если готова эксплуатация журнала, `PARSER_AUTH_AUDIT_ENABLED=1`. Одна настройка
+SMTP сама по себе не переключает пользователей со старых логинов на почту.
+
 Для нового личного аккаунта (замените `mihail` и адрес на реальные):
 
 ```bash

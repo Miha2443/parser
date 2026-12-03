@@ -44,7 +44,7 @@ def mask_email(value):
     return local[0] + "***@" + domain
 
 
-def send_login_email(recipient, code):
+def _send_email(recipient, subject, body, *, password=None):
     """Never print SMTP responses: they can contain credentials or message data."""
     try:
         host = os.environ.get("PARSER_SMTP_HOST", "").strip()
@@ -53,21 +53,20 @@ def send_login_email(recipient, code):
         security = os.environ.get("PARSER_SMTP_SECURITY", "ssl")
         port = int(os.environ.get("PARSER_SMTP_PORT", "465" if security == "ssl" else "587"))
         username = os.environ.get("PARSER_SMTP_USERNAME", "")
-        password = os.environ.get("PARSER_SMTP_PASSWORD", "")
-        password_file = os.environ.get("PARSER_SMTP_PASSWORD_FILE")
-        if password_file:
-            from pathlib import Path
-            password = Path(password_file).read_text(encoding="utf-8").rstrip("\r\n")
+        if password is None:
+            password = os.environ.get("PARSER_SMTP_PASSWORD", "")
+            password_file = os.environ.get("PARSER_SMTP_PASSWORD_FILE")
+            if password_file:
+                from pathlib import Path
+                password = Path(password_file).read_text(encoding="utf-8").rstrip("\r\n")
         if not host or security not in {"ssl", "starttls"} or not 1 <= port <= 65535 or bool(username) != bool(password):
             raise ValueError("Incomplete SMTP configuration")
         message = EmailMessage()
         message["From"], message["To"] = sender, recipient
-        message["Subject"] = "Код входа — Аналитика Москвы"
+        message["Subject"] = subject
         message["Date"] = formatdate(localtime=False, usegmt=True)
         message["Message-ID"] = make_msgid(domain=sender.split("@", 1)[1])
-        message.set_content(f"Ваш код входа в дашборд «Аналитика Москвы»: {code}\n\n"
-                            "Код действует 5 минут и может быть использован один раз.\n"
-                            "Не сообщайте его другим людям. Если вы не входили на сайт, проигнорируйте письмо.\n", cte="quoted-printable")
+        message.set_content(body, cte="quoted-printable")
         context = ssl.create_default_context()
         connection = smtplib.SMTP_SSL(host, port, timeout=5, context=context) if security == "ssl" else smtplib.SMTP(host, port, timeout=5)
         with connection as smtp:
@@ -81,6 +80,20 @@ def send_login_email(recipient, code):
                 raise MailDeliveryError()
     except (OSError, ValueError, MailDeliveryError):
         raise MailDeliveryError("Login email could not be sent") from None
+
+
+def send_login_email(recipient, code):
+    _send_email(recipient, "Код входа — Аналитика Москвы",
+                f"Ваш код входа в дашборд «Аналитика Москвы»: {code}\n\n"
+                "Код действует 5 минут и может быть использован один раз.\n"
+                "Не сообщайте его другим людям. Если вы не входили на сайт, проигнорируйте письмо.\n")
+
+
+def send_test_email(recipient, *, password=None):
+    _send_email(recipient, "Проверка почты — Аналитика Москвы",
+                "Это тестовое письмо дашборда «Аналитика Москвы».\n\n"
+                "Отправка писем настроена. Это письмо не содержит кода входа "
+                "и не открывает доступ к сайту.\n", password=password)
 
 
 @dataclass(frozen=True)

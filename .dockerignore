@@ -61,6 +61,7 @@ logs
 **/mfa.key
 **/email-otp.key
 **/smtp-password
+**/.smtp-password-*
 **/accounts*.sqlite3*
 private-auth-backup
 config/telegram.json

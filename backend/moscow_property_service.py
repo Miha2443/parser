@@ -8,7 +8,7 @@ import threading
 
 from backend.profile_service import FilterUnavailable, SourceUnavailable
 from pipeline.data_access import file_signature
-from pipeline.moscow_property import RELATIVE, SEED, WORKBOOK, REVISION, GROUPS, ratio, validate, build
+from pipeline.moscow_property import RELATIVE, REVISION, GROUPS, ratio, validate, build, snapshot_paths
 
 OKRUG_NAMES = {"ЦАО": "Центральный", "САО": "Северный", "СВАО": "Северо-Восточный", "ВАО": "Восточный",
                "ЮВАО": "Юго-Восточный", "ЮАО": "Южный", "ЮЗАО": "Юго-Западный", "ЗАО": "Западный",
@@ -48,40 +48,57 @@ class MoscowPropertyService:
     def __init__(self, context):
         self.context = context
         self._lock = threading.Lock()
-        self._signature = self._data = None
+        self._cache = {}
 
-    def workbook_path(self):
-        canonical = self.context.root / RELATIVE
-        path = canonical.with_name("source.xlsx")
-        if not canonical.is_file() and self.context.root == Path(__file__).resolve().parents[1]:
-            path = self.context.root / WORKBOOK
+    def workbook_path(self, source_date=None):
+        catalog = self._catalog()
+        selected = self._choose(catalog, source_date)
+        path = selected["raw"]
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(self.context.root):
             raise SourceUnavailable("Moscow property original workbook is unavailable")
         return path
 
-    def _load(self):
-        path = self.context.root / RELATIVE
+    def _catalog(self):
         # A development checkout can read its tracked aggregate directly. A
         # published release must contain its own pinned source, never image data.
-        if not path.is_file() and self.context.root == Path(__file__).resolve().parents[1]:
-            path = self.context.root / SEED
-        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(self.context.root):
+        seeds = not (self.context.root / RELATIVE).is_file() and self.context.root == Path(__file__).resolve().parents[1]
+        locations = list(snapshot_paths(self.context.root, seeds=seeds))
+        if not locations:
             raise SourceUnavailable("Moscow property source has not been installed")
         with self._lock:
-            signature = file_signature(path)
-            if signature != self._signature:
-                document = validate(json.loads(path.read_text(encoding="utf-8")), allow_legacy=True)
-                if not document["version"].startswith(REVISION + "-"):
-                    raw = path.with_name("source.xlsx") if path == self.context.root / RELATIVE else self.context.root / WORKBOOK
-                    upgraded = build(raw, source_date=document["sourceDate"])
-                    if upgraded["source"]["sha256"] != document["source"]["sha256"]:
-                        raise SourceUnavailable("Moscow property original workbook differs from its snapshot")
-                    document = upgraded
-                self._data, self._signature = document, signature
-            return self._data
+            catalog = {}
+            for path, raw, expected_date in locations:
+                if path.is_symlink() or not path.resolve().is_relative_to(self.context.root):
+                    raise SourceUnavailable("Unsafe Moscow property snapshot path")
+                signature = file_signature(path)
+                cached = self._cache.get(path)
+                if not cached or signature != cached[0]:
+                    document = validate(json.loads(path.read_text(encoding="utf-8")), allow_legacy=True)
+                    if not document["version"].startswith(REVISION + "-"):
+                        upgraded = build(raw, source_date=document["sourceDate"])
+                        if upgraded["source"]["sha256"] != document["source"]["sha256"]:
+                            raise SourceUnavailable("Moscow property original workbook differs from its snapshot")
+                        document = upgraded
+                    self._cache[path] = signature, document
+                document = self._cache[path][1]
+                if expected_date and document["sourceDate"] != expected_date:
+                    raise SourceUnavailable("Moscow property snapshot date does not match its directory")
+                catalog.setdefault(document["sourceDate"], {"data": document, "raw": raw})
+            return catalog
 
-    def report(self, district=None, okrug=None):
-        data = self._load()
+    @staticmethod
+    def _choose(catalog, source_date):
+        selected = source_date or max(catalog)
+        if selected not in catalog:
+            raise FilterUnavailable("Unknown Moscow property snapshot date")
+        return catalog[selected]
+
+    def _load(self, source_date=None):
+        return self._choose(self._catalog(), source_date)["data"]
+
+    def report(self, district=None, okrug=None, source_date=None):
+        catalog = self._catalog()
+        data = self._choose(catalog, source_date)["data"]
         requested = lambda value: [value] if isinstance(value, str) else list(value or [])
         district_ids, okrug_ids = set(requested(district)), set(requested(okrug))
         if district_ids == {"city"}:
@@ -105,6 +122,7 @@ class MoscowPropertyService:
             selected = aggregate(members, "selection", ", ".join(labels))
         return copy.deepcopy({"schemaVersion": 1, "version": data["version"],
                               "sourceDate": data["sourceDate"], "populationDate": data["populationDate"],
+                              "snapshots": [{"sourceDate": key, "version": catalog[key]["data"]["version"]} for key in sorted(catalog, reverse=True)],
                               "source": data["source"], "validation": data["validation"],
                               "city": {**summary(data["city"]), "categories": data["city"]["categories"]},
                               "districts": [summary(row) for row in data["districts"]],

@@ -80,6 +80,8 @@ export default function MoscowProperty({ query, change }: { query: string; chang
   const apiParams = new URLSearchParams();
   for (const id of chosen) apiParams.append('district', id);
   for (const id of chosenOkrugs) apiParams.append('okrug', id);
+  const sourceDate = params.get('source_date');
+  if (sourceDate) apiParams.set('source_date', sourceDate);
   const apiQuery = apiParams.toString();
   const [report, setReport] = useState<StockReport>(), [error, setError] = useState(''), [loading, setLoading] = useState(true), [attempt, retry] = useState(0);
   useEffect(() => { const controller = new AbortController(); setError(''); setLoading(true);
@@ -94,7 +96,7 @@ export default function MoscowProperty({ query, change }: { query: string; chang
   const selected = report?.selected, city = report?.city;
   const selectedOkrugs = report?.okrugs.filter(row => row.districtIds.every(id => selectedIds.includes(id))).map(row => row.id) ?? [];
   const scopeName = selected?.id === 'selection' ? 'Выбранная территория' : selected?.name;
-  return <main className="moscow-stock-page"><div className="page-heading"><div><div className="eyebrow">НЕДВИЖИМОСТЬ МОСКВЫ</div><h1>Существующее положение</h1><p className="muted">Жилые и нежилые объекты города · площади и функциональный состав</p></div>{report && <div className="stock-source-date"><span>Срез данных</span><strong>{date(report.sourceDate)}</strong></div>}</div>
+  return <main className="moscow-stock-page"><div className="page-heading"><div><div className="eyebrow">НЕДВИЖИМОСТЬ МОСКВЫ</div><h1>Существующее положение</h1><p className="muted">Жилые и нежилые объекты города · площади и функциональный состав</p></div>{report && <div className="stock-source-date"><label htmlFor="stock-source-date">Срез данных</label><select id="stock-source-date" value={report.sourceDate} disabled={loading} onChange={event => change({ source_date: event.target.value })}>{(report.snapshots ?? [{ sourceDate: report.sourceDate, version: report.version }]).map((row, index) => <option key={row.sourceDate} value={row.sourceDate}>{date(row.sourceDate)}{index === 0 ? ' · актуальный' : ''}</option>)}</select>{loading && <span role="status">Обновление данных…</span>}</div>}</div>
     {!report || !city ? <div className="load-state" role={error ? 'alert' : 'status'}>{error ? <AlertCircle /> : <RefreshCw className="loading-icon" />}<p>{error || 'Загрузка существующего положения…'}</p>{error && <><button onClick={() => retry(n => n + 1)}>Повторить</button><button onClick={clear}>Вся Москва</button></>}</div> : <>
       <div className="stock-city-overview"><div className="stock-city-kpis">
         <article className="stock-kpi"><span><Building2 size={18} />Всего недвижимости</span><div><strong>{million(city.totalM2)}</strong><small>млн м²</small></div></article>

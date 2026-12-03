@@ -26,6 +26,8 @@ data/imports/*
 !data/imports/domrf-2026-11-25.zip
 !data/imports/moscow-property-2026-11-05.xlsx
 !data/imports/moscow-property-2026-11-05.json
+!data/imports/moscow-property-2026-12-01.xlsx
+!data/imports/moscow-property-2026-12-01.json
 !data/derived
 data/derived/*
 !data/derived/missing_geocode_addresses.csv

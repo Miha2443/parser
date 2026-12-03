@@ -10,9 +10,10 @@ export type StockDistrict = {
 export type StockOkrug = StockDistrict & { label: string; districtIds: string[] };
 export type StockCategory = StockItem & { group: string };
 export type StockReport = { schemaVersion: number; version: string; sourceDate: string; populationDate: string;
+  snapshots?: { sourceDate: string; version: string }[];
   city: StockDistrict; districts: StockDistrict[]; selected: StockDistrict;
   okrugs: StockOkrug[]; selection: { districts: string[]; okrugs: string[]; districtIds: string[] };
-  source?: { file: string; rawSheet: string; summarySheet: string; areaColumn: string };
+  source?: { file: string; rawSheet: string; summarySheet: string | null; areaColumn: string };
 };
 export const stockBins = [
   { limit: 30, label: 'Менее 30%', color: '#78ae86' },
@@ -39,6 +40,10 @@ export function stockReport(value: unknown): StockReport {
   if (data.selected.id !== 'city' && data.selected.id !== 'selection' && !data.districts.some(row => row.id === data.selected.id)) throw new Error('Выбранный район отсутствует в данных.');
   if (data.selection.districtIds.some(id => !data.districts.some(row => row.id === id))) throw new Error('Выбранный район отсутствует в данных.');
   cityNonresidentialCategories(data.city);
+  if (data.snapshots !== undefined && (!Array.isArray(data.snapshots) || !data.snapshots.length
+    || data.snapshots.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.sourceDate) || typeof row.version !== 'string' || !row.version)
+    || new Set(data.snapshots.map(row => row.sourceDate)).size !== data.snapshots.length
+    || !data.snapshots.some(row => row.sourceDate === data.sourceDate && row.version === data.version))) throw new Error('Не удалось прочитать даты срезов существующего положения.');
   return data;
 }
 

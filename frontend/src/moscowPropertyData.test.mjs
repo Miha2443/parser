@@ -9,6 +9,26 @@ const geometry = JSON.parse(readFileSync(new URL('../public/moscow-property-dist
 const okrugGeometry = JSON.parse(readFileSync(new URL('../public/moscow-property-okrugs.geojson', import.meta.url), 'utf8'));
 const okrugs = okrugGeometry.features.map(feature => ({ ...feature.properties }));
 
+test('historical snapshots remain selectable and export requests pin the displayed date', () => {
+  const snapshots = [{ sourceDate: '2026-12-01', version: 'latest' }, { sourceDate: report.sourceDate, version: report.version }];
+  assert.deepEqual(stockReport({ ...report, snapshots }).snapshots, snapshots);
+  for (const invalid of [[], [...snapshots, snapshots[0]], [{ sourceDate: 'bad-date', version: report.version }], [{ sourceDate: report.sourceDate, version: 'wrong' }]]) assert.throws(() => stockReport({ ...report, snapshots: invalid }));
+  const url = new URL(stockExportUrl('source_date=2026-11-05&district=one&district=two', 'map', report.version), 'http://fixture.test');
+  assert.equal(url.searchParams.get('source_date'), '2026-11-05');
+  assert.deepEqual(url.searchParams.getAll('district'), ['one', 'two']);
+  assert.equal(url.searchParams.get('required_version'), report.version);
+});
+
+test('December source uses the same district geometry and preserves the housing classification', () => {
+  const next = JSON.parse(readFileSync(new URL('../../data/imports/moscow-property-2026-12-01.json', import.meta.url), 'utf8'));
+  const selected = stockReport({ ...next, selected: next.city, okrugs: [], selection: { districts: [], okrugs: [], districtIds: [] } });
+  assert.equal(selected.sourceDate, '2026-12-01');
+  assert.equal(selected.city.records, 296455);
+  assert.ok(selected.city.housingM2 > report.city.housingM2);
+  assert.equal(stockShapes(geometry, selected.districts).shapes.length, 132);
+  assert.ok(Math.abs(cityNonresidentialCategories(selected.city).reduce((sum, row) => sum + row.areaM2, 0) - selected.city.nonresidentialM2) < .01);
+});
+
 test('color bands have explicit lower-inclusive boundaries and missing is gray', () => {
   assert.notEqual(stockColor(29.999), stockColor(30));
   assert.notEqual(stockColor(39.999), stockColor(40));

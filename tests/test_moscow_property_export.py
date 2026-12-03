@@ -132,7 +132,7 @@ class PropertyExportTests(unittest.TestCase):
         self.assertTrue(all(not path.exists() for path in directories))
 
     def test_raw_export_is_unavailable_to_anonymous_users_and_viewers(self):
-        settings = AuthSettings(enabled=True, secure_cookie=False, database=self.root / 'auth.sqlite3')
+        settings = AuthSettings(enabled=True, secure_cookie=False, mfa_required=False, database=self.root / 'auth.sqlite3')
         app = create_app(service=type('Profile', (), {'context': DataContext(self.root)})(), auth_settings=settings)
         password = 'property-export-test-password'
         app.state.auth.set_user('viewer', password, 'viewer')

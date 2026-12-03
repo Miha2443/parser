@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from backend.profile_service import SourceUnavailable
-from pipeline.moscow_property import normalized
+from pipeline.moscow_property import normalized, placeholder_row
 
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 METRIC_HEADERS = ["Территория", "Общая площадь, м²", "Жилые объекты — общая площадь, м²",
@@ -101,12 +101,12 @@ def write_export(service, report, kind, output):
     """Return verified object-row count. Partial or changed inputs never download."""
     if kind not in {"map", "categories"}:
         raise ValueError("Unknown property export kind")
-    data = service._load()
+    data = service._load(report["sourceDate"])
     if data["version"] != report["version"]:
         raise HTTPException(409, "Данные изменились. Обновите страницу перед скачиванием.")
     selected_ids = set(report["selection"]["districtIds"]) or {item["id"] for item in data["districts"]}
     districts = [item for item in data["districts"] if item["id"] in selected_ids]
-    raw = service.workbook_path()
+    raw = service.workbook_path(report["sourceDate"])
     expected_hash = report["source"]["sha256"]
     with raw.open("rb") as handle:
         actual_hash = hashlib.file_digest(handle, "sha256").hexdigest()
@@ -131,7 +131,7 @@ def write_export(service, report, kind, output):
         _append(objects, ["Строка источника", *[" ".join(str(value or "").split()) for value in headers], "Класс дашборда", "Функциональная группа"], header=True)
         categories = {item["id"]: item for item in report["selected"]["categories"]}
         for index, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), 2):
-            if all(value is None for value in row):
+            if all(value is None for value in row) or placeholder_row(row):
                 continue
             name = str(row[1]).strip() if row[1] else "Без района"
             district = canonical.get(normalized(name))
@@ -169,7 +169,7 @@ def write_export(service, report, kind, output):
         book.close()
     with raw.open("rb") as handle:
         current_hash = hashlib.file_digest(handle, "sha256").hexdigest()
-    if current_hash != expected_hash or service._load()["version"] != report["version"]:
+    if current_hash != expected_hash or service._load(report["sourceDate"])["version"] != report["version"]:
         Path(output).unlink(missing_ok=True)
         raise HTTPException(409, "Источник изменился во время выгрузки. Обновите страницу и повторите скачивание.")
     return count

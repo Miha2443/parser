@@ -16,15 +16,17 @@ def create_router(context, call):
 
     @router.get("/api/v1/moscow-property")
     def report(district: list[str] | None = Query(default=None, max_length=133),
-               okrug: list[str] | None = Query(default=None, max_length=12)):
-        return call(service.report, district, okrug, scope="Moscow property")
+               okrug: list[str] | None = Query(default=None, max_length=12),
+               source_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+        return call(service.report, district, okrug, source_date, scope="Moscow property")
 
     @router.post("/api/v1/moscow-property/export", status_code=202)
     def export(required_version: str = Query(min_length=1, max_length=128),
                kind: Literal["map", "categories"] = "map",
                district: list[str] | None = Query(default=None, max_length=133),
-               okrug: list[str] | None = Query(default=None, max_length=12)):
-        payload = call(service.report, district, okrug, scope="Moscow property export")
+               okrug: list[str] | None = Query(default=None, max_length=12),
+               source_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+        payload = call(service.report, district, okrug, source_date, scope="Moscow property export")
         if payload["version"] != required_version:
             raise HTTPException(409, "Данные изменились. Обновите страницу перед скачиванием.")
         return jobs.start(service, payload, kind)

@@ -29,6 +29,23 @@ FOCUS = (("shops", "Магазины", "Магазин"), ("schools", "Школ�
          ("clinics", "Поликлиники", "Поликлиника"))
 
 
+def snapshot_paths(root, *, seeds=False):
+    """Only dated local snapshots; never look outside the release for history."""
+    root = Path(root)
+    if seeds:
+        for path in sorted((root / SEED.parent).glob("moscow-property-*.json")):
+            match = re.fullmatch(r"moscow-property-(\d{4}-\d{2}-\d{2})\.json", path.name)
+            if match:
+                yield path, path.with_suffix(".xlsx"), match[1]
+    else:
+        path = root / RELATIVE
+        if path.is_file():
+            yield path, path.with_name("source.xlsx"), None
+        for path in sorted((root / RELATIVE.parent / "history").glob("*/stock.json")):
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", path.parent.name):
+                yield path, path.with_name("source.xlsx"), path.parent.name
+
+
 def normalized(value):
     return " ".join(str(value or "").replace("ё", "е").replace("Ё", "Е").split()).casefold()
 
@@ -45,6 +62,11 @@ def _number(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise ValueError(f"Invalid nonnegative property measurement: {value!r}")
     return value
+
+
+def placeholder_row(row):
+    """A trailing category-only template line is not an object record."""
+    return bool(row[4]) and all(value is None for i, value in enumerate(row) if i != 4)
 
 
 def _summarize(name, categories, types, population, okrugs, living=0):
@@ -73,18 +95,23 @@ def _summarize(name, categories, types, population, okrugs, living=0):
                       for key, label, typ in FOCUS], "categories": cats, "types": rows}
 
 
-def build(workbook, *, source_date="2026-11-05"):
-    """Stream all source rows, reconcile every district with cached Sheet2 values."""
+def build(workbook, *, source_date="2026-11-05", reference=None):
+    """Stream object rows; reconcile Sheet2 or retain a dated population reference."""
     import openpyxl
     workbook = Path(workbook)
     date.fromisoformat(source_date)
     book = openpyxl.load_workbook(workbook, read_only=True, data_only=True)
     try:
         source_sheets = [name for name in book.sheetnames if name.startswith("Сущпол_Москва")]
-        if len(source_sheets) != 1 or "Лист2" not in book.sheetnames:
-            raise ValueError("Expected one Moscow raw sheet and Sheet2")
+        has_summary = "Лист2" in book.sheetnames
+        if len(source_sheets) != 1 or not has_summary and reference is None:
+            raise ValueError("Expected one Moscow raw sheet and Sheet2 or a population reference")
         sheet2 = {}
-        for row in book["Лист2"].iter_rows(min_row=2, values_only=True):
+        if not has_summary:
+            reference = validate(reference)
+            for item in reference["districts"]:
+                sheet2[item["name"]] = [item["name"], None, None, None, item["population"]]
+        for row in book["Лист2"].iter_rows(min_row=2, values_only=True) if has_summary else []:
             if not row[0]:
                 continue
             name = "Без района" if row[0] == "(пусто)" else str(row[0]).strip()
@@ -92,6 +119,7 @@ def build(workbook, *, source_date="2026-11-05"):
                 raise ValueError("Duplicate Sheet2 district: " + name)
             sheet2[name] = row
         categories, types, okrugs, living = {}, {}, {}, defaultdict(float)
+        excluded_rows = []
         canonical = {normalized(name): name for name in sheet2}
         if len(canonical) != len(sheet2):
             raise ValueError("Ambiguous normalized district names")
@@ -103,6 +131,9 @@ def build(workbook, *, source_date="2026-11-05"):
             raise ValueError("Unexpected raw stock columns")
         for index, row in enumerate(raw_sheet.iter_rows(min_row=2, values_only=True), 2):
             if all(value is None for value in row):
+                continue
+            if placeholder_row(row):
+                excluded_rows.append(index)
                 continue
             raw_name = str(row[1]).strip() if row[1] else "Без района"
             name = canonical.get(normalized(raw_name))
@@ -134,6 +165,9 @@ def build(workbook, *, source_date="2026-11-05"):
         for name, row in sheet2.items():
             population = _number(row[4]) if row[4] is not None else None
             item = _summarize(name, categories[name], types[name], population, okrugs[name], living[name])
+            if not has_summary:
+                districts.append(item)
+                continue
             # Reconcile the original Sheet2 convention before reclassification.
             actual = [item["totalM2"], item["housingM2"] + item["dachasM2"], item["nonresidentialM2"] - item["dachasM2"]]
             actual += [g["areaM2"] for g in item["groups"]]
@@ -148,10 +182,12 @@ def build(workbook, *, source_date="2026-11-05"):
                           sum(item["population"] or 0 for item in districts), okrugs["Москва"], living["Москва"])
         sha = hashlib.sha256(workbook.read_bytes()).hexdigest()
         result = {"schemaVersion": 1, "version": f"{REVISION}-{sha[:16]}", "sourceDate": source_date,
-                  "populationDate": "2025-01-01", "source": {"file": workbook.name, "sha256": sha,
-                  "rawSheet": source_sheets[0], "summarySheet": "Лист2", "areaColumn": "J"},
+                  "populationDate": "2025-01-01" if has_summary else reference["populationDate"], "source": {"file": workbook.name, "sha256": sha,
+                  "rawSheet": source_sheets[0], "summarySheet": "Лист2" if has_summary else None, "areaColumn": "J"},
                   "validation": {"rawRows": city["records"], "districts": len(sheet2)-("Без района" in sheet2),
-                                 "maxSheet2DifferenceM2": max(deviations), "toleranceM2": 0.01},
+                                 "maxSheet2DifferenceM2": max(deviations) if deviations else None, "toleranceM2": 0.01,
+                                 "excludedCategoryOnlyRows": excluded_rows,
+                                 "populationReferenceDate": reference["sourceDate"] if not has_summary else None},
                   "city": city, "districts": districts}
         validate(result)
         return result
@@ -237,8 +273,8 @@ def validate(document, *, allow_legacy=False):
     return document
 
 
-def write(workbook, output, *, source_date="2026-11-05"):
-    result = build(workbook, source_date=source_date)
+def write(workbook, output, *, source_date="2026-11-05", reference=None):
+    result = build(workbook, source_date=source_date, reference=reference)
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
     return result

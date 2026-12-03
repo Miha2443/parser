@@ -25,6 +25,7 @@ class AuthDeploymentTests(unittest.TestCase):
         self.assertEqual(compose["services"]["updater"]["profiles"], ["updater"])
         self.assertEqual(backend["environment"]["PARSER_AUTH_ENABLED"], "${PARSER_AUTH_ENABLED:-1}")
         self.assertEqual(backend["environment"]["PARSER_AUTH_MFA_REQUIRED"], "${PARSER_AUTH_MFA_REQUIRED:-1}")
+        self.assertEqual(backend["environment"]["PARSER_AUTH_AUDIT_ENABLED"], "${PARSER_AUTH_AUDIT_ENABLED:-1}")
         self.assertEqual(backend["environment"]["PARSER_AUTH_MFA_METHOD"], "${PARSER_AUTH_MFA_METHOD:-totp}")
         self.assertEqual(compose["services"]["updater"]["environment"]["PARSER_SMTP_PASSWORD"], "")
         self.assertEqual(backend["environment"]["PARSER_AUTH_DB"], "/auth/accounts.sqlite3")

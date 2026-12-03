@@ -7,13 +7,13 @@ import { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge, type MfaChallenge } f
 import { AuthPasswordSetup, readPasswordSetupChallenge, type PasswordSetupChallenge } from './AuthPasswordSetup';
 
 export type AuthUser = { username: string; role: 'analyst' | 'viewer'; canAudit?: boolean; email?: string };
-export type Access = { enabled: boolean; user: AuthUser | null; canAnalyze: boolean; logout: () => Promise<void>; csrfToken?: string | null };
+export type Access = { enabled: boolean; user: AuthUser | null; canAnalyze: boolean; logout: () => Promise<void>; csrfToken?: string | null; auditEnabled?: boolean };
 export const AuthContext = createContext<Access>({ enabled: false, user: null, canAnalyze: true, logout: async () => {}, csrfToken: null });
 export const useAccess = () => useContext(AuthContext);
 export function AnalystOnly({ children }: { children: ReactNode }) { return useAccess().canAnalyze ? <>{children}</> : null; }
 export const analystRoute = (path: string) => ['/updates', '/tdm', '/service/constant-prices'].includes(path.replace(/\/+$/, '') || '/');
 
-type Session = { enabled: boolean; user: AuthUser | null; csrfToken: string | null; secureCookie?: boolean; emailLogin?: boolean };
+type Session = { enabled: boolean; user: AuthUser | null; csrfToken: string | null; secureCookie?: boolean; emailLogin?: boolean; auditEnabled?: boolean };
 type State = { phase: 'checking' | 'ready' | 'error' | 'login' | 'logout' | 'logout-error' | 'mfa' | 'mfa-submit' | 'recovery' | 'password' | 'password-submit'; session: Session; error: string; version: number; mfa?: MfaChallenge; passwordSetup?: PasswordSetupChallenge; recoveryCodes?: string[] };
 const emptySession: Session = { enabled: true, user: null, csrfToken: null };
 const initialState: State = { phase: 'checking', session: emptySession, error: '', version: 0 };
@@ -24,8 +24,9 @@ export function readAuthSession(value: unknown): Session {
   const row = value as Record<string, unknown>, user = row.user as Record<string, unknown> | null;
   if (typeof row.enabled !== 'boolean' || !(row.csrfToken === null || typeof row.csrfToken === 'string') || !(row.secureCookie === undefined || typeof row.secureCookie === 'boolean') || !(user === null || user && typeof user === 'object' && typeof user.username === 'string' && user.username.trim() && (user.role === 'analyst' || user.role === 'viewer'))) throw new Error('Некорректный ответ сервера авторизации.');
   if (user && user.canAudit !== undefined && typeof user.canAudit !== 'boolean') throw new Error('Некорректные права доступа.');
+  if (row.auditEnabled !== undefined && typeof row.auditEnabled !== 'boolean') throw new Error('Некорректные настройки аудита.');
   if (user?.email !== undefined && (typeof user.email !== 'string' || !user.email.includes('@') || user.email.length > 254) || row.emailLogin !== undefined && typeof row.emailLogin !== 'boolean') throw new Error('Некорректные данные почтового входа.');
-  return { enabled: row.enabled, user: user === null ? null : { username: user.username as string, role: user.role as AuthUser['role'], ...(user.canAudit === true ? { canAudit: true } : {}), ...(typeof user.email === 'string' ? { email: user.email } : {}) }, csrfToken: row.csrfToken as string | null, ...(row.secureCookie === undefined ? {} : { secureCookie: row.secureCookie as boolean }), ...(row.emailLogin === undefined ? {} : { emailLogin: row.emailLogin as boolean }) };
+  return { enabled: row.enabled, user: user === null ? null : { username: user.username as string, role: user.role as AuthUser['role'], ...(user.canAudit === true ? { canAudit: true } : {}), ...(typeof user.email === 'string' ? { email: user.email } : {}) }, csrfToken: row.csrfToken as string | null, ...(row.secureCookie === undefined ? {} : { secureCookie: row.secureCookie as boolean }), ...(row.emailLogin === undefined ? {} : { emailLogin: row.emailLogin as boolean }), ...(row.auditEnabled === undefined ? {} : { auditEnabled: row.auditEnabled as boolean }) };
 }
 async function authRequest(path: string, signal: AbortSignal, init: RequestInit = {}) {
   signal.throwIfAborted();
@@ -209,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (alive.current && !controller.signal.aborted && sequence === generation.current) publish({ phase: 'logout-error', session: emptySession, error: 'Не удалось завершить выход на сервере. Повторите попытку.', version: before.version + 1 });
     } finally { if (active.current === controller) active.current = undefined; }
   }, [publish]);
-  const access: Access = { enabled: state.session.enabled, user: state.session.user, canAnalyze: state.phase === 'ready' && (!state.session.enabled || state.session.user?.role === 'analyst'), logout, csrfToken: state.session.csrfToken };
+  const access: Access = { enabled: state.session.enabled, user: state.session.user, canAnalyze: state.phase === 'ready' && (!state.session.enabled || state.session.user?.role === 'analyst'), logout, csrfToken: state.session.csrfToken, auditEnabled: state.session.auditEnabled !== false };
   return <AuthContext.Provider value={access}><ActionsContext.Provider value={{ state, login, finishPassword, verifyMfa, resendMfa, acknowledgeCodes: () => { const before = current.current; if (before.phase === 'recovery') publish({ phase: 'ready', session: before.session, error: '', version: before.version }); }, retry: () => { void refresh(true); } }}>{children}</ActionsContext.Provider></AuthContext.Provider>;
 }
 

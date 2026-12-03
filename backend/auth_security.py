@@ -85,6 +85,8 @@ class SecurityStore(PasswordSetupStore, EmailSecurityStore):
             self._audit(db, "role_changed", username, detail={"actor": "local-admin", "role": role})
 
     def _audit(self, db, event, username="", *, address="", method="", path="", status=None, detail=None):
+        if not self.settings.audit_enabled:
+            return
         # Callers supply event metadata, never request bodies, cookies or full URLs.
         db.execute("INSERT INTO audit_events (at,event,username,address,method,path,status,detail) VALUES (?,?,?,?,?,?,?,?)",
                    (self.clock(), event[:80], username[:254], address[:64], method[:12], path[:512], status,
@@ -95,7 +97,7 @@ class SecurityStore(PasswordSetupStore, EmailSecurityStore):
             self._audit(db, event, username, **kwargs)
 
     def can_read_audit(self, db, username):
-        return bool(db.execute("SELECT 1 FROM audit_readers WHERE username=?", (username,)).fetchone())
+        return self.settings.audit_enabled and bool(db.execute("SELECT 1 FROM audit_readers WHERE username=?", (username,)).fetchone())
 
     def grant_audit(self, username, enabled=True):
         username = self._account_name(username)
@@ -109,6 +111,8 @@ class SecurityStore(PasswordSetupStore, EmailSecurityStore):
             self._audit(db, "audit_access_changed", username, detail={"granted": enabled, "actor": "local-admin"})
 
     def read_audit(self, *, before=None, username=None, limit=100):
+        if not self.settings.audit_enabled:
+            return []
         where, values = ["id < ?"], [before or 2**63 - 1]
         if username:
             where.append("username=?")
@@ -125,8 +129,9 @@ class SecurityStore(PasswordSetupStore, EmailSecurityStore):
         db.execute("DELETE FROM mfa_challenges WHERE expires<=?", (now,))
         db.execute("DELETE FROM email_challenges WHERE expires<=?", (now,))
         db.execute("DELETE FROM password_setup_challenges WHERE expires<=?", (now,))
-        db.execute("DELETE FROM audit_events WHERE at<?", (now - self.settings.audit_days * 86400,))
-        db.execute("DELETE FROM audit WHERE at<?", (now - self.settings.audit_days * 86400,))
+        if self.settings.audit_enabled:
+            db.execute("DELETE FROM audit_events WHERE at<?", (now - self.settings.audit_days * 86400,))
+            db.execute("DELETE FROM audit WHERE at<?", (now - self.settings.audit_days * 86400,))
 
     def _cipher(self, db):
         from cryptography.fernet import Fernet

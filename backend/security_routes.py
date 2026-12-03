@@ -138,6 +138,8 @@ def security_router(store):
 
     @router.get("/audit/events")
     async def events(request: Request, before: int | None = Query(default=None, gt=0, le=2**63 - 1), username: str | None = Query(default=None, max_length=254), limit: int = Query(default=100, ge=1, le=500)):
+        if not store.settings.audit_enabled:
+            raise HTTPException(404, "Audit is disabled")
         principal = getattr(request.state, "principal", None)
         if not principal or not principal.can_audit:
             raise HTTPException(403, "Audit administrator access required")
@@ -146,6 +148,8 @@ def security_router(store):
 
     @router.post("/audit/navigation")
     async def navigation(request: Request):
+        if not store.settings.audit_enabled:
+            raise HTTPException(404, "Audit is disabled")
         principal = getattr(request.state, "principal", None)
         if not principal:
             raise HTTPException(401, "Authentication required")

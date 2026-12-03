@@ -146,6 +146,8 @@ test('AuthGate does not mount or fetch protected content before session discover
 test('session reader validates the exact role contract and fails closed for malformed payloads', () => {
   const session = { enabled: true, user: { username: 'reader', role: 'viewer' }, csrfToken: 'token' };
   assert.deepEqual(readAuthSession(session), session);
+  assert.deepEqual(readAuthSession({ ...session, auditEnabled: false }), { ...session, auditEnabled: false });
+  assert.throws(() => readAuthSession({ ...session, auditEnabled: '0' }));
   for (const secureCookie of [true, false]) assert.deepEqual(readAuthSession({ ...session, secureCookie }), { ...session, secureCookie });
   assert.equal(Object.hasOwn(readAuthSession(session), 'secureCookie'), false);
   assert.deepEqual(readAuthSession({ enabled: false, user: null, csrfToken: null }), { enabled: false, user: null, csrfToken: null });

@@ -48,7 +48,7 @@ export default function App() {
 }
 
 function Dashboard() {
-  const { canAnalyze, user, enabled: authEnabled, csrfToken } = useAccess();
+  const { canAnalyze, user, enabled: authEnabled, csrfToken, auditEnabled = true } = useAccess();
   const theme: Theme = 'light';
   const [compact, setCompact] = useState(() => localStorage.getItem('dashboard.compact') === 'true');
   const [menu, setMenu] = useState(false);
@@ -57,11 +57,11 @@ function Dashboard() {
   const path = !canAnalyze && analystRoute(requestedPath) || requestedPath === '/service/audit' && !user?.canAudit ? '/home' : requestedPath;
   const auditedPage = useRef('');
   useEffect(() => {
-    if (!authEnabled || !user || !csrfToken || auditedPage.current === path) return;
+    if (!authEnabled || !auditEnabled || !user || !csrfToken || auditedPage.current === path) return;
     auditedPage.current = path;
     // No query values or credentials are sent to the navigation journal.
     void auditRequest('/api/v1/audit/navigation', new AbortController().signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify({ path }) }).catch(() => {});
-  }, [path, user, authEnabled, csrfToken]);
+  }, [path, user, authEnabled, csrfToken, auditEnabled]);
   const routeQueries = useRef<Record<string, string>>({ [window.location.pathname]: window.location.search });
   const apartmentQuery = useRef(window.location.pathname.startsWith('/apartments') ? window.location.search : '');
   useEffect(() => { document.documentElement.dataset.theme = 'light'; try { localStorage.setItem('dashboard.theme', 'light'); } catch { /* Storage is optional. */ } }, []);

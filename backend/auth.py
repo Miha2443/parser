@@ -70,6 +70,7 @@ class AuthSettings:
     mfa_required: bool = True
     mfa_method: str = "totp"
     audit_days: int = 365
+    audit_enabled: bool = True
 
     @property
     def cookie_name(self):
@@ -93,12 +94,13 @@ class AuthSettings:
             raise ValueError("PARSER_AUTH_ALLOW_HTTP must be 0 or 1")
         mfa = os.environ.get("PARSER_AUTH_MFA_REQUIRED", "1")
         method = os.environ.get("PARSER_AUTH_MFA_METHOD", "totp")
+        audit = os.environ.get("PARSER_AUTH_AUDIT_ENABLED", "1")
         days = int(os.environ.get("PARSER_AUTH_AUDIT_DAYS", "365"))
-        if mfa not in {"0", "1"} or method not in {"email", "totp"} or not 30 <= days <= 3650:
+        if mfa not in {"0", "1"} or audit not in {"0", "1"} or method not in {"email", "totp"} or not 30 <= days <= 3650:
             raise ValueError("Invalid MFA policy or audit retention (30-3650 days)")
         return cls(enabled=enabled == "1", database=Path(os.environ.get("PARSER_AUTH_DB", str(cls.database))),
                    secure_cookie=allow_http != "1", trusted_proxies=tuple(filter(None, os.environ.get("PARSER_AUTH_TRUSTED_PROXIES", "").split(","))),
-                   mfa_required=mfa == "1", mfa_method=method, audit_days=days)
+                   mfa_required=mfa == "1", mfa_method=method, audit_days=days, audit_enabled=audit == "1")
 
 
 @dataclass(frozen=True)
@@ -385,7 +387,8 @@ def client_address(request, settings):
 def session_payload(store, principal=None):
     return {"enabled": store.settings.enabled, "user": principal.public() if principal else None,
             "csrfToken": principal.csrf if principal else None, "secureCookie": store.settings.secure_cookie,
-            **({"emailLogin": True} if store.settings.mfa_required and store.settings.mfa_method == "email" else {})}
+            **({"emailLogin": True} if store.settings.mfa_required and store.settings.mfa_method == "email" else {}),
+            **({"auditEnabled": False} if not store.settings.audit_enabled else {})}
 
 
 def auth_router(store):
@@ -473,7 +476,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         try:
             response = await self._dispatch(request, call_next, path)
-            if self.store.settings.enabled and not getattr(request.state, "auth_internal", False):
+            if self.store.settings.enabled and self.store.settings.audit_enabled and not getattr(request.state, "auth_internal", False):
                 from backend.audit_metadata import action
                 event = action(request.method, path, response.status_code)
                 if event:

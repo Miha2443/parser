@@ -3,6 +3,7 @@ import { date, number } from './format';
 export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number };
 export type WeeklyReport = { schemaVersion: number; version: string; year: number; week: string; mode: 'cumulative' | 'week'; metric: string; metricLabel: string; region: string; cutoff: string;
   weeks: WeeklyPeriod[]; summary: { valueM2: number; weekM2: number | null; previousM2: number | null; records: number };
+  weekComparison: { year: number; week: number | null; currentStart: string | null; currentEnd: string | null; previousStart: string | null; previousEnd: string | null; currentM2: number | null; previousM2: number | null; changeM2: number | null; changePct: number | null; status: 'available' | 'undated' | 'missing_year' | 'missing_week' | 'period_mismatch' | 'missing_area' };
   reconciliation: { annualM2: number | null; registryM2: number; datedM2: number; undatedM2: number; undatedRecords: number; undatedAreaRecords: number; differenceM2: number | null; missingValues: number; balanced: boolean; components: { id: string; registryM2: number; annualM2: number | null; differenceM2: number | null }[] }; notes?: string[] };
 export type WeeklyCatalog = { version: string; years: number[]; metrics: { id: string; label: string }[] };
 export type WeeklyObject = { id: string; date: string | null; permit: string; name: string; address: string; district: string; developer: string; industry: string; valueM2: number };
@@ -25,6 +26,16 @@ export function readWeeklyReport(value: unknown): WeeklyReport {
   const chosen = data.weeks.find(row => row.id === data.week);
   const expected = data.week === 'undated' ? rec.undatedM2 : chosen?.[data.mode === 'week' ? 'weekM2' : 'cumulativeM2'];
   if (expected === undefined || Math.abs(expected - data.summary.valueM2) > .02) throw new Error('Выбранная неделя не соответствует показанному вводу.');
+  const c = data.weekComparison, isDate = (value: string | null) => value === null || typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!c || c.year !== data.year - 1 || !['available', 'undated', 'missing_year', 'missing_week', 'period_mismatch', 'missing_area'].includes(c.status)
+    || ![c.currentM2, c.previousM2, c.changeM2, c.changePct].every(nullable)
+    || ![c.currentStart, c.currentEnd, c.previousStart, c.previousEnd].every(isDate)
+    || c.week !== (chosen?.week ?? null) || c.currentStart !== (chosen?.start ?? null) || c.currentEnd !== (chosen?.end ?? null)
+    || c.currentM2 !== data.summary.weekM2) throw new Error('Не удалось прочитать сравнение с прошлым годом.');
+  if (c.status === 'available' ? c.previousM2 === null || c.currentM2 === null || c.changeM2 === null || c.previousStart === null || c.previousEnd === null
+    || c.previousStart > c.previousEnd || Math.abs(c.currentM2 - c.previousM2 - c.changeM2) > .02
+    || (c.previousM2 > 0 ? c.changePct === null || Math.abs((c.currentM2 / c.previousM2 - 1) * 100 - c.changePct) > .0001 : c.changePct !== null)
+    : c.previousM2 !== null || c.changeM2 !== null || c.changePct !== null) throw new Error('Нарушена сверка прироста к прошлому году.');
   return data;
 }
 export function weeklyParams(report: WeeklyReport): URLSearchParams {

@@ -50,6 +50,12 @@ def export_workbook(summary, objects):
                        ("missingValues", "Записей с неподтверждённой площадью")):
         sheet.append([label, summary["reconciliation"][key]])
     sheet.append(["Сверка", "Суммы сходятся" if summary["reconciliation"]["balanced"] else "Требуется сверка источников"])
+    comparison = summary["weekComparison"]
+    sheet.append(["Сравнение с такой же неделей прошлого года", "Есть сопоставимый период" if comparison["status"] == "available" else "Нет сопоставимых данных"])
+    for key, label in (("year", "Год сравнения"), ("previousStart", "Начало периода прошлого года"),
+                       ("previousEnd", "Конец периода прошлого года"), ("previousM2", "Ввод за сравниваемую неделю прошлого года, м²"),
+                       ("changeM2", "Разница с такой же неделей прошлого года, м²"), ("changePct", "Изменение к такой же неделе прошлого года, %")):
+        sheet.append([label, comparison[key]])
     for note in summary.get("notes", []):
         sheet.append(["Правила расчёта", note])
     weeks = book.create_sheet("Недели")

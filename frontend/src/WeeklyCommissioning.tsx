@@ -12,6 +12,16 @@ import './weekly-commissioning.css';
 const million = (value: number | null) => value === null ? '—' : number(Math.abs(value) < .01 ? 0 : value / 1e6, 3);
 const componentNames: Record<string, string> = { housing: 'Жилая площадь', mop: 'МОП', embedded: 'Нежилые помещения в жилье', standalone: 'Отдельно стоящее нежильё' };
 const undatedLabel = (report: WeeklyReport) => report.reconciliation.undatedAreaRecords === 0 ? 'Нулевые записи без даты недели' : 'Без подтверждённой недели';
+function WeeklyYearComparison({ report }: { report: WeeklyReport }) {
+  if (report.week === 'undated') return null;
+  const c = report.weekComparison;
+  const unavailable = c.status === 'missing_year' ? `В реестре нет данных за ${c.year} год.` : c.status === 'missing_area' ? 'Площади сравниваемого периода заполнены не полностью.' : 'Нет сопоставимого недельного интервала.';
+  return <div className="weekly-yoy"><span>К {c.week}-й неделе {c.year} года</span>{c.status === 'available' ? <>
+    <strong>{c.changePct === null ? c.previousM2 === 0 ? 'База сравнения — 0 м²' : 'Процент не рассчитывается' : `${c.changePct > 0 ? '+' : ''}${number(c.changePct, 1)}%`}</strong>
+    <span>{c.changeM2 !== null && c.changeM2 > 0 ? '+' : ''}{million(c.changeM2)} млн м²</span>
+    <small>{date(c.previousStart)}–{date(c.previousEnd)}: {million(c.previousM2)} млн м²</small>
+  </> : <small>{unavailable}</small>}</div>;
+}
 
 function WeeklyObjects({ report }: { report: WeeklyReport }) {
   const { canAnalyze } = useAccess(), [offset, setOffset] = useState(0), [rows, setRows] = useState<WeeklyObject[]>([]), [total, setTotal] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState('');
@@ -47,7 +57,7 @@ export function WeeklyOverview({ report, theme, showUndated }: { report: WeeklyR
   const selected = report.weeks.find(row => row.id === report.week), rec = report.reconciliation;
   return <><div className="weekly-kpis">
     <article><span>{report.week === 'undated' ? undatedLabel(report) : report.mode === 'cumulative' ? 'Накопленный ввод' : 'Ввод за неделю'}</span><div><strong>{million(report.summary.valueM2)}</strong><small>млн м²</small></div><p>{selected ? `${date(report.mode === 'cumulative' ? `${report.year}-01-01` : selected.start)} — ${date(selected.end)}` : `Отчётный ${report.year} год`}</p></article>
-    <article><span>Прирост за выбранную неделю{selected ? ` · ${weeklyRange(selected)}` : ''}</span><div><strong>{report.summary.weekM2 === null ? '—' : `${report.summary.weekM2 >= 0 ? '+' : ''}${million(report.summary.weekM2)}`}</strong><small>млн м²</small></div><p>На конец предыдущей недели: {million(report.summary.previousM2)} млн м²</p></article>
+    <article><span>Прирост за выбранную неделю{selected ? ` · ${weeklyRange(selected)}` : ''}</span><div><strong>{report.summary.weekM2 === null ? '—' : `${report.summary.weekM2 >= 0 ? '+' : ''}${million(report.summary.weekM2)}`}</strong><small>млн м²</small></div><p>На конец предыдущей недели: {million(report.summary.previousM2)} млн м²</p><WeeklyYearComparison report={report} /></article>
     <article><span>Записей в выбранном периоде</span><div><strong>{number(report.summary.records)}</strong></div><p>{report.metricLabel} · Москва</p></article>
   </div>
   <section className="section weekly-chart"><div className="section-heading"><div><h2>{report.mode === 'cumulative' ? 'Накопленный ввод с начала года' : 'Ввод за каждую неделю'}</h2><p>{report.year} год · по данным на {date(report.cutoff)} · {report.metricLabel.toLocaleLowerCase('ru')}</p></div></div><Chart option={weeklyChartOption(report)} theme={theme} label="Динамика ввода по неделям" rows={weeklyRows(report)} filename={`weekly-${report.year}-${report.metric}`} height={345} /></section>

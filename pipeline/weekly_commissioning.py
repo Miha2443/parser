@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-v3"
+REVISION = "weekly-msk-mosstat-v4"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 CATEGORIES = {
@@ -81,6 +81,53 @@ def _amount(value):
         return number if math.isfinite(number) else None
     except (TypeError, ValueError):
         return None
+
+
+def week_comparison(rv, year, chosen, metric, source_dates):
+    result = {"year": year - 1, "week": chosen["week"] if chosen else None,
+              "currentStart": chosen["start"] if chosen else None, "currentEnd": chosen["end"] if chosen else None,
+              "previousStart": None, "previousEnd": None,
+              "currentM2": chosen["weekM2"] if chosen else None, "previousM2": None,
+              "changeM2": None, "changePct": None, "status": "undated"}
+    if chosen is None:
+        return result
+    result["status"] = "missing_year"
+    if not pd.to_numeric(rv[YEAR], errors="coerce").eq(year - 1).any():
+        return result
+    cutoff = date(year - 1, 12, 31)
+    if source_dates and max(source_dates).year == year - 1:
+        cutoff = min(cutoff, max(source_dates))
+    previous_weeks = periods(year - 1, cutoff)
+    # Match the ISO week and its position relative to the reporting year. An
+    # early January W01 must never be compared with the late December W01.
+    previous = next((row for row in previous_weeks if row["week"] == chosen["week"] and
+                     row["weekYear"] - (year - 1) == chosen["weekYear"] - year), None)
+    result["status"] = "missing_week"
+    if previous is None:
+        return result
+    current_start, current_end = date.fromisoformat(chosen["start"]), date.fromisoformat(chosen["end"])
+    previous_start, previous_end = date.fromisoformat(previous["start"]), date.fromisoformat(previous["end"])
+    monday = previous_start - timedelta(days=previous_start.weekday())
+    start, end = monday + timedelta(days=current_start.weekday()), monday + timedelta(days=current_end.weekday())
+    result["status"] = "period_mismatch"
+    if start < previous_start or end > previous_end:
+        return result
+    result.update(previousStart=start.isoformat(), previousEnd=end.isoformat())
+    result["status"] = "missing_area"
+    def known_sum(metric_year, first, last):
+        frame = rv.loc[pd.to_numeric(rv[YEAR], errors="coerce").eq(metric_year)]
+        stamps = frame[DATE].map(_date)
+        frame = frame.loc[stamps.map(lambda stamp: stamp is not None and first <= stamp <= last)]
+        areas = frame[[CATEGORIES[key] for key in METRICS[metric][1]]].apply(pd.to_numeric, errors="coerce")
+        return float(areas.sum().sum()) if areas.map(lambda value: _amount(value) is not None).all().all() else None
+    previous_value = known_sum(year - 1, start, end)
+    current_value = known_sum(year, current_start, current_end)
+    if previous_value is None or current_value is None:
+        return result
+    result.update(previousM2=previous_value, changeM2=chosen["weekM2"] - previous_value,
+                  changePct=(chosen["weekM2"] / previous_value - 1) * 100 if previous_value > 0 else None,
+                  status="available")
+    return result
 
 
 def report(data, options, *, year=None, week=None, mode="cumulative", metric="total", view="summary", offset=0, limit=50):
@@ -177,6 +224,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             "region": "Москва", "unit": "м²", "cutoff": cutoff.isoformat(), "weeks": weeks,
             "summary": {"valueM2": selected_value, "weekM2": chosen["weekM2"] if chosen else None,
                         "previousM2": chosen["cumulativeM2"] - chosen["weekM2"] if chosen else None, "records": len(objects)},
+            "weekComparison": week_comparison(rv, year, chosen, metric, source_dates),
             "reconciliation": {"annualM2": annual, "registryM2": registry_total, "datedM2": running,
                                "undatedM2": unknown, "undatedRecords": unknown_count, "undatedAreaRecords": unknown_area_count,
                                "differenceM2": annual - registry_total if annual is not None else None,

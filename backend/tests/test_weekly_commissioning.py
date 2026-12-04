@@ -56,6 +56,53 @@ class WeeklyCalculationTests(unittest.TestCase):
         self.assertEqual(weekly["summary"]["records"], 1)
         self.assertTrue(second["reconciliation"]["balanced"])
 
+    def test_year_comparison_matches_weekdays_of_partial_week_in_both_display_modes(self):
+        rv = self.data["load_monitoring_2_0"]["rv"]
+        extra = []
+        for year, stamp, area in ((2023, date(2023, 9, 8), 900000), (2024, date(2024, 9, 4), 300000), (2024, date(2024, 9, 6), 700000)):
+            row = rv.iloc[0].copy()
+            row["Год ввода по Мосстату"], row["Дата ввода по Мосстату"], row["category_жилое"] = year, stamp, area
+            extra.append(row)
+        rv = pd.concat([rv, pd.DataFrame(extra)], ignore_index=True)
+        rv["source_file"] = "monitoring_2_0_20240904.xlsx"
+        self.data["load_monitoring_2_0"]["rv"] = rv
+        result = report(self.data, self.options, year=2024, week="2024-W36", metric="housing")
+        c = result["weekComparison"]
+        self.assertEqual((c["currentStart"], c["currentEnd"], c["previousStart"], c["previousEnd"]),
+                         ("2024-09-02", "2024-09-04", "2023-09-04", "2023-09-06"))
+        self.assertEqual((c["status"], c["currentM2"], c["previousM2"], c["changeM2"], c["changePct"]), ("available", 300000, 100000, 200000, 200))
+        self.assertEqual(result["summary"]["valueM2"], 500000)
+        self.assertEqual(report(self.data, self.options, year=2024, week="2024-W36", metric="housing", mode="week")["weekComparison"], c)
+        rv.loc[rv["Дата ввода по Мосстату"].eq(date(2023, 9, 4)), "category_жилое"] = float("nan")
+        c = report(self.data, self.options, year=2024, week="2024-W36", metric="housing")["weekComparison"]
+        self.assertEqual(c["status"], "missing_area")
+        self.assertIsNone(c["changePct"])
+
+    def test_year_comparison_handles_zero_base_missing_year_and_iso_year_boundary(self):
+        zero_base = report(self.data, self.options, year=2024, week="2024-W09", metric="housing")["weekComparison"]
+        self.assertEqual((zero_base["status"], zero_base["previousM2"], zero_base["changeM2"]), ("available", 0, 200000))
+        self.assertIsNone(zero_base["changePct"])
+        decline = report(self.data, self.options, year=2024, week="2024-W35", metric="housing")["weekComparison"]
+        self.assertEqual((decline["previousM2"], decline["currentM2"], decline["changePct"]), (1000000, 0, -100))
+        missing = report(self.data, self.options, year=2023)["weekComparison"]
+        self.assertEqual(missing["status"], "missing_year")
+        self.assertIsNone(missing["changePct"])
+        boundary = report(self.data, self.options, year=2024, week="2025-W01")["weekComparison"]
+        self.assertEqual(boundary["status"], "missing_week")
+        self.assertIsNone(boundary["previousM2"])
+        undated = report(self.data, self.options, year=2023, week="undated")["weekComparison"]
+        self.assertEqual(undated["status"], "undated")
+
+    def test_comparison_can_use_2022_baseline_without_adding_2022_to_year_picker(self):
+        rv = self.data["load_monitoring_2_0"]["rv"]
+        previous = rv.iloc[0].copy()
+        previous["Год ввода по Мосстату"], previous["Дата ввода по Мосстату"], previous["category_жилое"] = 2022, date(2022, 9, 5), 50000
+        self.data["load_monitoring_2_0"]["rv"] = pd.concat([rv, previous.to_frame().T], ignore_index=True)
+        options = catalog(self.data)
+        self.assertNotIn(2022, options["years"])
+        c = report(self.data, options, year=2023, week="2023-W36", metric="housing")["weekComparison"]
+        self.assertEqual((c["year"], c["previousM2"], c["changePct"]), (2022, 50000, 100))
+
     def test_year_boundaries_and_leap_day_are_counted_once_in_mosstat_year(self):
         year2023 = periods(2023, date(2023, 12, 31))
         self.assertEqual(year2023[0]["id"], "2022-W52")
@@ -200,6 +247,7 @@ class WeeklyApiTests(unittest.TestCase):
         projected = viewer_payload(self.base, self.service.report(year=2023))
         self.assertIn("reconciliation", projected)
         self.assertEqual(projected["reconciliation"]["undatedAreaRecords"], 2)
+        self.assertEqual(projected["weekComparison"]["status"], "missing_year")
         self.assertNotIn("source", projected)
 
     def test_export_contains_all_selected_objects_with_exact_scope_and_safe_cells(self):

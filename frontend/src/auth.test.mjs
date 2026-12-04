@@ -41,6 +41,7 @@ const weeklyFixture = {
   weeks: [{ id: '2023-W35', label: '35', week: 35, weekYear: 2023, start: '2023-08-28', end: '2023-09-03', weekM2: 1000000, cumulativeM2: 1000000, weekRecords: 1, cumulativeRecords: 1 },
     { id: '2023-W36', label: '36', week: 36, weekYear: 2023, start: '2023-09-04', end: '2023-09-10', weekM2: 100000, cumulativeM2: 1100000, weekRecords: 1, cumulativeRecords: 2 }],
   summary: { valueM2: 1100000, weekM2: 100000, previousM2: 1000000, records: 2 },
+  weekComparison: { year: 2022, week: 36, currentStart: '2023-09-04', currentEnd: '2023-09-10', previousStart: null, previousEnd: null, currentM2: 100000, previousM2: null, changeM2: null, changePct: null, status: 'missing_year' },
   reconciliation: { annualM2: 1100000, registryM2: 1100000, datedM2: 1100000, undatedM2: 0, undatedRecords: 0, undatedAreaRecords: 0, differenceM2: 0, balanced: true, missingValues: 0,
     components: [{ id: 'housing', registryM2: 1100000, annualM2: 1100000, differenceM2: 0 }] }, notes: ['private-source-note'] };
 
@@ -103,6 +104,21 @@ test('calendar months form a second labelled axis below weeks, including clipped
   assert.equal(option.xAxis[1].axisTick.interval(3), false);
   assert.deepEqual(weeks, before);
   assert.deepEqual(weeklyMonthGuide([{ ...weeks[0], end: '2023-01-01' }, { ...weeks[0], end: '2023-01-08' }]).labels, ['янв', '']);
+});
+
+test('weekly growth shows prior-year week values and changes, handles zero base and rejects inconsistent percentages', () => {
+  const report = structuredClone(weeklyFixture);
+  report.weekComparison = { ...report.weekComparison, previousStart: '2022-09-05', previousEnd: '2022-09-11', previousM2: 50000, changeM2: 50000, changePct: 100, status: 'available' };
+  readWeeklyReport(report);
+  const render = data => renderAs('viewer', h(WeeklyOverview, { report: data, theme: 'light', showUndated() {} }));
+  const page = render(report);
+  assert.match(page, /К 36-й неделе 2022 года/); assert.match(page, /\+100%/);
+  assert.match(page, /05\.09\.2022–11\.09\.2022/);
+  const zero = { ...report, weekComparison: { ...report.weekComparison, previousM2: 0, changeM2: 100000, changePct: null } };
+  readWeeklyReport(zero); assert.match(render(zero), /База сравнения — 0 м²/);
+  assert.match(render(weeklyFixture), /В реестре нет данных за 2022 год/);
+  assert.throws(() => readWeeklyReport({ ...report, weekComparison: { ...report.weekComparison, changePct: 50 } }));
+  assert.throws(() => readWeeklyReport({ ...report, weekComparison: { ...report.weekComparison, changeM2: 0 } }));
 });
 
 test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {

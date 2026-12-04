@@ -36,15 +36,31 @@ export function weeklyRows(report: WeeklyReport): (string | number)[][] {
 export function weeklyRange(period: Pick<WeeklyPeriod, 'start' | 'end'>): string {
   return `${date(period.start).slice(0, 5)}–${date(period.end).slice(0, 5)}`;
 }
+export function weeklyMonthGuide(weeks: WeeklyPeriod[]) {
+  const names = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const groups: { month: string; from: number; to: number }[] = [];
+  weeks.forEach((week, index) => {
+    const month = week.end.slice(0, 7), previous = groups.at(-1);
+    if (previous?.month === month) previous.to = index;
+    else groups.push({ month, from: index, to: index });
+  });
+  const labels = weeks.map(() => '');
+  groups.forEach(group => { labels[Math.floor((group.from + group.to) / 2)] = names[Number(group.month.slice(5, 7)) - 1]; });
+  return { labels, boundaries: [...groups.map(group => group.from), weeks.length] };
+}
 export function weeklyChartOption(report: WeeklyReport) {
-  const cumulative = report.mode === 'cumulative';
-  return { grid: { left: 65, right: 24, top: 28, bottom: 52 },
+  const cumulative = report.mode === 'cumulative', months = weeklyMonthGuide(report.weeks);
+  return { grid: { left: 65, right: 50, top: 28, bottom: 82 },
     tooltip: { trigger: 'axis', confine: true, formatter: (items: { dataIndex: number }[] | { dataIndex: number }) => {
       const period = report.weeks[(Array.isArray(items) ? items[0] : items)?.dataIndex];
       if (!period) return '';
       return `<strong>${period.week}-я неделя · ${weeklyRange(period)}</strong><br/>${report.year} год<br/>Накопленный ввод: ${number(period.cumulativeM2 / 1e6, 3)} млн м²<br/>За неделю: ${number(period.weekM2 / 1e6, 3)} млн м²<br/>Записей за неделю: ${number(period.weekRecords)}`;
     } },
-    xAxis: { type: 'category', name: 'Неделя', data: report.weeks.map(row => row.label), axisLabel: { interval: 'auto' }, axisLine: { lineStyle: { color: '#cdd5dc' } } },
+    xAxis: [{ type: 'category', name: 'Неделя', data: report.weeks.map(row => row.label), axisLabel: { interval: 'auto' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#cdd5dc' } } },
+      { type: 'category', position: 'bottom', offset: 25, data: report.weeks.map(row => row.id),
+        axisPointer: { show: false }, axisLine: { lineStyle: { color: '#cdd5dc' } },
+        axisTick: { show: true, alignWithLabel: false, length: 7, interval: (index: number) => months.boundaries.includes(index) },
+        axisLabel: { interval: 0, hideOverlap: true, margin: 11, color: '#737b87', formatter: (_: string, index: number) => months.labels[index] } }],
     yAxis: { type: 'value', name: 'млн м²', axisLabel: { formatter: (value: number) => number(value, 2) }, splitLine: { lineStyle: { color: '#edf0f3' } } },
     series: [{ name: cumulative ? 'Накопленный ввод' : 'Ввод за неделю', type: cumulative ? 'line' : 'bar',
       symbolSize: 5, showSymbol: true, lineStyle: { width: 3, color: '#557f9b' }, itemStyle: { color: '#557f9b', borderRadius: [3, 3, 0, 0] },

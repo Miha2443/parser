@@ -182,6 +182,10 @@ class WeeklyApiTests(unittest.TestCase):
                 self.assertEqual(client.get(self.base).status_code, 401)
                 login = client.post("/api/v1/auth/login", headers={"Origin": "http://weekly.test"}, json={"username": role, "password": "weekly-fixture-password"})
                 self.assertEqual(login.status_code, 200)
+                options = client.get(self.base + "/catalog")
+                self.assertEqual(options.status_code, 200)
+                self.assertEqual(options.json()["metrics"], [
+                    {"id": "total", "label": "Всего"}, {"id": "housing", "label": "Жильё"}, {"id": "nonresidential", "label": "Нежильё"}])
                 result = client.get(self.base, params={"year": 2023, "week": "2023-W36", "metric": "housing"})
                 self.assertEqual(result.status_code, 200)
                 if role == "viewer":

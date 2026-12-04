@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-v2"
+REVISION = "weekly-msk-mosstat-v3"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 CATEGORIES = {
@@ -31,12 +31,15 @@ def registry(data):
     return frame
 
 
+VISIBLE_METRICS = {"total": "Всего", "housing": "Жильё", "nonresidential": "Нежильё"}
+
+
 def catalog(data):
     rv = registry(data)
     years = sorted({int(y) for y in pd.to_numeric(rv[YEAR], errors="coerce").dropna() if y >= 2023 and float(y).is_integer()}, reverse=True)
     if not years:
         raise ValueError("No commissioning registry years from 2023")
-    return {"years": years, "metrics": [{"id": key, "label": value[0]} for key, value in METRICS.items()], "region": "Москва"}
+    return {"years": years, "metrics": [{"id": key, "label": label} for key, label in VISIBLE_METRICS.items()], "region": "Москва"}
 
 
 def _date(value):

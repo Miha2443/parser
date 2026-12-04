@@ -32,7 +32,7 @@ const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } =
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
 const { WeeklyOverview } = await import('./WeeklyCommissioning.tsx');
-const { readWeeklyReport, weeklyChartOption, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
+const { readWeeklyReport, weeklyChartOption, weeklyMonthGuide, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
 
@@ -86,6 +86,23 @@ test('weekly hover shows the calendar range, cumulative area, weekly flow and re
   }
   const page = renderAs('viewer', h(WeeklyOverview, { report: weeklyFixture, theme: 'light', showUndated() {} }));
   assert.match(page, /Прирост за выбранную неделю · 04\.09–10\.09/);
+});
+
+test('calendar months form a second labelled axis below weeks, including clipped boundary weeks', () => {
+  const ends = ['2026-01-04', '2026-01-11', '2026-01-18', '2026-01-25', '2026-02-01', '2026-02-08'];
+  const weeks = ends.map((end, index) => ({ ...weeklyFixture.weeks[0], id: `2026-W${String(index + 1).padStart(2, '0')}`, end }));
+  const before = structuredClone(weeks), guide = weeklyMonthGuide(weeks);
+  assert.deepEqual(guide.labels, ['', 'янв', '', '', 'фев', '']);
+  assert.deepEqual(guide.boundaries, [0, 4, 6]);
+  const option = weeklyChartOption({ ...weeklyFixture, weeks });
+  assert.equal(option.xAxis.length, 2);
+  assert.deepEqual(option.xAxis[0].data, weeks.map(row => row.label));
+  assert.ok(option.xAxis[1].offset > 0);
+  assert.equal(option.xAxis[1].axisLabel.formatter('', 1), 'янв');
+  assert.equal(option.xAxis[1].axisTick.interval(4), true);
+  assert.equal(option.xAxis[1].axisTick.interval(3), false);
+  assert.deepEqual(weeks, before);
+  assert.deepEqual(weeklyMonthGuide([{ ...weeks[0], end: '2023-01-01' }, { ...weeks[0], end: '2023-01-08' }]).labels, ['янв', '']);
 });
 
 test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {

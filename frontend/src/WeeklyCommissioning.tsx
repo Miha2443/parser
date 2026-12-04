@@ -61,7 +61,7 @@ export function WeeklyOverview({ report, theme, showUndated }: { report: WeeklyR
 
 export default function WeeklyCommissioning({ query, change, theme }: { query: string; change: (values: Record<string, string | null>) => void; theme: Theme }) {
   const params = new URLSearchParams(query), api = new URLSearchParams();
-  for (const field of ['year', 'week', 'mode', 'metric']) { const value = params.get(field); if (value) api.set(field, value); }
+  for (const field of ['year', 'week', 'mode', 'metric']) { const value = params.get(field); if (value) api.set(field, field === 'metric' && value === 'mop' ? 'total' : value); }
   const apiQuery = api.toString(), [report, setReport] = useState<WeeklyReport>(), [catalog, setCatalog] = useState<WeeklyCatalog>(), [error, setError] = useState(''), [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); setReport(undefined); setError('');
@@ -72,7 +72,7 @@ export default function WeeklyCommissioning({ query, change, theme }: { query: s
   }, [apiQuery, attempt]);
   return <main className="weekly-page"><div className="page-heading"><div><div className="eyebrow">ВВОД НЕДВИЖИМОСТИ · МОСКВА</div><h1>Ввод по неделям</h1><p className="muted">Динамика с 2023 года · накопленный объём, недельный прирост и перечень объектов</p></div><button className="icon-button" aria-label="Обновить недельный ввод" onClick={() => retry(value => value + 1)}><RefreshCw size={18} /></button></div>
     <section className="weekly-filters" aria-label="Параметры недельного ввода"><label>Год<select value={params.get('year') || String(report?.year || catalog?.years[0] || '')} disabled={!catalog} onChange={event => change({ year: event.target.value, week: null })}>{catalog?.years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
-      <label>Площадь<select value={params.get('metric') || report?.metric || 'total'} disabled={!catalog} onChange={event => change({ metric: event.target.value })}>{catalog?.metrics.map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select></label>
+      <label>Площадь<select value={api.get('metric') || report?.metric || 'total'} disabled={!catalog} onChange={event => change({ metric: event.target.value })}>{catalog?.metrics.map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select></label>
       <label className="weekly-week-picker">Неделя<select value={report?.week || ''} disabled={!report} onChange={event => change({ week: event.target.value })}>{report?.weeks.map(row => <option key={row.id} value={row.id}>{row.week}-я неделя{row.weekYear !== report.year ? ` ${row.weekYear}` : ''} · {weeklyRange(row)}</option>)}{report && report.reconciliation.undatedRecords > 0 && <option value="undated">{undatedLabel(report)}</option>}</select></label>
       <div className="weekly-modes" role="group" aria-label="Режим ввода">{(['cumulative', 'week'] as const).map(mode => <button key={mode} aria-pressed={(params.get('mode') || 'cumulative') === mode} onClick={() => change({ mode })}>{mode === 'cumulative' ? 'Накопленный' : 'За неделю'}</button>)}</div>
     </section>

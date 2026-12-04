@@ -8,7 +8,7 @@ const mainIds = new Set([
   'sales/monthly_percent', 'apartments/distribution',
   'annual/b1', 'annual/b2_1', 'operational/housing', 'operational/nonres',
   ...['roads', 'bridges', 'crossings', 'metro_stations', 'metro_tunnels', 'depots'].map(id => `linear/${id}`),
-  'permits/area_composition', 'permits/housing_components', 'permits/nonresidential_components',
+  'permits/housing_components', 'permits/nonresidential_components',
   'mortgage/volume/annual', 'mortgage/count/annual', 'mortgage/rates',
   'accounts/na_block1', 'accounts/na_block3', 'ipc/ipc_month', 'salary/salary_month',
   ...['annual', 'cumulative'].flatMap(period => [

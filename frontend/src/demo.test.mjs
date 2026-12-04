@@ -132,16 +132,48 @@ test('realization is one atomic choice with all three rings, including an explic
   assert.equal(empty.length, 2); assert.deepEqual(demoBlockSelection(empty, new Set(empty.map(block => block.id))), []);
 });
 
-test('the six linear metrics and three permit structures are indivisible screens', async t => {
+test('linear metrics share one screen while housing and nonresidential permits have separate full-size screens', async t => {
   t.mock.method(globalThis, 'fetch', async url => Response.json(blockFixtures.response(url)));
-  for (const [id, count] of [['linear', 6], ['permits', 3]]) {
-    const charts = demoMainCharts(await demoBlockSources.find(source => source.id === id).load(new AbortController().signal));
-    const blocks = demoBlocks(charts);
-    assert.equal(blocks.length, 1); assert.equal(blocks[0].charts.length, count);
-    assert.ok(!blocks[0].charts.some(chart => chart.id === 'permits/main'));
-    assert.deepEqual(demoBlockSelection(blocks, new Set(charts.map(chart => chart.id))), []);
-    assert.equal(demoBlockSelection(blocks, new Set([blocks[0].id]))[0].charts.length, count);
-  }
+  const linear = demoMainCharts(await demoBlockSources.find(source => source.id === 'linear').load(new AbortController().signal));
+  const linearBlocks = demoBlocks(linear);
+  assert.equal(linearBlocks.length, 1); assert.equal(linearBlocks[0].charts.length, 6);
+  const raw = await demoBlockSources.find(source => source.id === 'permits').load(new AbortController().signal);
+  const charts = demoMainCharts(raw), blocks = demoBlocks(charts);
+  assert.deepEqual(blocks.map(block => [block.id, block.title, block.layout, block.charts.length]), [
+    ['permits/housing_components', 'Выдача РС · Жильё', 'single', 1],
+    ['permits/nonresidential_components', 'Выдача РС · Нежильё', 'single', 1],
+  ]);
+  assert.ok(raw.some(chart => chart.id === 'permits/area_composition'));
+  assert.ok(!charts.some(chart => chart.id === 'permits/area_composition' || chart.id === 'permits/main'));
+  for (const block of blocks) assert.deepEqual(demoBlockSelection(blocks, new Set([block.id])), [block]);
+  const missing = demoBlocks(charts.map((chart, index) => ({ ...chart, empty: index === 0 })));
+  assert.equal(missing[0].empty, true); assert.equal(missing[1].empty, false);
+});
+
+test('demo mortgage rates start at the first month with both market rates and retain later gaps', async t => {
+  const cell = ratePct => ({ volumeRub: null, count: null, ratePct, termMonths: null, averageAmountRub: null });
+  const row = (period, all = null, primary = null, secondary = null) => ({ period, all: cell(all), primary: cell(primary), secondary: cell(secondary) });
+  const monthly = [row('2020-01', 8), row('2020-02', 8, 7), row('2020-03', null, 0, 10),
+    row('2020-04'), row('2020-05', 9, 6), row('2020-06', 10, 8, 11), row('2020-07')];
+  const before = structuredClone(monthly);
+  let noSplit = false;
+  t.mock.method(globalThis, 'fetch', async input => {
+    const data = structuredClone(fixtures.response(input));
+    if (new URL(input, 'http://localhost').pathname === '/api/v1/mortgage') data.monthly = noSplit ? monthly.map(row => ({ ...row, secondary: cell(null) })) : [...monthly].reverse();
+    return Response.json(data);
+  });
+  const adapter = demoSources.find(source => source.id === 'mortgage');
+  const rates = (await adapter.load(new AbortController().signal)).find(chart => chart.id === 'mortgage/rates');
+  assert.equal(rates.empty, false);
+  assert.deepEqual(rates.rows.slice(1).map(row => row[0]), ['2020-03', '2020-04', '2020-05', '2020-06']);
+  assert.deepEqual(rates.rows[1].slice(1), [null, 0, 10]);
+  assert.deepEqual(rates.rows[2].slice(1), [null, null, null]);
+  const option = rates.option('light', 1400, [], 700);
+  assert.ok(option.series.every(series => series.connectNulls === false && series.data.length === 4));
+  assert.deepEqual(monthly, before);
+  noSplit = true;
+  const missing = (await adapter.load(new AbortController().signal)).find(chart => chart.id === 'mortgage/rates');
+  assert.equal(missing.empty, true); assert.equal(missing.rows.length, 1);
 });
 
 test('demo permit display converts area only, preserving coverage months, percentages and raw export rows', async () => {
@@ -444,8 +476,7 @@ test('permit demo sends one explicit period to the main chart and its breakdown'
   const charts = await demoSources.find(source => source.id === 'permits').load(new AbortController().signal, { month: 2, livingOnly: false });
   assert.equal(calls[0].searchParams.get('month'), '2'); assert.equal(calls[0].searchParams.get('structure_month_to'), '2');
   assert.equal(calls[0].searchParams.get('structure_month_from'), '1'); assert.equal(calls[0].searchParams.get('structure_mode'), 'period');
-  assert.equal(demoSlides(charts)[0].layout, 'focus');
-  assert.equal(demoSlides(charts)[0].primaryId, 'permits/main');
+  assert.ok(demoSlides(demoMainCharts(charts)).every(slide => slide.layout === 'single' && slide.charts.length === 1));
 });
 
 test('preferential summaries never invent an overall mean across programs', async t => {

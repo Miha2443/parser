@@ -68,7 +68,7 @@ async function main() {
       'mortgage', 'preferential', 'accounts', 'ipc', 'salary',
     ]);
     const offered = await page.locator('[data-demo-block]').evaluateAll(nodes => nodes.map(node => node.dataset.demoBlock));
-    for (const id of ['domrf/realization-structure', 'annual/overview', 'operational/commissioning', 'linear/overview', 'permits/area-structure', 'accounts/overview']) assert.ok(offered.includes(id), id);
+    for (const id of ['domrf/realization-structure', 'annual/overview', 'operational/commissioning', 'linear/overview', 'permits/housing_components', 'permits/nonresidential_components', 'accounts/overview']) assert.ok(offered.includes(id), id);
     for (const id of ['domrf/sold', 'permits/main', 'linear/roads', 'profile/annual']) assert.ok(!offered.includes(id), id);
     assert.equal(await page.locator('[data-demo-block="domrf/realization-structure"] input').count(), 1);
     const realization = page.locator('[data-demo-block="domrf/realization-structure"]');
@@ -243,9 +243,9 @@ async function main() {
       }
       assert.ok((await page.locator('.demo-slide-source').innerText()).length > 4);
       assert.equal(await page.locator('.demo-page').count(), 0);
-      if (id === 'permits/area_composition') {
+      if (id === 'permits/housing_components' || id === 'permits/nonresidential_components') {
         assert.equal(await page.locator('.demo-growth-chart canvas').count(), 0);
-        assert.equal(await page.locator('.demo-stage canvas').count(), 3, 'one complete three-panel permit block');
+        assert.equal(await page.locator('.demo-stage canvas').count(), 1, 'one full-size permit chart per category');
         await painted(page); await page.screenshot({ path: path.join(output, 'viewer-permits-live-yoy.png') });
       }
       if (id === 'preferential/volumeMln/annual') {

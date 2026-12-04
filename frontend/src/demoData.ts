@@ -120,24 +120,12 @@ async function permitsCharts(signal: AbortSignal, options: DemoOptions = {}): Pr
     ...(options.month ? { month: options.month, structure: { mode: 'period', monthFrom: 1, monthTo: options.month } } : {}) }, signal), options.livingOnly !== false), caption = context(`${data.permits.region} · ${data.permits.periodLabel}`, data);
   const charts = [entry('permits/main', 'Выдача разрешений по годам', caption, '/construction/permits', demoHasValues(data.permits.presentation.rows.flatMap(row => [row.selected, row.annualForecast])), permitsMainRows(data), (theme, width, hidden, height) => permitsMainOption(data, theme, { width, hidden, height, includeGrowth: true, presentation: true, fontScale: demoPresentationScale(width, height ?? 500) })),
     ...data.breakdowns.map(chart => {
-      const result = entry(`permits/${chart.id}`, chart.title, `${caption} · ${chart.periodLabel}`, '/construction/permits', hasPoints(chart), permitBreakdownRows(chart, data.version), (theme, width, hidden, height) => demoPermitOption(chart, theme, { width, hidden, height, includeGrowth: true, presentation: true, fontScale: demoPresentationScale(width, height ?? 500) }));
+      const title = chart.id === 'housing_components' ? 'Выдача РС · Жильё' : chart.id === 'nonresidential_components' ? 'Выдача РС · Нежильё' : chart.title;
+      const result = entry(`permits/${chart.id}`, title, `${caption} · ${chart.periodLabel}`, '/construction/permits', hasPoints(chart), permitBreakdownRows(chart, data.version), (theme, width, hidden, height) => demoPermitOption(chart, theme, { width, hidden, height, includeGrowth: true, presentation: true, fontScale: demoPresentationScale(width, height ?? 500) }));
       return result;
     })];
   const latest = data.permits.presentation.rows.filter(row => row.actualMonth != null).at(-1);
   if (latest) charts[0].summary = { value: latest.selected, unit: data.permits.unit, context: `Всего · ${latest.year} · ${summaryPeriod(latest.actualMonth)}` };
-  const selection = data.selection;
-  const samePeriod = selection.structure.mode === 'period' && selection.structure.monthFrom === 1 && selection.structure.monthTo === selection.month;
-  if (samePeriod) {
-    // Living-only totals exclude common/embedded areas: their primary must be
-    // the full composition, never the differently defined living-only main plot.
-    const full = options.livingOnly === false || selection.permitKind === 'nonresidential';
-    const primary = full ? 'permits/main' : selection.permitKind === 'total' ? 'permits/area_composition' : null;
-    if (primary) for (const chart of charts) {
-      if (chart.id !== primary && !['permits/housing_components', 'permits/nonresidential_components'].includes(chart.id)) continue;
-      chart.focus = { group: 'permits/area-structure', cohort: JSON.stringify([data.version, selection, full]),
-        title: 'Выдача разрешений и структура площади', detailTitle: 'Структура разрешённой площади', role: chart.id === primary ? 'primary' : 'detail', detailLayout: 'grid' };
-    }
-  }
   return charts;
 }
 async function domrfCharts(signal: AbortSignal, options: DemoOptions = {}): Promise<DemoChart[]> {
@@ -215,7 +203,9 @@ async function mortgageCharts(signal: AbortSignal, options: DemoOptions = {}): P
     charts.push(annual);
     charts.push(entry(`mortgage/${metric}/monthly`, `${title} по месяцам`, caption, href, demoHasValues(history.flatMap(row => [row.primary[field], row.secondary[field]])), mortgageMonthlyRows(history, metric), theme => mortgageMonthlyOption(history, metric, theme)));
   }
-  const history = mortgageHistory(data.monthly, 'rates');
+  const ratesHistory = mortgageHistory(data.monthly, 'rates');
+  const splitFrom = ratesHistory.find(row => row.primary.ratePct !== null && row.secondary.ratePct !== null)?.period;
+  const history = splitFrom ? ratesHistory.filter(row => row.period >= splitFrom) : [];
   charts.push(entry('mortgage/rates', 'Средневзвешенная ставка по месяцам', caption, href, demoHasValues(history.flatMap(row => [row.all.ratePct, row.primary.ratePct, row.secondary.ratePct])), mortgageMonthlyRows(history, 'rates'), theme => mortgageRatesOption(history, theme)));
   return charts;
 }

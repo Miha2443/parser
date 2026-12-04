@@ -32,7 +32,7 @@ const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } =
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
 const { WeeklyOverview } = await import('./WeeklyCommissioning.tsx');
-const { readWeeklyReport, weeklyChartOption, weeklyParams, weeklyRows } = await import('./weeklyCommissioningData.ts');
+const { readWeeklyReport, weeklyChartOption, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
 
@@ -70,6 +70,22 @@ test('weekly page treats zero-area undated rows as normal and preserves nonzero 
   const nonzero = { ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 2 } };
   assert.match(render(nonzero), /weekly-undated/);
   assert.throws(() => readWeeklyReport({ ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 30 } }));
+});
+
+test('weekly hover shows the calendar range, cumulative area, weekly flow and record count', () => {
+  assert.equal(weeklyRange({ start: '2026-11-23', end: '2026-11-29' }), '23.11–29.11');
+  assert.equal(weeklyRange({ start: '2024-12-30', end: '2024-12-31' }), '30.12–31.12');
+  for (const mode of ['cumulative', 'week']) {
+    const option = weeklyChartOption({ ...weeklyFixture, mode });
+    const tip = option.tooltip.formatter([{ dataIndex: 1 }]);
+    assert.match(tip, /36-я неделя · 04\.09–10\.09/);
+    assert.match(tip, /Накопленный ввод: 1,1 млн м²/);
+    assert.match(tip, /За неделю: 0,1 млн м²/);
+    assert.match(tip, /Записей за неделю: 1/);
+    assert.equal(option.tooltip.formatter([]), '');
+  }
+  const page = renderAs('viewer', h(WeeklyOverview, { report: weeklyFixture, theme: 'light', showUndated() {} }));
+  assert.match(page, /Прирост за выбранную неделю · 04\.09–10\.09/);
 });
 
 test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {

@@ -1,4 +1,4 @@
-import { number } from './format';
+import { date, number } from './format';
 
 export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number };
 export type WeeklyReport = { schemaVersion: number; version: string; year: number; week: string; mode: 'cumulative' | 'week'; metric: string; metricLabel: string; region: string; cutoff: string;
@@ -33,10 +33,17 @@ export function weeklyParams(report: WeeklyReport): URLSearchParams {
 export function weeklyRows(report: WeeklyReport): (string | number)[][] {
   return [['Неделя', 'Начало', 'Конец', 'За неделю, м²', 'Накопленно, м²'], ...report.weeks.map(row => [row.id, row.start, row.end, row.weekM2, row.cumulativeM2])];
 }
+export function weeklyRange(period: Pick<WeeklyPeriod, 'start' | 'end'>): string {
+  return `${date(period.start).slice(0, 5)}–${date(period.end).slice(0, 5)}`;
+}
 export function weeklyChartOption(report: WeeklyReport) {
   const cumulative = report.mode === 'cumulative';
   return { grid: { left: 65, right: 24, top: 28, bottom: 52 },
-    tooltip: { trigger: 'axis', valueFormatter: (value: number) => `${number(value, 3)} млн м²` },
+    tooltip: { trigger: 'axis', confine: true, formatter: (items: { dataIndex: number }[] | { dataIndex: number }) => {
+      const period = report.weeks[(Array.isArray(items) ? items[0] : items)?.dataIndex];
+      if (!period) return '';
+      return `<strong>${period.week}-я неделя · ${weeklyRange(period)}</strong><br/>${report.year} год<br/>Накопленный ввод: ${number(period.cumulativeM2 / 1e6, 3)} млн м²<br/>За неделю: ${number(period.weekM2 / 1e6, 3)} млн м²<br/>Записей за неделю: ${number(period.weekRecords)}`;
+    } },
     xAxis: { type: 'category', name: 'Неделя', data: report.weeks.map(row => row.label), axisLabel: { interval: 'auto' }, axisLine: { lineStyle: { color: '#cdd5dc' } } },
     yAxis: { type: 'value', name: 'млн м²', axisLabel: { formatter: (value: number) => number(value, 2) }, splitLine: { lineStyle: { color: '#edf0f3' } } },
     series: [{ name: cumulative ? 'Накопленный ввод' : 'Ввод за неделю', type: cumulative ? 'line' : 'bar',

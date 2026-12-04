@@ -30,7 +30,7 @@ function DataTable({ title, rows, columns, filename }: { title: string; rows: Ro
 }
 const realtySections = [
   ['Текущее строительство', [['/construction/tree', 'Дерево текущего строительства'], ['/construction/permits', 'Разрешения на строительство'], ['/construction/domrf', 'Данные ДОМ.РФ'], ['/apartments', 'Квартирография'], ['/map', 'Карта объектов']]],
-  ['Ввод недвижимости', [['/commissioning/operational', 'Оперативные данные'], ['/commissioning/annual', 'Годовой ввод'], ['/commissioning/linear', 'Ввод линейных объектов']]],
+  ['Ввод недвижимости', [['/commissioning/operational', 'Оперативные данные'], ['/commissioning/annual', 'Годовой ввод'], ['/commissioning/weekly', 'Ввод по неделям'], ['/commissioning/linear', 'Ввод линейных объектов']]],
   ['Профиль застройщика', [['/', 'Профиль'], ['/apartments/developer', 'Квартирография по застройщику']]],
   ['Существующее положение', [['/moscow-property', 'Жилые и нежилые объекты Москвы']]],
 ] as const;

@@ -215,7 +215,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 function AuthShell({ children }: { children: ReactNode }) {
-  return <main className="auth-page"><header className="auth-brand"><img src="/brand-moscow.svg" alt="" /><div><strong>Аналитика Москвы</strong><span>Недвижимость и экономика</span></div></header><div className="auth-form">{children}</div></main>;
+  useEffect(() => { document.title = 'Вход'; }, []);
+  return <main className="auth-page"><div className="auth-form">{children}</div></main>;
 }
 function LoginForm({ state, login }: Pick<Actions, 'state' | 'login'>) {
   const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false);

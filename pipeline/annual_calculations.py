@@ -292,18 +292,12 @@ def _monitoring_nonres_branch_row(rv: pd.DataFrame, year: int) -> dict | None:
         assigned |= selected
     return result
 
-def annual_charts(data, region):
-    charts = []
+def annual_headline_frame(data, region="Москва"):
+    """One authoritative definition for annual and weekly reconciliation."""
     vvod = data['load_vvod_static']
-    emiss = data['load_emiss_34118']
-    emiss_periods = data['load_emiss_34118_periods']
     mon = data['load_monitoring_2_0']
-    monitoring_static = data['load_monitoring_2011_2026_static']
     rv = mon.get('rv', pd.DataFrame())
-    if all((v.empty for v in vvod.values())) and emiss.empty:
-        return charts
     is_msk = region == 'Москва'
-    YF, YT = (2011, 2026)
     if is_msk:
         b1 = vvod['msk_total'][['year', 'жильё']].copy()
         mop = pd.DataFrame([{'year': year, 'МОП': value} for year, value in MOP_VALUES.items()])
@@ -325,6 +319,22 @@ def annual_charts(data, region):
             b1 = _upsert_year(b1, row26)
     else:
         b1 = vvod['rf_total'][['year', 'жильё', 'нежильё']].copy()
+    return b1
+
+
+def annual_charts(data, region):
+    charts = []
+    vvod = data['load_vvod_static']
+    emiss = data['load_emiss_34118']
+    emiss_periods = data['load_emiss_34118_periods']
+    mon = data['load_monitoring_2_0']
+    monitoring_static = data['load_monitoring_2011_2026_static']
+    rv = mon.get('rv', pd.DataFrame())
+    if all((v.empty for v in vvod.values())) and emiss.empty:
+        return charts
+    is_msk = region == 'Москва'
+    YF, YT = (2011, 2026)
+    b1 = annual_headline_frame(data, region)
     b1_series = [('жильё', 'Жильё', C_ZH), ('нежильё', 'Нежильё', C_NZH)]
     if is_msk:
         b1_series = [('жильё', 'Жильё', C_ZH), ('МОП', 'МОП', C_MOP), ('нежилые_в_жилье', 'Нежилье в жилье', C_NZH_IN), ('нежильё', 'Нежилье', C_NZH)]

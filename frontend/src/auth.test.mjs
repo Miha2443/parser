@@ -31,8 +31,35 @@ const { AnalystOnly, AuthAccount, AuthContext, AuthGate, AuthProvider, analystRo
 const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } = await import('./data.ts');
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
+const { WeeklyOverview } = await import('./WeeklyCommissioning.tsx');
+const { readWeeklyReport, weeklyChartOption, weeklyParams, weeklyRows } = await import('./weeklyCommissioningData.ts');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
+
+const weeklyFixture = {
+  schemaVersion: 1, version: 'weekly-fixture', year: 2023, week: '2023-W36', mode: 'cumulative', metric: 'housing', metricLabel: 'Жилая площадь', region: 'Москва', cutoff: '2023-12-31',
+  weeks: [{ id: '2023-W35', label: '35', week: 35, weekYear: 2023, start: '2023-08-28', end: '2023-09-03', weekM2: 1000000, cumulativeM2: 1000000, weekRecords: 1, cumulativeRecords: 1 },
+    { id: '2023-W36', label: '36', week: 36, weekYear: 2023, start: '2023-09-04', end: '2023-09-10', weekM2: 100000, cumulativeM2: 1100000, weekRecords: 1, cumulativeRecords: 2 }],
+  summary: { valueM2: 1100000, weekM2: 100000, previousM2: 1000000, records: 2 },
+  reconciliation: { annualM2: 1100000, registryM2: 1100000, datedM2: 1100000, undatedM2: 0, undatedRecords: 0, differenceM2: 0, balanced: true, missingValues: 0,
+    components: [{ id: 'housing', registryM2: 1100000, annualM2: 1100000, differenceM2: 0 }] }, notes: ['private-source-note'] };
+
+test('weekly page switches cumulative and weekly values and verifies the annual accounting identities', () => {
+  const report = readWeeklyReport(structuredClone(weeklyFixture));
+  assert.equal(weeklyChartOption(report).series[0].type, 'line');
+  assert.deepEqual(weeklyChartOption(report).series[0].data.map(row => row.value), [1, 1.1]);
+  const week = readWeeklyReport({ ...report, mode: 'week', summary: { ...report.summary, valueM2: 100000 } });
+  assert.equal(weeklyChartOption(week).series[0].type, 'bar');
+  assert.deepEqual(weeklyChartOption(week).series[0].data.map(row => row.value), [1, .1]);
+  assert.equal(weeklyRows(report)[2][3], 100000);
+  assert.equal(weeklyParams(report).get('required_version'), 'weekly-fixture');
+  for (const bad of [{ ...report, summary: { ...report.summary, valueM2: 7 } }, { ...report, reconciliation: { ...report.reconciliation, datedM2: NaN } }, { ...report, weeks: [report.weeks[0], report.weeks[0]] }]) assert.throws(() => readWeeklyReport(bad));
+  const node = h(WeeklyOverview, { report, theme: 'light', showUndated() {} });
+  const viewer = renderAs('viewer', node);
+  assert.match(viewer, /Накопленный ввод/); assert.match(viewer, /Прирост за выбранную неделю/); assert.match(viewer, /Суммы сходятся/);
+  assert.doesNotMatch(viewer, /private-source-note|Состав сверки|Excel|Данные и скачивание/);
+  assert.match(renderAs('analyst', node), /Состав сверки/);
+});
 
 test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {
   const raw = { passwordChangeRequired: true, csrfToken: 'private-setup-csrf-token', expiresIn: 600 };
@@ -137,7 +164,7 @@ test('AuthGate does not mount or fetch protected content before session discover
   t.mock.method(globalThis, 'fetch', async () => { calls++; throw new Error('Unexpected fetch in SSR'); });
   function Protected() { mounted++; return h('div', null, 'private data'); }
   const html = renderToStaticMarkup(h(AuthProvider, null, h(AuthGate, null, h(Protected))));
-  assert.match(html, /Проверка сессии/); assert.doesNotMatch(html, /private data/);
+  assert.match(html, /Проверка сессии/); assert.doesNotMatch(html, /private data|Аналитика Москвы|brand-moscow/);
   const { default: App } = await import('./App.tsx');
   assert.match(renderToStaticMarkup(h(App)), /Проверка сессии/);
   assert.equal(mounted, 0); assert.equal(calls, 0);

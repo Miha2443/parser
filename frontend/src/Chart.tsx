@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as echarts from 'echarts/core';
-import { BarChart, PieChart } from 'echarts/charts';
+import { BarChart, PieChart, LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent, GraphicComponent, AriaComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { ChevronDown, Download, ImageDown } from 'lucide-react';
@@ -10,7 +10,7 @@ import { createResponsiveChart } from './responsiveChart';
 import { AnalystOnly, useAccess } from './auth';
 import { ExcelExportButton } from './ExcelExport';
 
-echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, GraphicComponent, AriaComponent, CanvasRenderer]);
+echarts.use([BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, GraphicComponent, AriaComponent, CanvasRenderer]);
 type ChartOption = echarts.EChartsCoreOption;
 type LegendStyle = { color?: string; borderType?: 'solid' | 'dashed' | 'dotted' };
 export type ChartLegendItem = LegendStyle & { name: string };

@@ -1,7 +1,7 @@
 """Classify server actions without recording passwords, tokens or request data."""
 PAGE_PATHS = frozenset({"/", "/home", "/moscow-property", "/demo", "/updates", "/tdm", "/map", "/apartments", "/apartments/developer",
     "/construction", "/construction/domrf", "/construction/permits", "/construction/tree", "/sales",
-    "/commissioning/annual", "/commissioning/operational", "/commissioning/linear",
+    "/commissioning/annual", "/commissioning/operational", "/commissioning/linear", "/commissioning/weekly",
     "/economics/salary", "/economics/ipc", "/economics/accounts", "/economics/mortgage", "/economics/preferential-mortgage",
     "/service/constant-prices", "/service/audit"})
 

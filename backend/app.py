@@ -68,6 +68,8 @@ def create_app(service=None, apartments_service=None, sales_service=None, *, aut
     app.include_router(create_table_export_router())
     from backend.annual_routes import create_router as create_annual_router
     app.include_router(create_annual_router(DataContext.from_environment(), call))
+    from backend.weekly_commissioning_routes import create_router as create_weekly_router
+    app.include_router(create_weekly_router(context, call))
     from backend.economics_routes import create_router as create_economics_router
     app.include_router(create_economics_router(DataContext.from_environment(), call))
     from backend.map_routes import create_router as create_map_router

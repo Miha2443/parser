@@ -420,6 +420,7 @@ def route_sources(path):
     for prefix, aliases in (("/api/v1/apartments", {"kvart"}), ("/api/v1/sales", {"rasprod"}),
                             ("/api/v1/construction", {"construction"}), ("/api/v1/map", {"monitoring"}),
                             ("/api/v1/commissioning/operational", {"monitoring"}),
+                            ("/api/v1/commissioning/weekly", {"monitoring"}),
                             ("/api/v1/economics/salary", {"fedstat"}), ("/api/v1/economics/ipc", {"fedstat"}),
                             ("/api/v1/economics/accounts", {"rosstat"})):
         if path == prefix or path.startswith(prefix + "/"):

@@ -1,0 +1,183 @@
+"""Weekly Moscow commissioning from the same admitted RV rows as annual reports."""
+from datetime import date, datetime, timedelta
+import hashlib
+import math
+import re
+
+import pandas as pd
+
+from pipeline.annual_calculations import annual_headline_frame
+
+REVISION = "weekly-msk-mosstat-v1"
+YEAR = "Год ввода по Мосстату"
+DATE = "Дата ввода по Мосстату"
+CATEGORIES = {
+    "housing": "category_жилое", "mop": "category_моп",
+    "embedded": "category_нежилое_в_жилом", "standalone": "category_нежилое_отдельное",
+}
+METRICS = {
+    "total": ("Вся недвижимость", tuple(CATEGORIES)),
+    "housing": ("Жилая площадь", ("housing",)),
+    "nonresidential": ("Нежилые площади", ("embedded", "standalone")),
+    "mop": ("МОП", ("mop",)),
+}
+ANNUAL = {"housing": "жильё", "mop": "МОП", "embedded": "нежилые_в_жилье", "standalone": "нежильё"}
+
+
+def registry(data):
+    frame = data["load_monitoring_2_0"].get("rv", pd.DataFrame())
+    if frame.empty or not {YEAR, DATE, *CATEGORIES.values()} <= set(frame.columns):
+        raise ValueError("Weekly report requires dated, classified Monitoring RV rows")
+    return frame
+
+
+def catalog(data):
+    rv = registry(data)
+    years = sorted({int(y) for y in pd.to_numeric(rv[YEAR], errors="coerce").dropna() if y >= 2023 and float(y).is_integer()}, reverse=True)
+    if not years:
+        raise ValueError("No commissioning registry years from 2023")
+    return {"years": years, "metrics": [{"id": key, "label": value[0]} for key, value in METRICS.items()], "region": "Москва"}
+
+
+def _date(value):
+    # Never infer an exact week from a month or silently use the permit date.
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return None if pd.isna(value) else value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        for pattern in ("%d.%m.%Y", "%Y-%m-%d", "%Y-%m-%d %H:%M:%S"):
+            try:
+                return datetime.strptime(value.strip(), pattern).date()
+            except ValueError:
+                pass
+    return None
+
+
+def periods(year, cutoff):
+    first, last = date(year, 1, 1), min(date(year, 12, 31), cutoff)
+    monday = first - timedelta(days=first.weekday())
+    rows = []
+    while monday <= last:
+        iso = monday.isocalendar()
+        start, end = max(first, monday), min(last, monday + timedelta(days=6))
+        rows.append({"id": f"{iso.year}-W{iso.week:02d}", "week": iso.week, "weekYear": iso.year,
+                     "start": start.isoformat(), "end": end.isoformat(),
+                     "label": f"{iso.week}" + (f" / {iso.year}" if iso.year != year else "")})
+        monday += timedelta(days=7)
+    return rows
+
+
+def _text(value):
+    return "" if value is None or pd.isna(value) else str(value).strip()
+
+
+def _amount(value):
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def report(data, options, *, year=None, week=None, mode="cumulative", metric="total", view="summary", offset=0, limit=50):
+    year = options["years"][0] if year is None else year
+    if year not in options["years"] or mode not in {"cumulative", "week"} or metric not in METRICS:
+        raise LookupError("Unknown weekly commissioning filter")
+    rv = registry(data)
+    frame = rv.loc[pd.to_numeric(rv[YEAR], errors="coerce").eq(year)]
+    dated = frame[DATE].map(_date)
+    source_dates = []
+    for name in rv.get("source_file", pd.Series(dtype=str)).dropna().unique():
+        match = re.search(r"monitoring_2_0_(\d{8})", str(name))
+        if match:
+            source_dates.append(datetime.strptime(match[1], "%Y%m%d").date())
+    cutoff = date(year, 12, 31)
+    if source_dates:
+        if max(source_dates).year == year:
+            cutoff = min(cutoff, max(source_dates))
+    elif year == options["years"][0]:
+        known = [d for d in dated if d is not None and d.year == year]
+        if known:
+            cutoff = max(known)
+    weeks = periods(year, cutoff)
+    selected_id = week or weeks[-1]["id"]
+    if selected_id != "undated" and selected_id not in {row["id"] for row in weeks}:
+        raise LookupError("Unknown commissioning week")
+    index = {row["id"]: i for i, row in enumerate(weeks)}
+    buckets = {row["id"]: {"valueM2": 0.0, "records": 0} for row in weeks}
+    unknown, unknown_count, missing_values = 0.0, 0, 0
+    objects = []
+    totals = dict.fromkeys(CATEGORIES, 0.0)
+    measured = {column: pd.to_numeric(frame[column], errors="coerce") for column in CATEGORIES.values()}
+    for position, ((row_index, row), stamp) in enumerate(zip(frame.iterrows(), dated)):
+        areas = {key: _amount(measured[column].iloc[position]) for key, column in CATEGORIES.items()}
+        if any(value is None for value in areas.values()):
+            missing_values += 1
+        elif "Общая площадь_measured" in row and not bool(row["Общая площадь_measured"]):
+            missing_values += 1
+        for key in totals:
+            totals[key] += areas[key] or 0
+        value = sum(areas[key] or 0 for key in METRICS[metric][1])
+        # A category filter's object list contains only contributing rows.
+        contributes = metric == "total" or value != 0
+        if not contributes:
+            continue
+        key = None
+        if stamp is not None and stamp.year == year and stamp <= cutoff:
+            iso = stamp.isocalendar()
+            key = f"{iso.year}-W{iso.week:02d}"
+        if key in buckets:
+            buckets[key]["valueM2"] += value
+            buckets[key]["records"] += 1
+        else:
+            key = None
+            unknown += value
+            unknown_count += 1
+        in_scope = key is None if selected_id == "undated" else key is not None and (index[key] <= index[selected_id] if mode == "cumulative" else key == selected_id)
+        if in_scope:
+            identifier = hashlib.sha256(f"{row.get('source_file', '')}|{row.get('source_sheet', '')}|{row_index}|{position}".encode()).hexdigest()[:20]
+            objects.append({"id": identifier, "date": stamp.isoformat() if stamp else None, "week": key,
+                            "permit": _text(row.get("№ РВ")), "uin": _text(row.get("УИН")),
+                            "name": _text(row.get("Наименование объекта")), "address": _text(row.get("Адрес")),
+                            "district": _text(row.get("Район")), "okrug": _text(row.get("Округ")),
+                            "developer": _text(row.get("Группа компаний")), "industry": _text(row.get("Отрасли")),
+                            "valueM2": value, **{key + "M2": amount for key, amount in areas.items()}})
+    running, running_count = 0.0, 0
+    for row in weeks:
+        values = buckets[row["id"]]
+        running += values["valueM2"]
+        running_count += values["records"]
+        row.update(weekM2=values["valueM2"], cumulativeM2=running, weekRecords=values["records"], cumulativeRecords=running_count)
+    chosen = next((row for row in weeks if row["id"] == selected_id), None)
+    selected_value = unknown if chosen is None else chosen["cumulativeM2" if mode == "cumulative" else "weekM2"]
+    objects.sort(key=lambda row: (row["date"] or "", row["address"], row["id"]), reverse=True)
+    if view == "objects":
+        return {"year": year, "week": selected_id, "mode": mode, "metric": metric, "total": len(objects),
+                "objects": objects[offset:] if limit is None else objects[offset:offset + limit]}
+    static = data.get("load_vvod_static", {})
+    annual_data = {**data, "load_vvod_static": {**static,
+        "msk_total": static.get("msk_total", pd.DataFrame()).reindex(columns=["year", "жильё"]),
+        "msk_nonres": static.get("msk_nonres", pd.DataFrame()).reindex(columns=["year", "нежильё", "нежилые_в_жилье"])}}
+    annual_frame = annual_headline_frame(annual_data)
+    control_rows = annual_frame.loc[pd.to_numeric(annual_frame["year"], errors="coerce").eq(year)]
+    controls = {key: _amount(control_rows.iloc[0].get(column)) * 1e6 if not control_rows.empty and _amount(control_rows.iloc[0].get(column)) is not None else None for key, column in ANNUAL.items()}
+    components = [{"id": key, "registryM2": totals[key], "annualM2": controls[key],
+                   "differenceM2": controls[key] - totals[key] if controls[key] is not None else None} for key in CATEGORIES]
+    expected = [controls[key] for key in METRICS[metric][1]]
+    annual = sum(expected) if all(value is not None for value in expected) else None
+    registry_total = sum(totals[key] for key in METRICS[metric][1])
+    return {"year": year, "week": selected_id, "mode": mode, "metric": metric, "metricLabel": METRICS[metric][0],
+            "region": "Москва", "unit": "м²", "cutoff": cutoff.isoformat(), "weeks": weeks,
+            "summary": {"valueM2": selected_value, "weekM2": chosen["weekM2"] if chosen else None,
+                        "previousM2": chosen["cumulativeM2"] - chosen["weekM2"] if chosen else None, "records": len(objects)},
+            "reconciliation": {"annualM2": annual, "registryM2": registry_total, "datedM2": running,
+                               "undatedM2": unknown, "undatedRecords": unknown_count,
+                               "differenceM2": annual - registry_total if annual is not None else None,
+                               "missingValues": missing_values, "components": components,
+                               "balanced": annual is not None and abs(annual - registry_total) <= .01},
+            "notes": ["Недели — понедельник–воскресенье по дате ввода по Мосстату; границы недель обрезаны по отчётному году.",
+                      "Записи без точной даты, с другим годом даты или после даты среза не распределяются по неделям.",
+                      "Перечень — строки того же реестра РВ, что используется другими страницами. Суммы площадей считаются без округления.",
+                      "Годовой контроль берётся из общей функции страницы «Годовой ввод». Разница источников не распределяется по неделям.",
+                      "Это ретроспектива текущего реестра: исправления источника могут изменить прошлые недели."]}

@@ -321,7 +321,7 @@ _ROUTES = {
     "/api/v1/commissioning/weekly": _fields("schemaVersion version year week mode metric metricLabel region unit cutoff",
         weeks=[_fields("id week weekYear start end label weekM2 cumulativeM2 weekRecords cumulativeRecords")],
         summary=_fields("valueM2 weekM2 previousM2 records"),
-        reconciliation=_fields("annualM2 registryM2 datedM2 undatedM2 undatedRecords differenceM2 missingValues balanced",
+        reconciliation=_fields("annualM2 registryM2 datedM2 undatedM2 undatedRecords undatedAreaRecords differenceM2 missingValues balanced",
             components=[_fields("id registryM2 annualM2 differenceM2")])),
     "/api/v1/moscow-property": _fields("schemaVersion version sourceDate populationDate",
         snapshots=[_fields("sourceDate version")],

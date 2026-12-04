@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-v1"
+REVISION = "weekly-msk-mosstat-v2"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 CATEGORIES = {
@@ -106,7 +106,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
         raise LookupError("Unknown commissioning week")
     index = {row["id"]: i for i, row in enumerate(weeks)}
     buckets = {row["id"]: {"valueM2": 0.0, "records": 0} for row in weeks}
-    unknown, unknown_count, missing_values = 0.0, 0, 0
+    unknown, unknown_count, unknown_area_count, missing_values = 0.0, 0, 0, 0
     objects = []
     totals = dict.fromkeys(CATEGORIES, 0.0)
     measured = {column: pd.to_numeric(frame[column], errors="coerce") for column in CATEGORIES.values()}
@@ -114,7 +114,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
         areas = {key: _amount(measured[column].iloc[position]) for key, column in CATEGORIES.items()}
         if any(value is None for value in areas.values()):
             missing_values += 1
-        elif "Общая площадь_measured" in row and not bool(row["Общая площадь_measured"]):
+        elif any(value != 0 for value in areas.values()) and "Общая площадь_measured" in row and not bool(row["Общая площадь_measured"]):
             missing_values += 1
         for key in totals:
             totals[key] += areas[key] or 0
@@ -134,6 +134,9 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             key = None
             unknown += value
             unknown_count += 1
+            # A real zero is valid, including when its week is not specified.
+            # Count rows separately so opposite nonzero areas cannot hide each other.
+            unknown_area_count += any(areas[key] is not None and areas[key] != 0 for key in METRICS[metric][1])
         in_scope = key is None if selected_id == "undated" else key is not None and (index[key] <= index[selected_id] if mode == "cumulative" else key == selected_id)
         if in_scope:
             identifier = hashlib.sha256(f"{row.get('source_file', '')}|{row.get('source_sheet', '')}|{row_index}|{position}".encode()).hexdigest()[:20]
@@ -172,12 +175,13 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             "summary": {"valueM2": selected_value, "weekM2": chosen["weekM2"] if chosen else None,
                         "previousM2": chosen["cumulativeM2"] - chosen["weekM2"] if chosen else None, "records": len(objects)},
             "reconciliation": {"annualM2": annual, "registryM2": registry_total, "datedM2": running,
-                               "undatedM2": unknown, "undatedRecords": unknown_count,
+                               "undatedM2": unknown, "undatedRecords": unknown_count, "undatedAreaRecords": unknown_area_count,
                                "differenceM2": annual - registry_total if annual is not None else None,
                                "missingValues": missing_values, "components": components,
                                "balanced": annual is not None and abs(annual - registry_total) <= .01},
             "notes": ["Недели — понедельник–воскресенье по дате ввода по Мосстату; границы недель обрезаны по отчётному году.",
                       "Записи без точной даты, с другим годом даты или после даты среза не распределяются по неделям.",
+                      "Нулевая площадь — корректное значение; такие записи не считаются расхождением и сохраняются в перечне.",
                       "Перечень — строки того же реестра РВ, что используется другими страницами. Суммы площадей считаются без округления.",
                       "Годовой контроль берётся из общей функции страницы «Годовой ввод». Разница источников не распределяется по неделям.",
                       "Это ретроспектива текущего реестра: исправления источника могут изменить прошлые недели."]}

@@ -3,7 +3,7 @@ import { number } from './format';
 export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number };
 export type WeeklyReport = { schemaVersion: number; version: string; year: number; week: string; mode: 'cumulative' | 'week'; metric: string; metricLabel: string; region: string; cutoff: string;
   weeks: WeeklyPeriod[]; summary: { valueM2: number; weekM2: number | null; previousM2: number | null; records: number };
-  reconciliation: { annualM2: number | null; registryM2: number; datedM2: number; undatedM2: number; undatedRecords: number; differenceM2: number | null; missingValues: number; balanced: boolean; components: { id: string; registryM2: number; annualM2: number | null; differenceM2: number | null }[] }; notes?: string[] };
+  reconciliation: { annualM2: number | null; registryM2: number; datedM2: number; undatedM2: number; undatedRecords: number; undatedAreaRecords: number; differenceM2: number | null; missingValues: number; balanced: boolean; components: { id: string; registryM2: number; annualM2: number | null; differenceM2: number | null }[] }; notes?: string[] };
 export type WeeklyCatalog = { version: string; years: number[]; metrics: { id: string; label: string }[] };
 export type WeeklyObject = { id: string; date: string | null; permit: string; name: string; address: string; district: string; developer: string; industry: string; valueM2: number };
 export function readWeeklyReport(value: unknown): WeeklyReport {
@@ -18,6 +18,7 @@ export function readWeeklyReport(value: unknown): WeeklyReport {
   if (![data.summary.valueM2, rec.registryM2, rec.datedM2, rec.undatedM2].every(Number.isFinite)
     || ![rec.annualM2, rec.differenceM2, data.summary.weekM2, data.summary.previousM2].every(nullable)
     || !Number.isInteger(data.summary.records) || data.summary.records < 0 || !Array.isArray(rec.components)
+    || !Number.isInteger(rec.undatedAreaRecords) || rec.undatedAreaRecords < 0 || rec.undatedAreaRecords > rec.undatedRecords
     || Math.abs(rec.datedM2 + rec.undatedM2 - rec.registryM2) > .02
     || Math.abs(running - rec.datedM2) > .02
     || rec.annualM2 !== null && (rec.differenceM2 === null || Math.abs(rec.annualM2 - rec.registryM2 - rec.differenceM2) > .02)) throw new Error('Нарушен баланс реестра ввода.');

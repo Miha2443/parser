@@ -41,7 +41,7 @@ const weeklyFixture = {
   weeks: [{ id: '2023-W35', label: '35', week: 35, weekYear: 2023, start: '2023-08-28', end: '2023-09-03', weekM2: 1000000, cumulativeM2: 1000000, weekRecords: 1, cumulativeRecords: 1 },
     { id: '2023-W36', label: '36', week: 36, weekYear: 2023, start: '2023-09-04', end: '2023-09-10', weekM2: 100000, cumulativeM2: 1100000, weekRecords: 1, cumulativeRecords: 2 }],
   summary: { valueM2: 1100000, weekM2: 100000, previousM2: 1000000, records: 2 },
-  reconciliation: { annualM2: 1100000, registryM2: 1100000, datedM2: 1100000, undatedM2: 0, undatedRecords: 0, differenceM2: 0, balanced: true, missingValues: 0,
+  reconciliation: { annualM2: 1100000, registryM2: 1100000, datedM2: 1100000, undatedM2: 0, undatedRecords: 0, undatedAreaRecords: 0, differenceM2: 0, balanced: true, missingValues: 0,
     components: [{ id: 'housing', registryM2: 1100000, annualM2: 1100000, differenceM2: 0 }] }, notes: ['private-source-note'] };
 
 test('weekly page switches cumulative and weekly values and verifies the annual accounting identities', () => {
@@ -59,6 +59,17 @@ test('weekly page switches cumulative and weekly values and verifies the annual 
   assert.match(viewer, /Накопленный ввод/); assert.match(viewer, /Прирост за выбранную неделю/); assert.match(viewer, /Суммы сходятся/);
   assert.doesNotMatch(viewer, /private-source-note|Состав сверки|Excel|Данные и скачивание/);
   assert.match(renderAs('analyst', node), /Состав сверки/);
+});
+
+test('weekly page treats zero-area undated rows as normal and preserves nonzero cancellation warnings', () => {
+  const report = readWeeklyReport({ ...structuredClone(weeklyFixture), reconciliation: { ...structuredClone(weeklyFixture.reconciliation), undatedRecords: 29 } });
+  const render = data => renderAs('analyst', h(WeeklyOverview, { report: data, theme: 'light', showUndated() {} }));
+  assert.doesNotMatch(render(report), /weekly-undated|записей с ненулевой площадью без подтверждённой недели|неподтверждённые измерения/);
+  assert.match(render(report), /Суммы сходятся/);
+  assert.match(render({ ...report, week: 'undated', summary: { valueM2: 0, records: 29, weekM2: null, previousM2: null } }), /Нулевые записи без даты недели/);
+  const nonzero = { ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 2 } };
+  assert.match(render(nonzero), /weekly-undated/);
+  assert.throws(() => readWeeklyReport({ ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 30 } }));
 });
 
 test('first login requires a new personal password before the email step and accepts ten-character passwords', () => {

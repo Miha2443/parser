@@ -45,8 +45,8 @@ def export_workbook(summary, objects):
                        ("previousM2", "Накопленно до выбранной недели, м²"), ("records", "Записей в выбранном периоде")):
         sheet.append([label, summary["summary"][key]])
     for key, label in (("annualM2", "Годовой контроль, м²"), ("registryM2", "Годовой реестр, м²"),
-                       ("datedM2", "Распределено по неделям, м²"), ("undatedM2", "Без подтверждённой недели, м²"),
-                       ("undatedRecords", "Записей без подтверждённой недели"), ("differenceM2", "Разница годового контроля и реестра, м²"),
+                       ("datedM2", "Распределено по неделям, м²"), ("undatedM2", "Без даты недели, м²"),
+                       ("undatedRecords", "Записей без даты недели"), ("undatedAreaRecords", "Из них с ненулевой площадью"), ("differenceM2", "Разница годового контроля и реестра, м²"),
                        ("missingValues", "Записей с неподтверждённой площадью")):
         sheet.append([label, summary["reconciliation"][key]])
     sheet.append(["Сверка", "Суммы сходятся" if summary["reconciliation"]["balanced"] else "Требуется сверка источников"])

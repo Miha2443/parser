@@ -114,6 +114,29 @@ class WeeklyCalculationTests(unittest.TestCase):
         self.assertIsNone(result["reconciliation"]["annualM2"])
         self.assertIsNone(result["reconciliation"]["differenceM2"])
 
+    def test_explicit_zero_areas_are_valid_retained_rows_without_review_warning(self):
+        rv = self.data["load_monitoring_2_0"]["rv"]
+        zero = rv.iloc[0].copy()
+        zero["Дата ввода по Мосстату"] = None
+        for column in ("category_жилое", "category_моп", "category_нежилое_в_жилом", "category_нежилое_отдельное"):
+            zero[column] = 0
+        zero["Общая площадь_measured"] = False
+        self.data["load_monitoring_2_0"]["rv"] = pd.DataFrame([zero.copy() for _ in range(29)]).reset_index(drop=True)
+        result = report(self.data, self.options, year=2023)
+        rec = result["reconciliation"]
+        self.assertEqual((rec["registryM2"], rec["undatedM2"], rec["undatedRecords"], rec["undatedAreaRecords"], rec["missingValues"]), (0, 0, 29, 0, 0))
+        details = report(self.data, self.options, year=2023, week="undated", view="objects", limit=None)
+        self.assertEqual(details["total"], 29)
+        self.assertTrue(all(row["valueM2"] == 0 for row in details["objects"]))
+        # Opposite nonzero areas are not normal zero rows, even if the net is zero.
+        changed = self.data["load_monitoring_2_0"]["rv"]
+        changed.loc[0, "category_нежилое_отдельное"] = 1
+        changed.loc[1, "category_нежилое_отдельное"] = -1
+        rec = report(self.data, self.options, year=2023)["reconciliation"]
+        self.assertEqual((rec["undatedM2"], rec["undatedAreaRecords"], rec["missingValues"]), (0, 2, 2))
+        changed.loc[2, "category_жилое"] = float("nan")
+        self.assertEqual(report(self.data, self.options, year=2023)["reconciliation"]["missingValues"], 3)
+
     def test_object_pagination_does_not_change_the_selection_or_its_total(self):
         all_rows = report(self.data, self.options, year=2023, view="objects", limit=None)
         first = report(self.data, self.options, year=2023, view="objects", limit=1)
@@ -170,8 +193,9 @@ class WeeklyApiTests(unittest.TestCase):
                 if role == "analyst":
                     self.assertEqual(client.get(self.base + "/export?required_version=stale").status_code, 409)
                     self.assertEqual(client.get(self.base + "/objects?required_version=test-version&limit=201").status_code, 422)
-        projected = viewer_payload(self.base, self.service.report())
+        projected = viewer_payload(self.base, self.service.report(year=2023))
         self.assertIn("reconciliation", projected)
+        self.assertEqual(projected["reconciliation"]["undatedAreaRecords"], 2)
         self.assertNotIn("source", projected)
 
     def test_export_contains_all_selected_objects_with_exact_scope_and_safe_cells(self):

@@ -16,13 +16,13 @@ from pipeline.weekly_standalone import build_payload, main, render_html, write_h
 
 
 def fixture():
-    def row(year, stamp, housing=0, nonres=0):
+    def row(year, stamp, housing=0, nonres=0, renovation="нет"):
         return {"Год ввода по Мосстату": year, "Дата ввода по Мосстату": stamp,
                 "category_жилое": housing, "category_моп": housing / 2,
                 "category_нежилое_в_жилом": 0, "category_нежилое_отдельное": nonres,
-                "source_file": "monitoring_2_0_20261125.xlsx", "Адрес": "private-object-address"}
+                "source_file": "monitoring_2_0_20261125.xlsx", "Адрес": "private-object-address", "Инвестор для Реновации": renovation}
     return {"load_monitoring_2_0": {"rv": pd.DataFrame([
-        row(2026, date(2026, 11, 1), housing=100000), row(2026, date(2026, 11, 25), nonres=30000),
+        row(2026, date(2026, 11, 1), housing=100000, renovation=" Да "), row(2026, date(2026, 11, 25), nonres=30000, renovation="да"),
         row(2026, None), row(2025, date(2025, 11, 24), housing=120000),
     ])}, "load_vvod_static": {}}
 
@@ -38,14 +38,21 @@ class StandaloneWeeklyTests(unittest.TestCase):
             for metric in payload["metrics"]:
                 source = report(data, catalog(data), year=year, metric="housing_total" if metric["id"] == "housing" else metric["id"])
                 exported = payload["series"][str(year)][metric["id"]]
-                self.assertEqual(exported["weeks"], source["weeks"])
+                self.assertEqual([{key: week[key] for key in original} for week, original in zip(exported["weeks"], source["weeks"])], source["weeks"])
                 self.assertAlmostEqual(sum(week["weekM2"] for week in exported["weeks"]), exported["weeks"][-1]["cumulativeM2"])
                 self.assertAlmostEqual(exported["weeks"][-1]["cumulativeM2"] + exported["undatedM2"], exported["registryM2"])
             parts = payload["series"][str(year)]
             for total, housing, nonres in zip(parts["total"]["weeks"], parts["housing"]["weeks"], parts["nonresidential"]["weeks"]):
                 self.assertAlmostEqual(total["weekM2"], housing["weekM2"] + nonres["weekM2"])
-        self.assertEqual(payload["schemaVersion"], 2)
+        self.assertEqual(payload["schemaVersion"], 3)
         self.assertTrue(payload["housingIncludesMop"])
+        self.assertTrue(payload["renovationFlagAvailable"])
+        house = payload["series"]["2026"]["housing"]["weeks"]
+        self.assertEqual(house[-1]["livingCumulativeM2"], 100000)
+        self.assertEqual(house[-1]["renovationCumulativeM2"], 150000)
+        self.assertEqual(house[-1]["renovationLivingCumulativeM2"], 100000)
+        self.assertEqual(house[-1]["renovationWeekM2"], 0)
+        self.assertTrue(all(week["renovationCumulativeM2"] == 0 for week in payload["series"]["2025"]["housing"]["weeks"]))
         html = render_html(payload)
         self.assertNotIn("private-object-address", html)
         self.assertNotIn("__WEEKLY_INPUT_DATA__", html)
@@ -68,6 +75,13 @@ class StandaloneWeeklyTests(unittest.TestCase):
             build_payload({"load_monitoring_2_0": {"rv": pd.DataFrame()}})
         with self.assertRaises(ValueError):
             render_html({"value": float("nan")})
+
+    def test_missing_renovation_column_is_unknown_and_not_an_invented_zero(self):
+        data = fixture()
+        data["load_monitoring_2_0"]["rv"] = data["load_monitoring_2_0"]["rv"].drop(columns="Инвестор для Реновации")
+        payload = build_payload(data)
+        self.assertFalse(payload["renovationFlagAvailable"])
+        self.assertTrue(all(week["renovationWeekM2"] is None and week["renovationLivingCumulativeM2"] is None for week in payload["series"]["2026"]["housing"]["weeks"]))
 
     def test_stdout_mode_is_a_complete_html_document_without_log_prefix(self):
         data, output, diagnostics = fixture(), StringIO(), StringIO()

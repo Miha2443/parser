@@ -12,6 +12,7 @@ import tempfile
 
 from pipeline.data_access import DataAccess, DataContext
 from pipeline import weekly_commissioning as weekly
+from pipeline.renovation import renovation_rows
 
 
 TEMPLATE = Path(__file__).with_name("templates") / "weekly_standalone.html"
@@ -21,6 +22,10 @@ TOKEN = "__WEEKLY_INPUT_DATA__"
 def build_payload(data, *, generated_at=None):
     options = weekly.catalog(data)
     series = {}
+    rv = data["load_monitoring_2_0"]["rv"]
+    renovation_available = "Инвестор для Реновации" in rv
+    renovation_rv = renovation_rows(rv)
+    renovation_data = {**data, "load_monitoring_2_0": {**data["load_monitoring_2_0"], "rv": renovation_rv}}
     for year in options["years"]:
         series[str(year)] = {}
         for metric in options["metrics"]:
@@ -32,15 +37,30 @@ def build_payload(data, *, generated_at=None):
                 "registryM2": result["reconciliation"]["registryM2"],
                 "undatedM2": result["reconciliation"]["undatedM2"],
             }
+        living = weekly.report(data, options, year=year, metric="housing")["weeks"]
+        renovation = {}
+        if renovation_available and not renovation_rv.empty:
+            for name, metric in (("total", "housing_total"), ("living", "housing")):
+                result = weekly.report(renovation_data, options, year=year, metric=metric)
+                renovation[name] = {week["id"]: week for week in result["weeks"]}
+        renovation_running = {"total": 0.0, "living": 0.0}
+        for week, living_week in zip(series[str(year)]["housing"]["weeks"], living):
+            week.update(livingWeekM2=living_week["weekM2"], livingCumulativeM2=living_week["cumulativeM2"])
+            for name, prefix in (("total", "renovation"), ("living", "renovationLiving")):
+                part = renovation.get(name, {}).get(week["id"], {})
+                value = part.get("weekM2", 0.0)
+                renovation_running[name] += value
+                week[prefix + "WeekM2"] = value if renovation_available else None
+                week[prefix + "CumulativeM2"] = renovation_running[name] if renovation_available else None
     dates = []
-    rv = data["load_monitoring_2_0"]["rv"]
     if "source_file" in rv:
         for filename in rv["source_file"].dropna().unique():
             match = re.search(r"monitoring_2_0_(\d{8})", str(filename))
             if match:
                 dates.append(datetime.strptime(match[1], "%Y%m%d").date().isoformat())
     return {
-        "schemaVersion": 2, "housingIncludesMop": True, "calculationRevision": weekly.REVISION,
+        "schemaVersion": 3, "housingIncludesMop": True, "renovationFlagAvailable": renovation_available,
+        "calculationRevision": weekly.REVISION,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sourceDate": max(dates) if dates else None,
         "region": "Москва", "years": options["years"], "metrics": options["metrics"], "series": series,

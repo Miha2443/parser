@@ -15,9 +15,14 @@ function payload() {
         { id: `${year}-W35`, week: 35, weekYear: year, start: `${year}-08-24`, end: `${year}-08-30`, weekM2: 1000000 * factor, cumulativeM2: 1000000 * factor, weekRecords: 2 },
         { id: `${year}-W36`, week: 36, weekYear: year, start: `${year}-08-31`, end: `${year}-09-06`, weekM2: 100000 * factor, cumulativeM2: 1100000 * factor, weekRecords: 1 },
       ] };
+      if (metric === 'housing') for (const week of series[year][metric].weeks) Object.assign(week, {
+        livingWeekM2: week.weekM2 * .7, livingCumulativeM2: week.cumulativeM2 * .7,
+        renovationWeekM2: week.weekM2 * .25, renovationCumulativeM2: week.cumulativeM2 * .25,
+        renovationLivingWeekM2: week.weekM2 * .175, renovationLivingCumulativeM2: week.cumulativeM2 * .175,
+      });
     }
   }
-  return { schemaVersion: 2, housingIncludesMop: true, years: [2026, 2025], metrics: [{ id: 'total', label: 'Всего' }, { id: 'housing', label: 'Жильё' }, { id: 'nonresidential', label: 'Нежильё' }], sourceDate: '2026-11-25', region: 'Москва', series };
+  return { schemaVersion: 3, housingIncludesMop: true, renovationFlagAvailable: true, years: [2026, 2025], metrics: [{ id: 'total', label: 'Всего' }, { id: 'housing', label: 'Жильё' }, { id: 'nonresidential', label: 'Нежильё' }], sourceDate: '2026-11-25', region: 'Москва', series };
 }
 function screen(data = payload(), width = 1440, height = 440) {
   class Element {
@@ -50,7 +55,17 @@ test('one offline chart shows three weekly lines, defaults to September and supp
   assert.equal(view['cumulative-value'].textContent, '1,10');
   assert.equal(view['month-from'].value, '9'); assert.equal(view['month-to'].value, '9');
   assert.equal(view['week'].children.length, 1);
-  assert.deepEqual(view['chart'].children.filter(node => node.tag === 'path').map(node => node.attributes['data-series']), ['total', 'nonresidential', 'housing']);
+  const paths = view['chart'].children.filter(node => node.tag === 'path');
+  assert.deepEqual(paths.map(node => node.attributes['data-series']), ['nonresidential', 'housing', 'total']);
+  assert.ok(Number(paths[2].attributes['stroke-width']) >= Number(paths[0].attributes['stroke-width']) * 2);
+  assert.equal(view['weekly-housing-total'].textContent, '0,08');
+  assert.equal(view['weekly-housing-living'].textContent, '0,06');
+  assert.equal(view['weekly-renovation-total'].textContent, '0,02');
+  assert.equal(view['cumulative-renovation-total'].textContent, '0,22');
+  const dateLabel = view.chart.children.find(node => node.attributes['data-week-date'] === '2026-W36');
+  const weekLabel = view.chart.children.find(node => node.attributes['data-week-number'] === '2026-W36');
+  assert.equal(dateLabel.textContent, '31.08–06.09'); assert.equal(weekLabel.textContent, '36 нед.');
+  assert.ok(Number(dateLabel.attributes.y) < Number(weekLabel.attributes.y));
   view['whole-year'].handlers.click();
   assert.equal(view['month-from'].value, '1'); assert.equal(view['week'].children.length, 2);
   view['week'].value = '0'; view['week'].handlers.change();
@@ -107,7 +122,10 @@ test('large-screen labels use their line colors and do not intersect even for ne
       const total = 120000 + index % 3 * 10000, housing = 75000 + index % 3 * 5000;
       const weekM2 = metric.id === 'total' ? total : metric.id === 'housing' ? housing : total - housing;
       cumulativeM2 += weekM2;
-      return { id: `2026-W${36 + index}`, week: 36 + index, weekYear: 2026, start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10), weekM2, cumulativeM2, weekRecords: 1 };
+      return { id: `2026-W${36 + index}`, week: 36 + index, weekYear: 2026, start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10), weekM2, cumulativeM2, weekRecords: 1,
+        ...(metric.id === 'housing' ? { livingWeekM2: weekM2 * .7, livingCumulativeM2: cumulativeM2 * .7,
+          renovationWeekM2: weekM2 * .25, renovationCumulativeM2: cumulativeM2 * .25,
+          renovationLivingWeekM2: weekM2 * .175, renovationLivingCumulativeM2: cumulativeM2 * .175 } : {}) };
     });
   }
   for (const width of [1366, 1920]) {
@@ -124,4 +142,15 @@ test('large-screen labels use their line colors and do not intersect even for ne
       assert.ok(!(box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y), 'value labels intersect');
     }));
   }
+});
+test('missing renovation flag renders unknown values and inconsistent structure fails closed', () => {
+  const data = payload(); data.renovationFlagAvailable = false;
+  for (const year of data.years) for (const week of data.series[year].housing.weeks) {
+    for (const key of ['renovationWeekM2', 'renovationCumulativeM2', 'renovationLivingWeekM2', 'renovationLivingCumulativeM2']) week[key] = null;
+  }
+  const view = screen(data);
+  assert.equal(view['weekly-renovation-total'].textContent, '—');
+  assert.equal(view['cumulative-renovation-living'].textContent, '—');
+  const invalid = payload(); invalid.series[2026].housing.weeks[1].livingCumulativeM2 = 1;
+  assert.match(screen(invalid).screen.textContent, /Нарушена сверка структуры/);
 });

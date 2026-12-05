@@ -1,5 +1,63 @@
 # Дашборд недвижимости — Docker на Debian 12
 
+## Отдельный экран «Ввод по неделям» — один HTML-файл
+
+Для экрана руководителя подготовлен автономный файл
+`outputs/weekly-display/Ввод-по-неделям.html`. Скопируйте **только этот файл**
+на нужный компьютер и откройте двойным щелчком в Chrome, Edge или Яндекс Браузере.
+Установка, вход в дашборд и интернет не нужны. Кнопка «На весь экран» или F11
+разворачивает страницу. Это отдельный локальный документ, в интернет он не публикуется.
+
+На одном графике: столбцы — ввод за неделю (левая шкала), линия — накопленный
+ввод (правая шкала). Оба значения крупно показаны сверху. Есть выбор года с
+2023-го, площади «Всего / Жильё / Нежильё» и недели, подсказки с точными м²,
+месяцы под номерами недель. Нажатие на столбец или стрелки ← → переключают
+выбранную неделю. Расчёт берётся из той же `pipeline.weekly_commissioning`,
+данные объектов, аккаунты и пароли в файл не попадают.
+
+Файл содержит **срез на дату, указанную внизу**, и сам не скачивает новые данные.
+После нового Мониторинга его нужно пересобрать и заменить на компьютере показа.
+Локально, из корня проекта с установленными зависимостями:
+
+```bash
+python -m pipeline.weekly_standalone
+```
+
+Другой путь: `python -m pipeline.weekly_standalone --output weekly.html`.
+Генератор ничего не скачивает и не изменяет данные дашборда.
+
+Если нужен новый локальный срез, сначала запустите
+`python nashdom_checker.py monitoring_2_0 --force`, дождитесь успешной загрузки
+и затем выполните генератор. Дата скачанного Мониторинга будет указана в HTML.
+
+Чтобы сформировать файл по **уже опубликованным данным сервера**, без остановки
+сайта и запуска парсеров:
+
+```bash
+cd /opt/parser-dashboard &&
+git pull --ff-only origin linux-docker &&
+test -L runtime/live &&
+docker compose build updater &&
+mkdir -p outputs/weekly-display &&
+docker compose run --rm --no-deps -T --interactive=false \
+  -e PARSER_ROOT=/runtime/live \
+  -e PARSER_DOWNLOADS=/runtime/live/downloads \
+  -e PARSER_REQUIRE_REALTY_MARTS=1 \
+  updater python -m pipeline.weekly_standalone --stdout \
+  > outputs/weekly-display/weekly-commissioning.html.tmp &&
+mv outputs/weekly-display/weekly-commissioning.html.tmp \
+  outputs/weekly-display/weekly-commissioning.html
+```
+
+Затем **на Windows-компьютере**, в PowerShell:
+
+```powershell
+scp op@10.4.176.136:/opt/parser-dashboard/outputs/weekly-display/weekly-commissioning.html "$env:USERPROFILE\Downloads\weekly-commissioning.html"
+```
+
+Готовый HTML не хранится в Git. Проверки: `python -m unittest tests.test_weekly_standalone -v`
+и `node --test frontend/tests/weekly-standalone.test.mjs`.
+
 ## Демонстрация: выдача РС и ипотечные ставки
 
 В `/demo` выдача РС разделена на два самостоятельных слайда: **«Выдача РС ·

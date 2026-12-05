@@ -68,3 +68,6 @@ smtp-password
 .smtp-password-*
 accounts*.sqlite3*
 /private-auth-backup/
+
+# Standalone weekly screen contains a generated local data snapshot.
+/outputs/weekly-display/

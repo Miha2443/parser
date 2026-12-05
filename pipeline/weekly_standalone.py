@@ -24,7 +24,8 @@ def build_payload(data, *, generated_at=None):
     for year in options["years"]:
         series[str(year)] = {}
         for metric in options["metrics"]:
-            result = weekly.report(data, options, year=year, metric=metric["id"])
+            calculation_metric = "housing_total" if metric["id"] == "housing" else metric["id"]
+            result = weekly.report(data, options, year=year, metric=calculation_metric)
             series[str(year)][metric["id"]] = {
                 "year": year, "metric": metric["id"], "cutoff": result["cutoff"],
                 "weeks": result["weeks"],
@@ -39,7 +40,7 @@ def build_payload(data, *, generated_at=None):
             if match:
                 dates.append(datetime.strptime(match[1], "%Y%m%d").date().isoformat())
     return {
-        "schemaVersion": 1, "calculationRevision": weekly.REVISION,
+        "schemaVersion": 2, "housingIncludesMop": True, "calculationRevision": weekly.REVISION,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sourceDate": max(dates) if dates else None,
         "region": "Москва", "years": options["years"], "metrics": options["metrics"], "series": series,

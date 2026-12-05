@@ -18,6 +18,7 @@ CATEGORIES = {
 METRICS = {
     "total": ("Вся недвижимость", tuple(CATEGORIES)),
     "housing": ("Жилая площадь", ("housing",)),
+    "housing_total": ("Жильё, включая МОП", ("housing", "mop")),
     "nonresidential": ("Нежилые площади", ("embedded", "standalone")),
     "mop": ("МОП", ("mop",)),
 }

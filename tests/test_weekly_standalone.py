@@ -18,7 +18,7 @@ from pipeline.weekly_standalone import build_payload, main, render_html, write_h
 def fixture():
     def row(year, stamp, housing=0, nonres=0):
         return {"Год ввода по Мосстату": year, "Дата ввода по Мосстату": stamp,
-                "category_жилое": housing, "category_моп": 0,
+                "category_жилое": housing, "category_моп": housing / 2,
                 "category_нежилое_в_жилом": 0, "category_нежилое_отдельное": nonres,
                 "source_file": "monitoring_2_0_20261125.xlsx", "Адрес": "private-object-address"}
     return {"load_monitoring_2_0": {"rv": pd.DataFrame([
@@ -36,11 +36,16 @@ class StandaloneWeeklyTests(unittest.TestCase):
         self.assertEqual([metric["label"] for metric in payload["metrics"]], ["Всего", "Жильё", "Нежильё"])
         for year in payload["years"]:
             for metric in payload["metrics"]:
-                source = report(data, catalog(data), year=year, metric=metric["id"])
+                source = report(data, catalog(data), year=year, metric="housing_total" if metric["id"] == "housing" else metric["id"])
                 exported = payload["series"][str(year)][metric["id"]]
                 self.assertEqual(exported["weeks"], source["weeks"])
                 self.assertAlmostEqual(sum(week["weekM2"] for week in exported["weeks"]), exported["weeks"][-1]["cumulativeM2"])
                 self.assertAlmostEqual(exported["weeks"][-1]["cumulativeM2"] + exported["undatedM2"], exported["registryM2"])
+            parts = payload["series"][str(year)]
+            for total, housing, nonres in zip(parts["total"]["weeks"], parts["housing"]["weeks"], parts["nonresidential"]["weeks"]):
+                self.assertAlmostEqual(total["weekM2"], housing["weekM2"] + nonres["weekM2"])
+        self.assertEqual(payload["schemaVersion"], 2)
+        self.assertTrue(payload["housingIncludesMop"])
         html = render_html(payload)
         self.assertNotIn("private-object-address", html)
         self.assertNotIn("__WEEKLY_INPUT_DATA__", html)

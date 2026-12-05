@@ -10,14 +10,14 @@ function payload() {
   for (const year of [2026, 2025]) {
     series[year] = {};
     for (const metric of ['total', 'housing', 'nonresidential']) {
-      const factor = (year === 2026 ? 1 : .5) * (metric === 'nonresidential' ? .2 : 1);
+      const factor = (year === 2026 ? 1 : .5) * (metric === 'nonresidential' ? .2 : metric === 'housing' ? .8 : 1);
       series[year][metric] = { year, metric, cutoff: `${year}-09-06`, weeks: [
         { id: `${year}-W35`, week: 35, weekYear: year, start: `${year}-08-24`, end: `${year}-08-30`, weekM2: 1000000 * factor, cumulativeM2: 1000000 * factor, weekRecords: 2 },
         { id: `${year}-W36`, week: 36, weekYear: year, start: `${year}-08-31`, end: `${year}-09-06`, weekM2: 100000 * factor, cumulativeM2: 1100000 * factor, weekRecords: 1 },
       ] };
     }
   }
-  return { schemaVersion: 1, years: [2026, 2025], metrics: [{ id: 'total', label: 'Всего' }, { id: 'housing', label: 'Жильё' }, { id: 'nonresidential', label: 'Нежильё' }], sourceDate: '2026-11-25', region: 'Москва', series };
+  return { schemaVersion: 2, housingIncludesMop: true, years: [2026, 2025], metrics: [{ id: 'total', label: 'Всего' }, { id: 'housing', label: 'Жильё' }, { id: 'nonresidential', label: 'Нежильё' }], sourceDate: '2026-11-25', region: 'Москва', series };
 }
 function screen(data = payload()) {
   class Element {
@@ -34,7 +34,7 @@ function screen(data = payload()) {
     closest() { return this.attributes['data-week'] === undefined ? null : this; }
     async requestFullscreen() { throw new Error('Unavailable in test'); }
   }
-  const elements = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(match => [match[1], new Element(['year', 'metric', 'week'].includes(match[1]) ? 'select' : 'div')]));
+  const elements = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(match => [match[1], new Element(['year', 'month-from', 'month-to', 'week'].includes(match[1]) ? 'select' : 'div')]));
   elements['weekly-data'].textContent = JSON.stringify(data);
   const document = { getElementById: id => elements[id], createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag), fullscreenElement: null };
   runInNewContext(script, { document, window: { addEventListener() {} }, Intl,
@@ -43,30 +43,37 @@ function screen(data = payload()) {
   });
   return elements;
 }
-test('one offline chart selects years, categories and weeks without changing canonical values', async () => {
+test('one offline chart shows three weekly lines, defaults to September and supports whole-year/month selection', async () => {
   const view = screen();
   assert.equal(view['weekly-value'].textContent, '0,1');
   assert.equal(view['cumulative-value'].textContent, '1,1');
-  assert.equal(view['metric'].children.length, 3);
-  assert.equal(view['chart'].children.filter(node => node.tag === 'path').length, 1);
+  assert.equal(view['month-from'].value, '9'); assert.equal(view['month-to'].value, '9');
+  assert.equal(view['week'].children.length, 1);
+  assert.deepEqual(view['chart'].children.filter(node => node.tag === 'path').map(node => node.attributes['data-series']), ['total', 'nonresidential', 'housing']);
+  view['whole-year'].handlers.click();
+  assert.equal(view['month-from'].value, '1'); assert.equal(view['week'].children.length, 2);
   view['week'].value = '0'; view['week'].handlers.change();
   assert.equal(view['weekly-value'].textContent, '1');
   assert.equal(view['cumulative-value'].textContent, '1');
   view['plot'].handlers.keydown({ key: 'ArrowRight', preventDefault() {} });
   assert.equal(view['week'].value, '1');
   view['year'].value = '2025'; view['year'].handlers.change();
-  assert.equal(view['cumulative-value'].textContent, '0,55');
-  view['metric'].value = 'nonresidential'; view['metric'].handlers.change();
-  assert.equal(view['cumulative-value'].textContent, '0,11');
+  assert.equal(view['cumulative-value'].textContent, '0,6');
+  assert.equal(view['month-from'].value, '9');
+  view['month-to'].value = '8'; view['month-to'].handlers.change();
+  assert.equal(view['month-from'].value, '8'); assert.equal(view['week'].value, '0');
   const target = view['chart'].children.find(node => node.attributes['data-week'] === '0');
   view['plot'].handlers.click({ target });
-  assert.equal(view['cumulative-value'].textContent, '0,1');
+  assert.equal(view['cumulative-value'].textContent, '0,5');
   view['plot'].handlers.pointermove({ target, clientX: 120, clientY: 100 });
   assert.match(view['tooltip'].textContent, /35-я неделя/);
+  assert.match(view['tooltip'].textContent, /Всего: 0,5 млн м²/);
+  assert.match(view['tooltip'].textContent, /Жильё: 0,4 млн м²/);
   view['latest'].handlers.click(); assert.equal(view['week'].value, '1');
   await view['fullscreen'].handlers.click(); assert.match(view['status'].textContent, /F11/);
   assert.match(view['source-date'].textContent, /25\.11\.2026/);
   assert.ok(!/NaN|Infinity/.test(JSON.stringify(view['chart'].children.map(node => node.attributes))));
+  for (const label of view['chart'].children.filter(node => node.tag === 'text')) assert.doesNotMatch(label.textContent, /\d,[0-9]{2}/);
   assert.doesNotMatch(script, /\bfetch\s*\(|XMLHttpRequest|localStorage|sessionStorage/);
 });
 test('invalid accumulation never appears as a successful display', () => {
@@ -74,4 +81,18 @@ test('invalid accumulation never appears as a successful display', () => {
   const view = screen(invalid);
   assert.equal(view['screen'].children[0].attributes.role, 'alert');
   assert.match(view['screen'].textContent, /Нарушена сверка/);
+});
+test('a year ending before September uses the available months and inconsistent housing totals are rejected', () => {
+  const data = payload();
+  for (const year of data.years) for (const metric of data.metrics) {
+    data.series[year][metric.id].weeks[0].end = `${year}-05-31`;
+    data.series[year][metric.id].weeks[1].end = `${year}-06-07`;
+  }
+  const view = screen(data);
+  assert.equal(view['month-from'].value, '1'); assert.equal(view['month-to'].value, '6');
+  const invalid = payload(); invalid.series[2026].housing.weeks[1].weekM2 = 900000;
+  invalid.series[2026].housing.weeks[1].cumulativeM2 = 1700000;
+  const failed = screen(invalid);
+  assert.equal(failed['screen'].children[0].attributes.role, 'alert');
+  assert.match(failed['screen'].textContent, /Не сходятся/);
 });

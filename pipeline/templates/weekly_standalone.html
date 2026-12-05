@@ -16,7 +16,7 @@
 @media(max-width:1050px){.screen{padding:18px;gap:12px}.header{align-items:flex-start;gap:15px}.controls{max-width:510px;gap:7px}.controls .week-select{min-width:170px}.metric{padding:14px 16px}.metric-amount small{display:block;margin:3px 0 0;text-align:right}.metric-label{font-size:13px}.metric-period{font-size:11px}.metric-amount strong{font-size:38px}.legend{gap:12px;font-size:11px}}
 @media(max-width:700px){.screen{height:auto;min-height:100dvh;grid-template-rows:auto auto minmax(360px,1fr) auto;padding:14px}.header{display:block}.controls{justify-content:flex-start;max-width:none;margin-top:16px}.controls .week-select{min-width:185px}.metrics{gap:10px}.metric{display:block;padding:13px}.metric-amount{margin-top:10px}.metric-amount strong{font-size:34px}.metric-amount small{display:inline;margin-left:5px}.chart-panel{padding:12px 6px 8px}.chart-heading{align-items:flex-start;flex-direction:column;gap:10px}.footer{align-items:flex-start;flex-direction:column;gap:5px}.chart-bottom>span{display:none}}
 @media(max-height:700px) and (min-width:701px){.screen{padding:14px 22px;gap:10px}.subtitle{display:none}.metric{padding:11px 18px}.metric-amount strong{font-size:40px}.eyebrow{margin-bottom:5px}h1{font-size:28px}}
-.metric-breakdown{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:5px}.swatch{height:3px;width:23px;border-radius:0;position:relative}.swatch:after{content:'';position:absolute;left:9px;top:-2px;width:7px;height:7px;border-radius:50%;background:inherit}.swatch.nonres{background:#b39562}.swatch.housing{background:#669889}.controls>button{white-space:nowrap}#month-from,#month-to{min-width:105px}
+.metric-breakdown{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:5px}.swatch{height:3px;width:23px;border-radius:0;position:relative;background:#3f6b88}.swatch:after{content:'';position:absolute;left:9px;top:-2px;width:7px;height:7px;border-radius:50%;background:inherit}.swatch.nonres{background:#98723d}.swatch.housing{background:#3d8270}.controls>button{white-space:nowrap}#month-from,#month-to{min-width:105px}
 </style>
 </head>
 <body>
@@ -44,9 +44,10 @@
   const range = week => date(week.start).slice(0,5)+'–'+date(week.end).slice(0,5);
   const format = value => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(Math.abs(value)<1e-10?0:value);
   const million = value => value!==0&&Math.abs(value)<50000 ? (value<0?'>−0,1':'<0,1') : format(value/1e6);
+  const headlineMillion = value => new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/1e6);
   const months = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
   const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  const definitions = [{id:'total',label:'Всего',color:'#567f99'}, {id:'nonresidential',label:'Нежильё',color:'#b39562'}, {id:'housing',label:'Жильё',color:'#669889'}];
+  const definitions = [{id:'total',label:'Всего',color:'#3f6b88'}, {id:'nonresidential',label:'Нежильё',color:'#98723d'}, {id:'housing',label:'Жильё',color:'#3d8270'}];
   let payload, current, series, visible=[], selected=0, frame=0;
   function node(tag, attrs, text) { const result=document.createElementNS(NS,tag); Object.entries(attrs||{}).forEach(([key,value])=>result.setAttribute(key,String(value))); if(text!==undefined)result.textContent=text; return result; }
   function append(tag, attrs, text) { const result=node(tag,attrs,text); $('chart').appendChild(result); return result; }
@@ -57,9 +58,9 @@
     selected=visible.includes(index)?index:visible[visible.length-1];$('week').value=String(selected);
     const week=current.weeks[selected];$('week-period').textContent=week.week+'-я неделя · '+range(week);
     $('cumulative-period').textContent='01.01–'+date(week.end).slice(0,5)+' · '+current.year+' год';
-    $('weekly-value').textContent=million(week.weekM2);$('cumulative-value').textContent=million(week.cumulativeM2);
-    $('weekly-split').textContent='Жильё: '+million(series.housing.weeks[selected].weekM2)+' · Нежильё: '+million(series.nonresidential.weeks[selected].weekM2)+' млн м²';
-    $('cumulative-split').textContent='Жильё: '+million(series.housing.weeks[selected].cumulativeM2)+' · Нежильё: '+million(series.nonresidential.weeks[selected].cumulativeM2)+' млн м²';
+    $('weekly-value').textContent=headlineMillion(week.weekM2);$('cumulative-value').textContent=headlineMillion(week.cumulativeM2);
+    $('weekly-split').textContent='Жильё: '+headlineMillion(series.housing.weeks[selected].weekM2)+' · Нежильё: '+headlineMillion(series.nonresidential.weeks[selected].weekM2)+' млн м²';
+    $('cumulative-split').textContent='Жильё: '+headlineMillion(series.housing.weeks[selected].cumulativeM2)+' · Нежильё: '+headlineMillion(series.nonresidential.weeks[selected].cumulativeM2)+' млн м²';
     hideTooltip();schedule();
   }
   function applyRange() {
@@ -79,8 +80,8 @@
   function hideTooltip() {$('tooltip').hidden=true;}
   function showTooltip(index,event) { const week=current.weeks[index];if(!week)return;const tip=$('tooltip');tip.replaceChildren();const strong=document.createElement('strong');strong.textContent=week.week+'-я неделя · '+range(week);tip.appendChild(strong);for(const definition of definitions){const line=document.createElement('div');line.textContent=definition.label+': '+million(series[definition.id].weeks[index].weekM2)+' млн м²';line.style.color=definition.color;tip.appendChild(line);}tip.hidden=false;const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(4,Math.min(event.clientX-box.left+15,box.width-tip.offsetWidth-5))+'px';tip.style.top=Math.max(5,Math.min(event.clientY-box.top-15,box.height-tip.offsetHeight-5))+'px'; }
   function draw() {
-    if(!current||!visible.length)return;const svg=$('chart'),w=Math.max(280,$('plot').clientWidth),h=Math.max(180,$('plot').clientHeight),compact=w<650,font=Math.max(10,Math.min(16,w/100));svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);
-    const left=compact?43:67,right=25,top=35,bottom=62,pw=w-left-right,ph=h-top-bottom,rows=visible.map(index=>current.weeks[index]),slot=pw/rows.length;
+    if(!current||!visible.length)return;const svg=$('chart'),w=Math.max(280,$('plot').clientWidth),h=Math.max(180,$('plot').clientHeight),compact=w<650,font=compact?12:Math.max(14,Math.min(20,w/90));svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    const left=compact?43:72,right=28,top=42,bottom=76,pw=w-left-right,ph=h-top-bottom,rows=visible.map(index=>current.weeks[index]),slot=pw/rows.length;
     const weekly=bounds(definitions.flatMap(definition=>visible.map(index=>series[definition.id].weeks[index].weekM2/1e6))),x=index=>left+(index+.5)*slot,y=value=>top+(weekly.max-value)/(weekly.max-weekly.min)*ph;
     append('text',{x:left,y:15,fill:'#75838d','font-size':font,'font-weight':600},'Ввод за неделю, млн м²');
     for(let value=weekly.min;value<=weekly.max+weekly.step/100;value+=weekly.step){const at=y(value);append('line',{x1:left,x2:w-right,y1:at,y2:at,stroke:'#e9eef0'});append('text',{x:left-12,y:at+font*.35,'text-anchor':'end',fill:'#75838d','font-size':font},format(value));}
@@ -89,14 +90,17 @@
     for(const definition of definitions){
       const values=visible.map(index=>series[definition.id].weeks[index].weekM2);
       append('path',{d:values.map((value,index)=>(index?'L':'M')+x(index).toFixed(2)+' '+y(value/1e6).toFixed(2)).join(' '),fill:'none',stroke:definition.color,'stroke-width':definition.id==='total'?3:2.5,'stroke-linejoin':'round','stroke-linecap':'round','data-series':definition.id});
-      values.forEach((value,index)=>{const px=x(index),py=y(value/1e6),active=visible[index]===selected;append('circle',{cx:px,cy:py,r:active?5:3.5,fill:active?'#fff':definition.color,stroke:active?definition.color:'#fff','stroke-width':active?2:1.2});points.push({x:px,y:py,text:million(value),active,series:definition.id});});
+      values.forEach((value,index)=>{const px=x(index),py=y(value/1e6),active=visible[index]===selected;append('circle',{cx:px,cy:py,r:active?5:3.5,fill:active?'#fff':definition.color,stroke:active?definition.color:'#fff','stroke-width':active?2:1.2});points.push({x:px,y:py,text:million(value),active,series:definition.id,color:definition.color});});
     }
-    const occupied=[],labelFont=Math.max(10,font*.88),intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+    const occupied=[],labelFont=compact?14:Math.max(20,Math.min(30,w/65)),padding=4,intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+    const measure=append('text',{x:0,y:0,'text-anchor':'middle','font-size':labelFont,'font-weight':600,visibility:'hidden'},'');
     points.sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.series==='total')-Number(a.series==='total')).forEach(point=>{
-      const width=point.text.length*labelFont*.57+4,height=labelFont+4;
-      for(const delta of [-14,22,-29,37]){const box={x:point.x-width/2,y:point.y+delta-height+3,w:width,h:height};
-        if(box.x<left-3||box.x+box.w>w-right+3||box.y<top-12||box.y+box.h>top+ph-2||occupied.some(other=>intersects(box,other)))continue;
-        append('text',{x:point.x,y:point.y+delta,'text-anchor':'middle',fill:'#324956','font-size':labelFont,'font-weight':point.active?700:500,'paint-order':'stroke',stroke:'#fff','stroke-width':3,'stroke-linejoin':'round'},point.text);occupied.push(box);break;
+      measure.textContent=point.text;const size=measure.getBBox(),px=Math.max(left-size.x+padding,Math.min(w-right-size.x-size.width-padding,point.x));
+      const positions=[];for(let row=0;row<8;row++)positions.push(-12-row*(size.height+padding*2),size.height+12+row*(size.height+padding*2));
+      for(const delta of positions){const py=point.y+delta,box={x:px+size.x-padding,y:py+size.y-padding,w:size.width+padding*2,h:size.height+padding*2};
+        if(box.y<top-12||box.y+box.h>top+ph-3||occupied.some(other=>intersects(box,other)))continue;
+        if(Math.abs(delta)>labelFont*1.5||Math.abs(px-point.x)>3)append('line',{x1:point.x,y1:point.y,x2:px,y2:delta<0?box.y+box.h:box.y,stroke:point.color,'stroke-width':1,opacity:.5});
+        append('text',{x:px,y:py,'text-anchor':'middle',fill:point.color,'font-size':labelFont,'font-weight':600,'paint-order':'stroke',stroke:'#fff','stroke-width':3,'stroke-linejoin':'round','data-value-label':point.series},point.text);occupied.push(box);break;
       }
     });
     const interval=Math.max(1,Math.ceil(rows.length*font*.92/pw));rows.forEach((row,index)=>{if(index%interval===0||index===rows.length-1)append('text',{x:x(index),y:top+ph+20,'text-anchor':'middle',fill:index===selected?'#345e78':'#75838d','font-size':font*.9,'font-weight':index===selected?700:400},row.weekYear!==current.year?row.week+'/'+String(row.weekYear).slice(2):row.week);});

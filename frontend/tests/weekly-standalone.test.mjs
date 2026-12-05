@@ -19,9 +19,9 @@ function payload() {
   }
   return { schemaVersion: 2, housingIncludesMop: true, years: [2026, 2025], metrics: [{ id: 'total', label: 'Всего' }, { id: 'housing', label: 'Жильё' }, { id: 'nonresidential', label: 'Нежильё' }], sourceDate: '2026-11-25', region: 'Москва', series };
 }
-function screen(data = payload()) {
+function screen(data = payload(), width = 1440, height = 440) {
   class Element {
-    constructor(tag = 'div') { this.tag = tag; this.children = []; this.attributes = {}; this.handlers = {}; this.style = {}; this.value = ''; this._text = ''; this.clientWidth = 1440; this.clientHeight = 440; this.offsetWidth = 260; this.offsetHeight = 140; }
+    constructor(tag = 'div') { this.tag = tag; this.children = []; this.attributes = {}; this.handlers = {}; this.style = {}; this.value = ''; this._text = ''; this.clientWidth = width; this.clientHeight = height; this.offsetWidth = 260; this.offsetHeight = 140; }
     set textContent(value) { this._text = String(value); this.children = []; }
     get textContent() { return this._text + this.children.map(node => node.textContent).join(''); }
     appendChild(node) { this.children.push(node); if (this.tag === 'select' && !this.value) this.value = node.value; return node; }
@@ -31,6 +31,7 @@ function screen(data = payload()) {
     addEventListener(name, callback) { this.handlers[name] = callback; }
     get selectedOptions() { return this.children.filter(option => option.value === this.value); }
     getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; }
+    getBBox() { const font = Number(this.attributes['font-size'] || 16), width = this.textContent.length * font * .61; return { x: Number(this.attributes.x || 0) - width / 2, y: Number(this.attributes.y || 0) - font * .88, width, height: font * 1.15 }; }
     closest() { return this.attributes['data-week'] === undefined ? null : this; }
     async requestFullscreen() { throw new Error('Unavailable in test'); }
   }
@@ -45,26 +46,26 @@ function screen(data = payload()) {
 }
 test('one offline chart shows three weekly lines, defaults to September and supports whole-year/month selection', async () => {
   const view = screen();
-  assert.equal(view['weekly-value'].textContent, '0,1');
-  assert.equal(view['cumulative-value'].textContent, '1,1');
+  assert.equal(view['weekly-value'].textContent, '0,10');
+  assert.equal(view['cumulative-value'].textContent, '1,10');
   assert.equal(view['month-from'].value, '9'); assert.equal(view['month-to'].value, '9');
   assert.equal(view['week'].children.length, 1);
   assert.deepEqual(view['chart'].children.filter(node => node.tag === 'path').map(node => node.attributes['data-series']), ['total', 'nonresidential', 'housing']);
   view['whole-year'].handlers.click();
   assert.equal(view['month-from'].value, '1'); assert.equal(view['week'].children.length, 2);
   view['week'].value = '0'; view['week'].handlers.change();
-  assert.equal(view['weekly-value'].textContent, '1');
-  assert.equal(view['cumulative-value'].textContent, '1');
+  assert.equal(view['weekly-value'].textContent, '1,00');
+  assert.equal(view['cumulative-value'].textContent, '1,00');
   view['plot'].handlers.keydown({ key: 'ArrowRight', preventDefault() {} });
   assert.equal(view['week'].value, '1');
   view['year'].value = '2025'; view['year'].handlers.change();
-  assert.equal(view['cumulative-value'].textContent, '0,6');
+  assert.equal(view['cumulative-value'].textContent, '0,55');
   assert.equal(view['month-from'].value, '9');
   view['month-to'].value = '8'; view['month-to'].handlers.change();
   assert.equal(view['month-from'].value, '8'); assert.equal(view['week'].value, '0');
   const target = view['chart'].children.find(node => node.attributes['data-week'] === '0');
   view['plot'].handlers.click({ target });
-  assert.equal(view['cumulative-value'].textContent, '0,5');
+  assert.equal(view['cumulative-value'].textContent, '0,50');
   view['plot'].handlers.pointermove({ target, clientX: 120, clientY: 100 });
   assert.match(view['tooltip'].textContent, /35-я неделя/);
   assert.match(view['tooltip'].textContent, /Всего: 0,5 млн м²/);
@@ -96,4 +97,31 @@ test('a year ending before September uses the available months and inconsistent 
   const failed = screen(invalid);
   assert.equal(failed['screen'].children[0].attributes.role, 'alert');
   assert.match(failed['screen'].textContent, /Не сходятся/);
+});
+test('large-screen labels use their line colors and do not intersect even for nearby series', () => {
+  const data = payload(); data.years = [2026];
+  for (const metric of data.metrics) {
+    let cumulativeM2 = 0;
+    data.series[2026][metric.id].weeks = Array.from({ length: 14 }, (_, index) => {
+      const start = new Date(Date.UTC(2026, 7, 31 + index * 7)), end = new Date(Math.min(Date.UTC(2026, 11, 5), start.getTime() + 6 * 86400000));
+      const total = 120000 + index % 3 * 10000, housing = 75000 + index % 3 * 5000;
+      const weekM2 = metric.id === 'total' ? total : metric.id === 'housing' ? housing : total - housing;
+      cumulativeM2 += weekM2;
+      return { id: `2026-W${36 + index}`, week: 36 + index, weekYear: 2026, start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10), weekM2, cumulativeM2, weekRecords: 1 };
+    });
+  }
+  for (const width of [1366, 1920]) {
+    const view = screen(data, width, 560), nodes = view.chart.children;
+    const colors = Object.fromEntries(nodes.filter(node => node.tag === 'path').map(node => [node.attributes['data-series'], node.attributes.stroke]));
+    const labels = nodes.filter(node => node.attributes['data-value-label']);
+    assert.equal(labels.length, 42);
+    for (const label of labels) {
+      assert.equal(label.attributes.fill, colors[label.attributes['data-value-label']]);
+      assert.ok(Number(label.attributes['font-size']) >= 20);
+    }
+    const boxes = labels.map(label => label.getBBox());
+    boxes.forEach((box, index) => boxes.slice(index + 1).forEach(other => {
+      assert.ok(!(box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y), 'value labels intersect');
+    }));
+  }
 });

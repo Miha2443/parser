@@ -21,7 +21,7 @@
 </head>
 <body>
 <main class="screen" id="screen">
-  <header class="header"><div><div class="eyebrow">МОСКВА · НЕДВИЖИМОСТЬ</div><h1>Ввод по неделям</h1><p class="subtitle">Всего, нежильё и жильё · млн м²</p></div>
+  <header class="header"><div><div class="eyebrow">МОСКВА · НЕДВИЖИМОСТЬ</div><h1>Ввод по неделям</h1></div>
     <div class="controls"><label>Год<select id="year" aria-label="Год"></select></label><label>С месяца<select id="month-from" aria-label="Начальный месяц"></select></label><label>По месяц<select id="month-to" aria-label="Конечный месяц"></select></label><label>Неделя<select class="week-select" id="week" aria-label="Неделя"></select></label><button id="whole-year" type="button">Весь год</button><button class="fullscreen" id="fullscreen" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 2H2v5m11-5h5v5M2 13v5h5m6 0h5v-5"/></svg>На весь экран</button></div>
   </header>
   <section class="metrics" aria-label="Ввод выбранной недели" aria-live="polite">
@@ -31,9 +31,8 @@
   <section class="chart-panel" aria-label="Ввод за каждую неделю">
     <div class="chart-heading"><div class="chart-title" id="chart-title"></div><div class="legend"><span><i class="swatch"></i>Всего</span><span><i class="swatch nonres"></i>Нежильё</span><span><i class="swatch housing"></i>Жильё</span></div></div>
     <div class="plot" id="plot" tabindex="0" role="group" aria-label="График ввода. Нажмите на неделю или используйте стрелки влево и вправо."><svg id="chart" role="img" aria-label="Три линии недельного ввода: всего, нежильё и жильё"></svg><div id="tooltip" class="tooltip" hidden></div></div>
-    <div class="chart-bottom"><span>Жильё — включая МОП. Нежильё — включая нежилые помещения в жилье.</span><button type="button" id="latest">Последняя неделя</button></div>
   </section>
-  <footer class="footer"><span class="source-date" id="source-date"></span><span id="status">Факт по реестру РВ Мониторинга 2.0</span></footer>
+  <footer class="footer"><span class="source-date" id="source-date"></span><span id="status" role="status" aria-live="polite" hidden></span></footer>
 </main>
 <script type="application/json" id="weekly-data">__WEEKLY_INPUT_DATA__</script>
 <script>
@@ -74,7 +73,7 @@
     series=payload.series[$('year').value];current=series.total;const last=Number(current.weeks[current.weeks.length-1].end.slice(5,7));
     for(const id of ['month-from','month-to']){$(id).replaceChildren();for(let month=1;month<=last;month++)option($(id),month,monthNames[month-1]);}
     $('month-from').value=String(last>=9?9:1);$('month-to').value=String(last);selected=current.weeks.length-1;
-    $('status').textContent='Подписи округлены до 0,1 млн м²'+(Math.abs(current.undatedM2||0)>.01?' · Ещё '+million(current.undatedM2)+' млн м² без даты недели':'');
+    $('status').hidden=Math.abs(current.undatedM2||0)<=.01;$('status').textContent=$('status').hidden?'':'Ещё '+million(current.undatedM2)+' млн м² без даты недели';
     applyRange();
   }
   function hideTooltip() {$('tooltip').hidden=true;}
@@ -112,10 +111,9 @@
     $('month-from').addEventListener('change',()=>{if(Number($('month-from').value)>Number($('month-to').value))$('month-to').value=$('month-from').value;applyRange();});
     $('month-to').addEventListener('change',()=>{if(Number($('month-to').value)<Number($('month-from').value))$('month-from').value=$('month-to').value;applyRange();});
     $('whole-year').addEventListener('click',()=>{$('month-from').value='1';$('month-to').value=String(Number(current.weeks[current.weeks.length-1].end.slice(5,7)));applyRange();});
-    $('latest').addEventListener('click',()=>{$('month-to').value=String(Number(current.weeks[current.weeks.length-1].end.slice(5,7)));selected=current.weeks.length-1;applyRange();});
     $('plot').addEventListener('pointermove',event=>{const target=event.target.closest('[data-week]');if(target)showTooltip(Number(target.getAttribute('data-week')),event);else hideTooltip();});$('plot').addEventListener('pointerleave',hideTooltip);$('plot').addEventListener('click',event=>{const target=event.target.closest('[data-week]');if(target)updateSelection(Number(target.getAttribute('data-week')));});
     $('plot').addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const position=visible.indexOf(selected),next=event.key==='Home'?0:event.key==='End'?visible.length-1:Math.max(0,Math.min(visible.length-1,position+(event.key==='ArrowRight'?1:-1)));updateSelection(visible[next]);}});
-    $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{$('status').textContent='Для полноэкранного режима нажмите F11';}});
+    $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{$('status').hidden=false;$('status').textContent='Для полноэкранного режима нажмите F11';}});
     new ResizeObserver(schedule).observe($('plot'));window.addEventListener('resize',schedule);loadYear();
   }catch(error){const message=document.createElement('p');message.className='error';message.setAttribute('role','alert');message.textContent='Не удалось открыть экран: '+error.message;$('screen').replaceChildren(message);}
 })();

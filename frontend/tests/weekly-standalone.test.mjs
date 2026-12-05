@@ -69,7 +69,8 @@ test('one offline chart shows three weekly lines, defaults to September and supp
   assert.match(view['tooltip'].textContent, /35-я неделя/);
   assert.match(view['tooltip'].textContent, /Всего: 0,5 млн м²/);
   assert.match(view['tooltip'].textContent, /Жильё: 0,4 млн м²/);
-  view['latest'].handlers.click(); assert.equal(view['week'].value, '1');
+  view['month-to'].value = '9'; view['month-to'].handlers.change();
+  view['plot'].handlers.keydown({ key: 'End', preventDefault() {} }); assert.equal(view['week'].value, '1');
   await view['fullscreen'].handlers.click(); assert.match(view['status'].textContent, /F11/);
   assert.match(view['source-date'].textContent, /25\.11\.2026/);
   assert.ok(!/NaN|Infinity/.test(JSON.stringify(view['chart'].children.map(node => node.attributes))));

@@ -20,6 +20,7 @@
 .metric-structure{grid-column:1/-1;display:grid;grid-template-columns:1.9fr 1fr;gap:18px;margin-top:9px;padding-top:12px;border-top:1px solid var(--line)}.metric-structure h2{margin:0 0 7px;font-size:19px;font-weight:600}.metric-structure h2 small{font-size:11px;font-weight:400;color:var(--muted);margin-left:7px}.housing-structure{color:#3d8270}.nonres-structure{color:#98723d;border-left:1px solid var(--line);padding-left:18px}.area-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.area-value strong{display:block;font-size:clamp(28px,2.4vw,42px);line-height:1.08;font-weight:600;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.area-value span{display:block;font-size:11px;color:var(--muted);margin-top:4px}.renovation{margin-top:10px}.renovation h3{margin:0 0 5px;color:var(--muted);font-size:12px;font-weight:400}.renovation .area-value strong{font-size:clamp(22px,1.7vw,30px)}.swatch.total{height:5px}.swatch.total:after{width:9px;height:9px;top:-2px}
 @media(max-height:800px) and (min-width:701px){.metric{padding:10px 16px}.metric-amount strong{font-size:44px}.metric-structure{padding-top:8px;margin-top:5px;gap:12px}.metric-structure h2{font-size:17px;margin-bottom:5px}.area-value strong{font-size:29px}.renovation{margin-top:7px}.renovation .area-value strong{font-size:22px}}
 @media(max-width:700px){.metric-structure{grid-template-columns:1fr;gap:12px}.metric-structure h2{font-size:17px}.nonres-structure{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}.area-value strong{font-size:28px}.metric-structure h2 small{display:none}}
+.swatch{height:12px;width:12px;border-radius:2px}.swatch:after{display:none}.swatch.total{height:5px;width:23px}.plot{min-height:260px}
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@
   </section>
   <section class="chart-panel" aria-label="Ввод за каждую неделю">
     <div class="chart-heading"><div class="chart-title" id="chart-title"></div><div class="legend"><span><i class="swatch total"></i>Всего</span><span><i class="swatch nonres"></i>Нежильё</span><span><i class="swatch housing"></i>Жильё</span></div></div>
-    <div class="plot" id="plot" tabindex="0" role="group" aria-label="График ввода. Нажмите на неделю или используйте стрелки влево и вправо."><svg id="chart" role="img" aria-label="Три линии недельного ввода: всего, нежильё и жильё"></svg><div id="tooltip" class="tooltip" hidden></div></div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="График ввода. Нажмите на неделю или используйте стрелки влево и вправо."><svg id="chart" role="img" aria-label="Недельный ввод столбиками: жильё и нежильё внутри, всего сверху"></svg><div id="tooltip" class="tooltip" hidden></div></div>
   </section>
   <footer class="footer"><span class="source-date" id="source-date"></span><span id="status" role="status" aria-live="polite" hidden></span></footer>
 </main>
@@ -94,39 +95,44 @@
   function hideTooltip() {$('tooltip').hidden=true;}
   function showTooltip(index,event) { const week=current.weeks[index];if(!week)return;const tip=$('tooltip');tip.replaceChildren();const strong=document.createElement('strong');strong.textContent=range(week)+' · '+week.week+'-я неделя';tip.appendChild(strong);for(const definition of definitions){const line=document.createElement('div');line.textContent=definition.label+': '+million(series[definition.id].weeks[index].weekM2)+' млн м²';line.style.color=definition.color;tip.appendChild(line);}tip.hidden=false;const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(4,Math.min(event.clientX-box.left+15,box.width-tip.offsetWidth-5))+'px';tip.style.top=Math.max(5,Math.min(event.clientY-box.top-15,box.height-tip.offsetHeight-5))+'px'; }
   function draw() {
-    if(!current||!visible.length)return;const svg=$('chart'),w=Math.max(280,$('plot').clientWidth),h=Math.max(180,$('plot').clientHeight),compact=w<650,font=compact?12:Math.max(14,Math.min(20,w/90));svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);
-    const left=compact?43:72,right=28,top=42,bottom=104,pw=w-left-right,ph=h-top-bottom,rows=visible.map(index=>current.weeks[index]),slot=pw/rows.length;
+    if(!current||!visible.length)return;const svg=$('chart'),w=Math.max(280,$('plot').clientWidth),h=Math.max(260,$('plot').clientHeight),compact=w<650,font=compact?12:Math.max(14,Math.min(20,w/90));svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    const left=compact?43:72,right=28,top=46,bottom=150,pw=w-left-right,ph=h-top-bottom,rows=visible.map(index=>current.weeks[index]),slot=pw/rows.length;
     const weekly=bounds(definitions.flatMap(definition=>visible.map(index=>series[definition.id].weeks[index].weekM2/1e6))),x=index=>left+(index+.5)*slot,y=value=>top+(weekly.max-value)/(weekly.max-weekly.min)*ph;
     append('text',{x:left,y:15,fill:'#75838d','font-size':font,'font-weight':600},'Ввод за неделю, млн м²');
     for(let value=weekly.min;value<=weekly.max+weekly.step/100;value+=weekly.step){const at=y(value);append('line',{x1:left,x2:w-right,y1:at,y2:at,stroke:'#e9eef0'});append('text',{x:left-12,y:at+font*.35,'text-anchor':'end',fill:'#75838d','font-size':font},format(value));}
     const selectedPosition=visible.indexOf(selected);append('rect',{x:left+selectedPosition*slot,y:top,width:slot,height:ph,fill:'#f2f5f6'});
-    const points=[];
-    for(const definition of [...definitions.filter(item=>item.id!=='total'),definitions[0]]){
-      const values=visible.map(index=>series[definition.id].weeks[index].weekM2);
-      const total=definition.id==='total';
-      append('path',{d:values.map((value,index)=>(index?'L':'M')+x(index).toFixed(2)+' '+y(value/1e6).toFixed(2)).join(' '),fill:'none',stroke:definition.color,'stroke-width':total?6:2.4,'stroke-linejoin':'round','stroke-linecap':'round','data-series':definition.id});
-      values.forEach((value,index)=>{const px=x(index),py=y(value/1e6),active=visible[index]===selected;append('circle',{cx:px,cy:py,r:total?(active?8:5.5):(active?5:3.5),fill:active?'#fff':definition.color,stroke:active?definition.color:'#fff','stroke-width':active?2:1.2});points.push({x:px,y:py,text:million(value),active,series:definition.id,color:definition.color});});
+    const barWidth=Math.min(100,slot*.76),segmentFont=compact?12:Math.max(18,Math.min(26,w/85)),totalFont=compact?18:Math.max(24,Math.min(34,w/60));
+    const measure=append('text',{x:0,y:0,'text-anchor':'middle',visibility:'hidden'},'');
+    const sizeOf=(text,font,weight=600)=>{measure.setAttribute('font-size',font);measure.setAttribute('font-weight',weight);measure.textContent=text;return measure.getBBox();};
+    const labelWidths=rows.map((row,index)=>Math.max(...definitions.map(definition=>sizeOf(million(series[definition.id].weeks[visible[index]].weekM2),definition.id==='total'?totalFont:segmentFont,definition.id==='total'?800:600).width))+8);
+    const occupied=[],labelled=new Set(),intervalLabels=Math.max(1,Math.ceil(Math.max(...labelWidths)/slot));
+    for(const index of [...new Set([selectedPosition,rows.length-1,0,...rows.map((_,i)=>i).filter(i=>i%intervalLabels===0)])]){
+      const width=labelWidths[index],at=Math.max(left+width/2,Math.min(w-right-width/2,x(index))),box={left:at-width/2,right:at+width/2};
+      if(occupied.some(other=>box.left<other.right&&box.right>other.left))continue;
+      occupied.push(box);labelled.add(index);
     }
-    const occupied=[],labelFont=compact?14:Math.max(20,Math.min(30,w/65)),padding=4,intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-    const measure=append('text',{x:0,y:0,'text-anchor':'middle','font-size':labelFont,'font-weight':600,visibility:'hidden'},'');
-    points.sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.series==='total')-Number(a.series==='total')).forEach(point=>{
-      measure.textContent=point.text;const size=measure.getBBox(),px=Math.max(left-size.x+padding,Math.min(w-right-size.x-size.width-padding,point.x));
-      const positions=[];for(let row=0;row<8;row++)positions.push(-12-row*(size.height+padding*2),size.height+12+row*(size.height+padding*2));
-      for(const delta of positions){const py=point.y+delta,box={x:px+size.x-padding,y:py+size.y-padding,w:size.width+padding*2,h:size.height+padding*2};
-        if(box.y<top-12||box.y+box.h>top+ph-3||occupied.some(other=>intersects(box,other)))continue;
-        if(Math.abs(delta)>labelFont*1.5||Math.abs(px-point.x)>3)append('line',{x1:point.x,y1:point.y,x2:px,y2:delta<0?box.y+box.h:box.y,stroke:point.color,'stroke-width':1,opacity:.5});
-        append('text',{x:px,y:py,'text-anchor':'middle',fill:point.color,'font-size':labelFont,'font-weight':600,'paint-order':'stroke',stroke:'#fff','stroke-width':3,'stroke-linejoin':'round','data-value-label':point.series},point.text);occupied.push(box);break;
+    rows.forEach((row,index)=>{
+      const px=x(index),total=row.weekM2,housing=series.housing.weeks[visible[index]].weekM2,nonres=series.nonresidential.weeks[visible[index]].weekM2;
+      const parts=[{id:'housing',value:housing,from:0,to:housing,color:definitions[2].color,row:0},{id:'nonresidential',value:nonres,from:housing,to:total,color:definitions[1].color,row:1}];
+      for(const part of parts){
+        const segmentTop=y(part.to/1e6),segmentBottom=y(part.from/1e6),height=Math.max(0,segmentBottom-segmentTop);
+        append('rect',{x:px-barWidth/2,y:segmentTop,width:barWidth,height,fill:part.color,'data-series':part.id,'data-column':row.id});
+        if(!labelled.has(index))continue;
+        const text=million(part.value),size=sizeOf(text,segmentFont),inside=height>=size.height+8&&barWidth>=size.width+8;
+        const labelY=inside?(segmentTop+segmentBottom)/2-size.y-size.height/2:top+ph+20+part.row*27;
+        append('text',{x:px,y:labelY,'text-anchor':'middle',fill:inside?'#fff':part.color,'font-size':segmentFont,'font-weight':600,'data-value-label':part.id,'data-label-placement':inside?'inside':'below','data-column':row.id},text);
       }
+      if(labelled.has(index))append('text',{x:px,y:y(total/1e6)-12,'text-anchor':'middle',fill:definitions[0].color,'font-size':totalFont,'font-weight':800,'data-value-label':'total','data-label-placement':'above','data-column':row.id},million(total));
     });
     const dateFont=compact?10:Math.max(12,Math.min(16,w/120)),axisLabels=[];
     const dateMeasure=append('text',{x:0,y:0,'text-anchor':'middle','font-size':dateFont,visibility:'hidden'},'');
     const interval=Math.max(1,Math.ceil(rows.length*(dateFont*6.4+7)/pw)),candidates=[selectedPosition,rows.length-1,0,...rows.map((_,index)=>index).filter(index=>index%interval===0)];
     for(const index of [...new Set(candidates)]){const row=rows[index];dateMeasure.textContent=range(row);const size=dateMeasure.getBBox(),px=Math.max(left-size.x,Math.min(w-right-size.width-size.x,x(index))),box={x:px+size.x-3,w:size.width+6};
       if(axisLabels.some(other=>box.x<other.x+other.w&&box.x+box.w>other.x))continue;axisLabels.push(box);
-      append('text',{x:px,y:top+ph+24,'text-anchor':'middle',fill:'#425b6a','font-size':dateFont,'font-weight':600,'data-week-date':row.id},range(row));
-      append('text',{x:px,y:top+ph+44,'text-anchor':'middle',fill:'#75838d','font-size':Math.max(10,dateFont*.82),'data-week-number':row.id},row.week+(row.weekYear!==current.year?'/'+String(row.weekYear).slice(2):'')+' нед.');
+      append('text',{x:px,y:top+ph+78,'text-anchor':'middle',fill:'#425b6a','font-size':dateFont,'font-weight':600,'data-week-date':row.id},range(row));
+      append('text',{x:px,y:top+ph+100,'text-anchor':'middle',fill:'#75838d','font-size':Math.max(10,dateFont*.82),'data-week-number':row.id},row.week+(row.weekYear!==current.year?'/'+String(row.weekYear).slice(2):'')+' нед.');
     }
-    const monthY=top+ph+57;append('line',{x1:left,x2:w-right,y1:monthY,y2:monthY,stroke:'#dce4e8'});monthGroups(rows).forEach(group=>{const start=left+group.from*slot,end=left+(group.to+1)*slot;append('line',{x1:start,x2:start,y1:monthY,y2:monthY+6,stroke:'#bfcbd2'});append('text',{x:(start+end)/2,y:monthY+24,'text-anchor':'middle',fill:'#75838d','font-size':font},months[Number(group.month.slice(5))-1]);});append('line',{x1:w-right,x2:w-right,y1:monthY,y2:monthY+6,stroke:'#bfcbd2'});
+    const monthY=top+ph+112;append('line',{x1:left,x2:w-right,y1:monthY,y2:monthY,stroke:'#dce4e8'});monthGroups(rows).forEach(group=>{const start=left+group.from*slot,end=left+(group.to+1)*slot;append('line',{x1:start,x2:start,y1:monthY,y2:monthY+6,stroke:'#bfcbd2'});append('text',{x:(start+end)/2,y:monthY+24,'text-anchor':'middle',fill:'#75838d','font-size':font},months[Number(group.month.slice(5))-1]);});append('line',{x1:w-right,x2:w-right,y1:monthY,y2:monthY+6,stroke:'#bfcbd2'});
     rows.forEach((row,index)=>append('rect',{x:left+index*slot,y:top,width:slot,height:ph,fill:'transparent','data-week':visible[index],'aria-hidden':'true',style:'cursor:pointer'}));
   }
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}

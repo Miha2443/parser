@@ -49,15 +49,19 @@ function screen(data = payload(), width = 1440, height = 440) {
   });
   return elements;
 }
-test('one offline chart shows three weekly lines, defaults to September and supports whole-year/month selection', async () => {
+test('one offline chart stacks housing and nonresidential, defaults to September and supports whole-year/month selection', async () => {
   const view = screen();
   assert.equal(view['weekly-value'].textContent, '0,10');
   assert.equal(view['cumulative-value'].textContent, '1,10');
   assert.equal(view['month-from'].value, '9'); assert.equal(view['month-to'].value, '9');
   assert.equal(view['week'].children.length, 1);
-  const paths = view['chart'].children.filter(node => node.tag === 'path');
-  assert.deepEqual(paths.map(node => node.attributes['data-series']), ['nonresidential', 'housing', 'total']);
-  assert.ok(Number(paths[2].attributes['stroke-width']) >= Number(paths[0].attributes['stroke-width']) * 2);
+  const bars = view['chart'].children.filter(node => node.tag === 'rect' && node.attributes['data-series']);
+  assert.deepEqual(bars.map(node => node.attributes['data-series']), ['housing', 'nonresidential']);
+  assert.equal(Number(bars[0].attributes.y), Number(bars[1].attributes.y) + Number(bars[1].attributes.height));
+  const totalLabel = view.chart.children.find(node => node.attributes['data-value-label'] === 'total');
+  assert.equal(totalLabel.attributes['font-weight'], '800');
+  assert.ok(Number(totalLabel.attributes.y) < Number(bars[1].attributes.y));
+  assert.equal(view.chart.children.filter(node => node.tag === 'path').length, 0);
   assert.equal(view['weekly-housing-total'].textContent, '0,08');
   assert.equal(view['weekly-housing-living'].textContent, '0,06');
   assert.equal(view['weekly-renovation-total'].textContent, '0,02');
@@ -113,7 +117,7 @@ test('a year ending before September uses the available months and inconsistent 
   assert.equal(failed['screen'].children[0].attributes.role, 'alert');
   assert.match(failed['screen'].textContent, /Не сходятся/);
 });
-test('large-screen labels use their line colors and do not intersect even for nearby series', () => {
+test('large-screen columns contain both component values, have bold totals and do not overlap labels', () => {
   const data = payload(); data.years = [2026];
   for (const metric of data.metrics) {
     let cumulativeM2 = 0;
@@ -130,18 +134,47 @@ test('large-screen labels use their line colors and do not intersect even for ne
   }
   for (const width of [1366, 1920]) {
     const view = screen(data, width, 560), nodes = view.chart.children;
-    const colors = Object.fromEntries(nodes.filter(node => node.tag === 'path').map(node => [node.attributes['data-series'], node.attributes.stroke]));
     const labels = nodes.filter(node => node.attributes['data-value-label']);
     assert.equal(labels.length, 42);
     for (const label of labels) {
-      assert.equal(label.attributes.fill, colors[label.attributes['data-value-label']]);
-      assert.ok(Number(label.attributes['font-size']) >= 20);
+      if(label.attributes['data-value-label'] === 'total') {
+        assert.equal(label.attributes['font-weight'], '800');
+        assert.equal(label.attributes['data-label-placement'], 'above');
+      } else {
+        const segment=nodes.find(node=>node.tag==='rect'&&node.attributes['data-series']===label.attributes['data-value-label']&&node.attributes['data-column']===label.attributes['data-column']);
+        assert.equal(label.attributes['data-label-placement'], 'inside');
+        const box=label.getBBox();
+        assert.ok(box.x>=Number(segment.attributes.x)&&box.x+box.width<=Number(segment.attributes.x)+Number(segment.attributes.width));
+        assert.ok(box.y>=Number(segment.attributes.y)&&box.y+box.height<=Number(segment.attributes.y)+Number(segment.attributes.height));
+      }
+      assert.ok(Number(label.attributes['font-size']) >= 16);
     }
     const boxes = labels.map(label => label.getBBox());
     boxes.forEach((box, index) => boxes.slice(index + 1).forEach(other => {
       assert.ok(!(box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y), 'value labels intersect');
     }));
   }
+});
+
+test('zero and tiny components keep their real height and have separate readable labels below the columns', () => {
+  const data=payload();
+  data.series[2026].housing.weeks[1].weekM2=0;
+  data.series[2026].housing.weeks[1].cumulativeM2=800000;
+  for(const [key,factor] of [['living',.7],['renovation',.25],['renovationLiving',.175]]) {
+    data.series[2026].housing.weeks[1][key+'WeekM2']=0;
+    data.series[2026].housing.weeks[1][key+'CumulativeM2']=800000*factor;
+  }
+  data.series[2026].nonresidential.weeks[1].weekM2=100000;
+  data.series[2026].nonresidential.weeks[1].cumulativeM2=300000;
+  const view=screen(data);view['whole-year'].handlers.click();
+  const nodes=view.chart.children;
+  const zero=nodes.find(node=>node.tag==='rect'&&node.attributes['data-series']==='housing'&&node.attributes['data-column']==='2026-W36');
+  assert.equal(zero.attributes.height,'0');
+  const label=nodes.find(node=>node.attributes['data-value-label']==='housing'&&node.attributes['data-column']==='2026-W36');
+  assert.equal(label.textContent,'0');assert.equal(label.attributes['data-label-placement'],'below');
+  const date=nodes.find(node=>node.attributes['data-week-date']==='2026-W36');
+  assert.ok(label.getBBox().y>Number(zero.attributes.y));
+  assert.ok(label.getBBox().y+label.getBBox().height<Number(date.attributes.y));
 });
 test('missing renovation flag renders unknown values and inconsistent structure fails closed', () => {
   const data = payload(); data.renovationFlagAvailable = false;

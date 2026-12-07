@@ -56,6 +56,17 @@ class WeeklyCalculationTests(unittest.TestCase):
         self.assertEqual(weekly["summary"]["records"], 1)
         self.assertTrue(second["reconciliation"]["balanced"])
 
+    def test_weekly_stack_preserves_housing_mop_and_nonresidential_source_areas(self):
+        rv = self.data["load_monitoring_2_0"]["rv"]
+        rv.loc[0, "category_моп"] = 250000
+        for metric in ("total", "housing", "nonresidential"):
+            result = report(self.data, self.options, year=2023, metric=metric)
+            week = next(row for row in result["weeks"] if row["id"] == "2023-W35")
+            self.assertEqual((week["housingM2"], week["livingM2"], week["nonresidentialM2"]), (1250000, 1000000, 0))
+            if metric == "total":
+                for row in result["weeks"]:
+                    self.assertAlmostEqual(row["housingM2"] + row["nonresidentialM2"], row["weekM2"])
+
     def test_year_comparison_matches_weekdays_of_partial_week_in_both_display_modes(self):
         rv = self.data["load_monitoring_2_0"]["rv"]
         extra = []

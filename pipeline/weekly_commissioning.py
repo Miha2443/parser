@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-v4"
+REVISION = "weekly-msk-mosstat-v5"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 CATEGORIES = {
@@ -156,7 +156,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
     if selected_id != "undated" and selected_id not in {row["id"] for row in weeks}:
         raise LookupError("Unknown commissioning week")
     index = {row["id"]: i for i, row in enumerate(weeks)}
-    buckets = {row["id"]: {"valueM2": 0.0, "records": 0} for row in weeks}
+    buckets = {row["id"]: {"valueM2": 0.0, "records": 0, "housingM2": 0.0, "livingM2": 0.0, "nonresidentialM2": 0.0} for row in weeks}
     unknown, unknown_count, unknown_area_count, missing_values = 0.0, 0, 0, 0
     objects = []
     totals = dict.fromkeys(CATEGORIES, 0.0)
@@ -170,6 +170,13 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
         for key in totals:
             totals[key] += areas[key] or 0
         value = sum(areas[key] or 0 for key in METRICS[metric][1])
+        if stamp is not None and stamp.year == year and stamp <= cutoff:
+            iso = stamp.isocalendar()
+            bucket = buckets.get(f"{iso.year}-W{iso.week:02d}")
+            if bucket is not None:
+                bucket["housingM2"] += (areas["housing"] or 0) + (areas["mop"] or 0)
+                bucket["livingM2"] += areas["housing"] or 0
+                bucket["nonresidentialM2"] += (areas["embedded"] or 0) + (areas["standalone"] or 0)
         # A category filter's object list contains only contributing rows.
         contributes = metric == "total" or value != 0
         if not contributes:
@@ -202,7 +209,8 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
         values = buckets[row["id"]]
         running += values["valueM2"]
         running_count += values["records"]
-        row.update(weekM2=values["valueM2"], cumulativeM2=running, weekRecords=values["records"], cumulativeRecords=running_count)
+        row.update(weekM2=values["valueM2"], cumulativeM2=running, weekRecords=values["records"], cumulativeRecords=running_count,
+                   **{key: values[key] for key in ("housingM2", "livingM2", "nonresidentialM2")})
     chosen = next((row for row in weeks if row["id"] == selected_id), None)
     selected_value = unknown if chosen is None else chosen["cumulativeM2" if mode == "cumulative" else "weekM2"]
     objects.sort(key=lambda row: (row["date"] or "", row["address"], row["id"]), reverse=True)

@@ -1,6 +1,6 @@
 import { date, number } from './format';
 
-export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number };
+export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number; housingM2?: number; livingM2?: number; nonresidentialM2?: number };
 export type WeeklyReport = { schemaVersion: number; version: string; year: number; week: string; mode: 'cumulative' | 'week'; metric: string; metricLabel: string; region: string; cutoff: string;
   weeks: WeeklyPeriod[]; summary: { valueM2: number; weekM2: number | null; previousM2: number | null; records: number };
   weekComparison: { year: number; week: number | null; currentStart: string | null; currentEnd: string | null; previousStart: string | null; previousEnd: string | null; currentM2: number | null; previousM2: number | null; changeM2: number | null; changePct: number | null; status: 'available' | 'undated' | 'missing_year' | 'missing_week' | 'period_mismatch' | 'missing_area' };
@@ -14,6 +14,7 @@ export function readWeeklyReport(value: unknown): WeeklyReport {
   for (const row of data.weeks) {
     running += row.weekM2;
     if (!/^\d{4}-W\d{2}$/.test(row.id) || !/^\d{4}-\d{2}-\d{2}$/.test(row.start) || row.start > row.end || ![row.weekM2, row.cumulativeM2].every(Number.isFinite) || Math.abs(row.cumulativeM2 - running) > .02) throw new Error('Нарушена сверка недельного и накопленного ввода.');
+    if (data.metric === 'total' && (![row.housingM2, row.livingM2, row.nonresidentialM2].every(Number.isFinite) || Math.abs(row.housingM2! + row.nonresidentialM2! - row.weekM2) > .02)) throw new Error('Не сходится состав недельного ввода.');
   }
   const rec = data.reconciliation, nullable = (value: number | null) => value === null || Number.isFinite(value);
   if (![data.summary.valueM2, rec.registryM2, rec.datedM2, rec.undatedM2].every(Number.isFinite)
@@ -42,7 +43,7 @@ export function weeklyParams(report: WeeklyReport): URLSearchParams {
   return new URLSearchParams({ year: String(report.year), week: report.week, mode: report.mode, metric: report.metric, required_version: report.version });
 }
 export function weeklyRows(report: WeeklyReport): (string | number)[][] {
-  return [['Неделя', 'Начало', 'Конец', 'За неделю, м²', 'Накопленно, м²'], ...report.weeks.map(row => [row.id, row.start, row.end, row.weekM2, row.cumulativeM2])];
+  return [['Неделя', 'Начало', 'Конец', 'За неделю, м²'], ...report.weeks.map(row => [row.id, row.start, row.end, row.weekM2])];
 }
 export function weeklyRange(period: Pick<WeeklyPeriod, 'start' | 'end'>): string {
   return `${date(period.start).slice(0, 5)}–${date(period.end).slice(0, 5)}`;
@@ -59,22 +60,36 @@ export function weeklyMonthGuide(weeks: WeeklyPeriod[]) {
   groups.forEach(group => { labels[Math.floor((group.from + group.to) / 2)] = names[Number(group.month.slice(5, 7)) - 1]; });
   return { labels, boundaries: [...groups.map(group => group.from), weeks.length] };
 }
-export function weeklyChartOption(report: WeeklyReport) {
-  const cumulative = report.mode === 'cumulative', months = weeklyMonthGuide(report.weeks);
-  return { grid: { left: 65, right: 50, top: 28, bottom: 82 },
+export function weeklyTypography(width: number, count: number, labels: string[], measure = (label: string, size: number) => label.length * size * .62) {
+  const slot = Math.max(1, (width - 100) / Math.max(1, count)), density = Math.min(1, Math.sqrt(14 / Math.max(1, count)));
+  const desired = 18 * density, widest = Math.max(1, ...labels.map(label => measure(label, desired)));
+  const size = Math.min(desired, desired * (slot - Math.min(8, slot * .12)) / widest);
+  return { total: Math.max(5, size), part: Math.max(5, size * .87), date: Math.min(12, Math.max(6, slot / 3.8)), slot };
+}
+export function weeklyChartOption(report: WeeklyReport, width = 1100, hidden: string[] = [], measure?: (label: string, size: number) => number) {
+  const months = weeklyMonthGuide(report.weeks), format = (value: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
+  const housingName = report.metric === 'housing' ? 'Жилая площадь' : 'Жильё с МОП';
+  const housing = report.weeks.map(row => (report.metric === 'housing' ? row.weekM2 : report.metric === 'nonresidential' ? 0 : row.housingM2 ?? 0) / 1000);
+  const nonres = report.weeks.map(row => (report.metric === 'nonresidential' ? row.weekM2 : report.metric === 'housing' ? 0 : row.nonresidentialM2 ?? 0) / 1000);
+  const active = [{ name: housingName, color: '#e94a2f', data: housing, enabled: report.metric !== 'nonresidential' }, { name: 'Нежильё', color: '#494a55', data: nonres, enabled: report.metric !== 'housing' }].filter(series => series.enabled);
+  const shown = active.filter(series => !hidden.includes(series.name));
+  const totals = report.weeks.map((_, i) => shown.reduce((sum, series) => sum + series.data[i], 0));
+  const type = weeklyTypography(width, report.weeks.length, [...totals, ...housing, ...nonres].map(format), measure);
+  const rows = shown.length === 2 ? shown : [], dateOffset = rows.length * 22, weekOffset = dateOffset + 32, monthOffset = weekOffset + 23;
+  const axis = (offset: number, formatter: (_: string, index: number) => string, color: string, fontSize: number) => ({ type: 'category', position: 'bottom', offset, data: report.weeks.map(row => row.id), axisPointer: { show: false }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { interval: 0, hideOverlap: false, margin: 10, color, fontSize, formatter } });
+  return { animation: false, grid: { left: 76, right: 24, top: 40, bottom: monthOffset + 43 },
     tooltip: { trigger: 'axis', confine: true, formatter: (items: { dataIndex: number }[] | { dataIndex: number }) => {
-      const period = report.weeks[(Array.isArray(items) ? items[0] : items)?.dataIndex];
-      if (!period) return '';
-      return `<strong>${period.week}-я неделя · ${weeklyRange(period)}</strong><br/>${report.year} год<br/>Накопленный ввод: ${number(period.cumulativeM2 / 1e6, 3)} млн м²<br/>За неделю: ${number(period.weekM2 / 1e6, 3)} млн м²<br/>Записей за неделю: ${number(period.weekRecords)}`;
+      const i = (Array.isArray(items) ? items[0] : items)?.dataIndex, row = report.weeks[i];
+      if (!row) return '';
+      return `<strong>${row.week}-я неделя · ${weeklyRange(row)}</strong><br/>${report.year} год<br/>За неделю: ${format(totals[i])} тыс. м²${shown.map(series => `<br/>${series.name}: ${format(series.data[i])} тыс. м²`).join('')}<br/>Записей за неделю: ${number(row.weekRecords)}`;
     } },
-    xAxis: [{ type: 'category', name: 'Неделя', data: report.weeks.map(row => row.label), axisLabel: { interval: 'auto' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#cdd5dc' } } },
-      { type: 'category', position: 'bottom', offset: 25, data: report.weeks.map(row => row.id),
-        axisPointer: { show: false }, axisLine: { lineStyle: { color: '#cdd5dc' } },
-        axisTick: { show: true, alignWithLabel: false, length: 7, interval: (index: number) => months.boundaries.includes(index) },
-        axisLabel: { interval: 0, hideOverlap: true, margin: 11, color: '#737b87', formatter: (_: string, index: number) => months.labels[index] } }],
-    yAxis: { type: 'value', name: 'млн м²', axisLabel: { formatter: (value: number) => number(value, 2) }, splitLine: { lineStyle: { color: '#edf0f3' } } },
-    series: [{ name: cumulative ? 'Накопленный ввод' : 'Ввод за неделю', type: cumulative ? 'line' : 'bar',
-      symbolSize: 5, showSymbol: true, lineStyle: { width: 3, color: '#557f9b' }, itemStyle: { color: '#557f9b', borderRadius: [3, 3, 0, 0] },
-      areaStyle: cumulative ? { color: '#557f9b', opacity: .08 } : undefined,
-      data: report.weeks.map(row => ({ value: row[cumulative ? 'cumulativeM2' : 'weekM2'] / 1e6, itemStyle: { color: row.id === report.week ? '#a63e48' : '#557f9b' }, symbolSize: row.id === report.week ? 10 : 4 })) }] };
+    xAxis: [{ ...axis(0, () => '', '#777780', 10), axisLabel: { show: false } },
+      ...rows.map((series, i) => axis(i * 22, (_, index) => format(series.data[index]), series.color, type.part)),
+      axis(dateOffset, (_, i) => type.slot < 72 ? weeklyRange(report.weeks[i]).replace('–', '–\n') : weeklyRange(report.weeks[i]), '#72727a', type.date),
+      axis(weekOffset, (_, i) => report.weeks[i].label, '#a6a6af', 10),
+      { ...axis(monthOffset, (_, i) => months.labels[i], '#a6a6af', 11), axisLine: { show: true, lineStyle: { color: '#dcdce1' } }, axisTick: { show: true, alignWithLabel: false, length: 6, interval: (index: number) => months.boundaries.includes(index) }, axisLabel: { interval: 0, hideOverlap: true, margin: 11, color: '#a6a6af', formatter: (_: string, i: number) => months.labels[i] } }],
+    yAxis: { type: 'value', name: 'тыс. м²', min: (range: { min: number }) => Math.min(0, range.min), max: (range: { max: number }) => Math.max(1, range.max * 1.16), axisLabel: { color: '#777780', formatter: format }, splitLine: { lineStyle: { color: '#e6e6e8' } } },
+    series: active.map(series => ({ name: series.name, type: 'bar', stack: 'area', barMaxWidth: 58, barCategoryGap: '38%', itemStyle: { color: series.color }, emphasis: { focus: 'series' },
+      data: series.data,
+      ...(series.name === shown.at(-1)?.name ? { markPoint: { silent: true, symbolSize: 0, label: { show: true, position: 'top', distance: 9, color: '#19191e', fontSize: type.total, fontWeight: 700, fontFamily: 'Arial', formatter: (point: { value: number }) => format(point.value) }, data: totals.map((value, i) => ({ coord: [i, value], value })) } } : {}) })) };
 }

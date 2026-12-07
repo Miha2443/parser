@@ -1,4 +1,7 @@
 .weekly-page { padding-bottom: 32px; }
+.weekly-chart-scroll { overflow-x: auto; scrollbar-width: thin; }
+.weekly-chart .chart-canvas { font-family: Arial, sans-serif; }
+.weekly-chart .chart-legend { justify-content: flex-start; }
 .weekly-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 18px 20px; margin-bottom: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .weekly-filters label { display: grid; gap: 8px; color: var(--muted); font-size: 12px; min-width: 100px; }
 .weekly-filters select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; }

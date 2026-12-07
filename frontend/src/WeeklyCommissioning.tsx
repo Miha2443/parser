@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownToLine, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { request } from './data';
 import { AnalystOnly, useAccess } from './auth';
@@ -10,7 +10,6 @@ import type { Theme } from './types';
 import './weekly-commissioning.css';
 
 const million = (value: number | null) => value === null ? '—' : number(Math.abs(value) < .01 ? 0 : value / 1e6, 3);
-const componentNames: Record<string, string> = { housing: 'Жилая площадь', mop: 'МОП', embedded: 'Нежилые помещения в жилье', standalone: 'Отдельно стоящее нежильё' };
 const undatedLabel = (report: WeeklyReport) => report.reconciliation.undatedAreaRecords === 0 ? 'Нулевые записи без даты недели' : 'Без подтверждённой недели';
 function WeeklyYearComparison({ report }: { report: WeeklyReport }) {
   if (report.week === 'undated') return null;
@@ -53,25 +52,33 @@ function WeeklyObjects({ report }: { report: WeeklyReport }) {
   </section>;
 }
 
-export function WeeklyOverview({ report, theme, showUndated }: { report: WeeklyReport; theme: Theme; showUndated: () => void }) {
-  const selected = report.weeks.find(row => row.id === report.week), rec = report.reconciliation;
+function WeeklyTrend({ report, theme, monthFrom = 1, monthTo = 12 }: { report: WeeklyReport; theme: Theme; monthFrom?: number; monthTo?: number }) {
+  const root = useRef<HTMLDivElement>(null), [width, setWidth] = useState(1100), [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => { if (!root.current) return; const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width)); observer.observe(root.current); return () => observer.disconnect(); }, []);
+  const weeks = report.weeks.filter(row => Number(row.end.slice(5, 7)) >= monthFrom && Number(row.end.slice(5, 7)) <= monthTo);
+  const plotWidth = width < 900 ? Math.max(width, weeks.length * 64 + 110) : width;
+  const display = { ...report, weeks };
+  const measure = useMemo(() => {
+    if (typeof document === 'undefined') return undefined;
+    const context = document.createElement('canvas').getContext('2d');
+    return context ? (label: string, size: number) => { context.font = `700 ${size}px Arial`; return context.measureText(label).width; } : undefined;
+  }, []);
+  return <section className="section weekly-chart"><div className="section-heading"><div><h2>Динамика ввода недвижимости</h2><p>{report.year} год · по данным на {date(report.cutoff)} · за неделю, тыс. м²</p></div></div><div ref={root} className="weekly-chart-scroll">{weeks.length ? <div style={{ minWidth: plotWidth }}><Chart option={weeklyChartOption(display, plotWidth, hidden, measure)} theme={theme} label="Динамика ввода по неделям" rows={weeklyRows(display)} filename={`weekly-${report.year}-${report.metric}`} height={480} hiddenSeries={hidden} onLegendChange={setHidden} /></div> : <p className="weekly-empty">В выбранных месяцах недельных данных нет.</p>}</div></section>;
+}
+
+export function WeeklyOverview({ report, theme, monthFrom, monthTo }: { report: WeeklyReport; theme: Theme; showUndated?: () => void; monthFrom?: number; monthTo?: number }) {
+  const selected = report.weeks.find(row => row.id === report.week);
   return <><div className="weekly-kpis">
-    <article><span>{report.week === 'undated' ? undatedLabel(report) : report.mode === 'cumulative' ? 'Накопленный ввод' : 'Ввод за неделю'}</span><div><strong>{million(report.summary.valueM2)}</strong><small>млн м²</small></div><p>{selected ? `${date(report.mode === 'cumulative' ? `${report.year}-01-01` : selected.start)} — ${date(selected.end)}` : `Отчётный ${report.year} год`}</p></article>
-    <article><span>Прирост за выбранную неделю{selected ? ` · ${weeklyRange(selected)}` : ''}</span><div><strong>{report.summary.weekM2 === null ? '—' : `${report.summary.weekM2 >= 0 ? '+' : ''}${million(report.summary.weekM2)}`}</strong><small>млн м²</small></div><p>На конец предыдущей недели: {million(report.summary.previousM2)} млн м²</p><WeeklyYearComparison report={report} /></article>
-    <article><span>Записей в выбранном периоде</span><div><strong>{number(report.summary.records)}</strong></div><p>{report.metricLabel} · Москва</p></article>
-  </div>
-  <section className="section weekly-chart"><div className="section-heading"><div><h2>{report.mode === 'cumulative' ? 'Накопленный ввод с начала года' : 'Ввод за каждую неделю'}</h2><p>{report.year} год · по данным на {date(report.cutoff)} · {report.metricLabel.toLocaleLowerCase('ru')}</p></div></div><Chart option={weeklyChartOption(report)} theme={theme} label="Динамика ввода по неделям" rows={weeklyRows(report)} filename={`weekly-${report.year}-${report.metric}`} height={345} /></section>
-  <section className="section weekly-reconciliation"><div className="section-heading"><div><h2>Сверка с годовым вводом</h2><p>{report.year} год · выбранный показатель · <a href="/commissioning/annual">Открыть годовой ввод</a></p></div><span className={rec.balanced ? 'weekly-badge balanced' : 'weekly-badge'}>{rec.annualM2 === null ? 'Нет годового контроля' : rec.balanced ? 'Суммы сходятся' : 'Есть расхождение источников'}</span></div>
-    <div className="weekly-controls"><div><span>На странице годового ввода</span><strong>{million(rec.annualM2)}<small>млн м²</small></strong></div><div><span>В реестре за год</span><strong>{million(rec.registryM2)}<small>млн м²</small></strong></div><div><span>Распределено по неделям</span><strong>{million(rec.datedM2)}<small>млн м²</small></strong></div><div><span>Разница годового источника и реестра</span><strong>{million(rec.differenceM2)}<small>млн м²</small></strong></div></div>
-    {rec.undatedAreaRecords > 0 && <div className="weekly-undated"><div><strong>{number(rec.undatedAreaRecords)} записей с ненулевой площадью без подтверждённой недели</strong><p>{million(rec.undatedM2)} млн м² учтены в годовом реестре отдельно от недельной динамики.</p></div><button onClick={showUndated}>Показать этот объём</button></div>}
-    {!rec.balanced && <p className="weekly-explanation">Годовой показатель использует тот же расчёт, что страница «Годовой ввод». Исторические итоги могут отличаться от текущего реестра. Разница показана отдельно и не отнесена к конкретной неделе или объекту.</p>}
-    <AnalystOnly><details className="weekly-method"><summary>Состав сверки и правила расчёта</summary><div className="table-wrap"><table><thead><tr><th>Площадь</th><th>Годовой ввод, м²</th><th>Реестр, м²</th><th>Разница, м²</th></tr></thead><tbody>{rec.components.map(row => <tr key={row.id}><td>{componentNames[row.id]}</td><td>{number(row.annualM2, 2)}</td><td>{number(row.registryM2, 2)}</td><td>{number(row.differenceM2, 2)}</td></tr>)}</tbody></table></div>{report.notes?.map(note => <p key={note}>{note}</p>)}{rec.missingValues > 0 && <p>В {number(rec.missingValues)} записях есть неподтверждённые измерения площади.</p>}</details></AnalystOnly>
-  </section></>;
+    <article><span>{report.week === 'undated' ? undatedLabel(report) : 'Ввод за неделю'}</span><div><strong>{million(report.summary.weekM2 ?? report.summary.valueM2)}</strong><small>млн м²</small></div><p>{selected ? `${selected.week}-я неделя · ${weeklyRange(selected)}` : `Отчётный ${report.year} год`} · {report.metricLabel}</p></article>
+    <article><span>К такой же неделе прошлого года</span><WeeklyYearComparison report={report} /></article>
+    <article><span>Записей в выбранной неделе</span><div><strong>{number(report.summary.records)}</strong></div><p>Москва · {report.metricLabel}</p></article>
+  </div><WeeklyTrend report={report} theme={theme} monthFrom={monthFrom} monthTo={monthTo} /></>;
 }
 
 export default function WeeklyCommissioning({ query, change, theme }: { query: string; change: (values: Record<string, string | null>) => void; theme: Theme }) {
   const params = new URLSearchParams(query), api = new URLSearchParams();
-  for (const field of ['year', 'week', 'mode', 'metric']) { const value = params.get(field); if (value) api.set(field, field === 'metric' && value === 'mop' ? 'total' : value); }
+  api.set('mode', 'week');
+  for (const field of ['year', 'week', 'metric']) { const value = params.get(field); if (value) api.set(field, field === 'metric' && value === 'mop' ? 'total' : value); }
   const apiQuery = api.toString(), [report, setReport] = useState<WeeklyReport>(), [catalog, setCatalog] = useState<WeeklyCatalog>(), [error, setError] = useState(''), [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); setReport(undefined); setError('');
@@ -80,12 +87,20 @@ export default function WeeklyCommissioning({ query, change, theme }: { query: s
       .catch(reason => { if (!controller.signal.aborted) setError(String(reason)); });
     return () => controller.abort();
   }, [apiQuery, attempt]);
-  return <main className="weekly-page"><div className="page-heading"><div><div className="eyebrow">ВВОД НЕДВИЖИМОСТИ · МОСКВА</div><h1>Ввод по неделям</h1><p className="muted">Динамика с 2023 года · накопленный объём, недельный прирост и перечень объектов</p></div><button className="icon-button" aria-label="Обновить недельный ввод" onClick={() => retry(value => value + 1)}><RefreshCw size={18} /></button></div>
-    <section className="weekly-filters" aria-label="Параметры недельного ввода"><label>Год<select value={params.get('year') || String(report?.year || catalog?.years[0] || '')} disabled={!catalog} onChange={event => change({ year: event.target.value, week: null })}>{catalog?.years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
+  const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const monthFrom = Math.max(1, Math.min(12, Number(params.get('monthFrom')) || 1));
+  const monthTo = Math.max(monthFrom, Math.min(12, Number(params.get('monthTo')) || 12));
+  function changeRange(from: number, to: number) {
+    const visible = report?.weeks.filter(row => Number(row.end.slice(5, 7)) >= from && Number(row.end.slice(5, 7)) <= to) ?? [];
+    change({ monthFrom: String(from), monthTo: String(to), ...(!visible.some(row => row.id === report?.week) && visible.length ? { week: visible.at(-1)!.id } : {}) });
+  }
+  return <main className="weekly-page"><div className="page-heading"><div><div className="eyebrow">ВВОД НЕДВИЖИМОСТИ · МОСКВА</div><h1>Ввод по неделям</h1><p className="muted">Динамика с 2023 года · недельный ввод и перечень объектов</p></div><button className="icon-button" aria-label="Обновить недельный ввод" onClick={() => retry(value => value + 1)}><RefreshCw size={18} /></button></div>
+    <section className="weekly-filters" aria-label="Параметры недельного ввода"><label>Год<select value={params.get('year') || String(report?.year || catalog?.years[0] || '')} disabled={!catalog} onChange={event => change({ year: event.target.value, week: null, monthFrom: null, monthTo: null })}>{catalog?.years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
       <label>Площадь<select value={api.get('metric') || report?.metric || 'total'} disabled={!catalog} onChange={event => change({ metric: event.target.value })}>{catalog?.metrics.map(metric => <option key={metric.id} value={metric.id}>{metric.label}</option>)}</select></label>
-      <label className="weekly-week-picker">Неделя<select value={report?.week || ''} disabled={!report} onChange={event => change({ week: event.target.value })}>{report?.weeks.map(row => <option key={row.id} value={row.id}>{row.week}-я неделя{row.weekYear !== report.year ? ` ${row.weekYear}` : ''} · {weeklyRange(row)}</option>)}{report && report.reconciliation.undatedRecords > 0 && <option value="undated">{undatedLabel(report)}</option>}</select></label>
-      <div className="weekly-modes" role="group" aria-label="Режим ввода">{(['cumulative', 'week'] as const).map(mode => <button key={mode} aria-pressed={(params.get('mode') || 'cumulative') === mode} onClick={() => change({ mode })}>{mode === 'cumulative' ? 'Накопленный' : 'За неделю'}</button>)}</div>
+      <label className="weekly-week-picker">Неделя<select value={report?.week || ''} disabled={!report} onChange={event => { const selectedMonth = Number(report?.weeks.find(row => row.id === event.target.value)?.end.slice(5, 7)); change({ week: event.target.value, ...(selectedMonth ? { monthFrom: String(Math.min(monthFrom, selectedMonth)), monthTo: String(Math.max(monthTo, selectedMonth)) } : {}) }); }}>{report?.weeks.map(row => <option key={row.id} value={row.id}>{row.week}-я неделя{row.weekYear !== report.year ? ` ${row.weekYear}` : ''} · {weeklyRange(row)}</option>)}{report && report.reconciliation.undatedRecords > 0 && <option value="undated">{undatedLabel(report)}</option>}</select></label>
+      <label>Месяц с<select value={monthFrom} onChange={event => changeRange(Number(event.target.value), Math.max(monthTo, Number(event.target.value)))}>{monthNames.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}</select></label>
+      <label>по<select value={monthTo} onChange={event => changeRange(Math.min(monthFrom, Number(event.target.value)), Number(event.target.value))}>{monthNames.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}</select></label><button onClick={() => changeRange(1, 12)}>Весь год</button>
     </section>
-    {!report ? <div className="load-state" role={error ? 'alert' : 'status'}>{error ? <AlertCircle /> : <RefreshCw className="loading-icon" />}<p>{error || 'Загрузка недельного ввода…'}</p>{error && <><button onClick={() => retry(value => value + 1)}>Повторить</button><button onClick={() => change({ year: null, week: null, mode: null, metric: null })}>Сбросить параметры</button></>}</div> : <><WeeklyOverview report={report} theme={theme} showUndated={() => change({ week: 'undated' })} /><AnalystOnly><WeeklyObjects key={JSON.stringify([report.version, report.year, report.week, report.mode, report.metric])} report={report} /></AnalystOnly></>}
+    {!report ? <div className="load-state" role={error ? 'alert' : 'status'}>{error ? <AlertCircle /> : <RefreshCw className="loading-icon" />}<p>{error || 'Загрузка недельного ввода…'}</p>{error && <><button onClick={() => retry(value => value + 1)}>Повторить</button><button onClick={() => change({ year: null, week: null, mode: null, metric: null })}>Сбросить параметры</button></>}</div> : <><WeeklyOverview report={report} theme={theme} monthFrom={monthFrom} monthTo={monthTo} /><AnalystOnly><WeeklyObjects key={JSON.stringify([report.version, report.year, report.week, report.mode, report.metric])} report={report} /></AnalystOnly></>}
   </main>;
 }

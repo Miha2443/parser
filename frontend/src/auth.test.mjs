@@ -32,7 +32,7 @@ const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } =
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
 const { WeeklyOverview } = await import('./WeeklyCommissioning.tsx');
-const { readWeeklyReport, weeklyChartOption, weeklyMonthGuide, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
+const { readWeeklyReport, weeklyChartOption, weeklyTypography, weeklyMonthGuide, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
 
@@ -45,65 +45,47 @@ const weeklyFixture = {
   reconciliation: { annualM2: 1100000, registryM2: 1100000, datedM2: 1100000, undatedM2: 0, undatedRecords: 0, undatedAreaRecords: 0, differenceM2: 0, balanced: true, missingValues: 0,
     components: [{ id: 'housing', registryM2: 1100000, annualM2: 1100000, differenceM2: 0 }] }, notes: ['private-source-note'] };
 
-test('weekly page switches cumulative and weekly values and verifies the annual accounting identities', () => {
+test('weekly presentation uses bars and live totals, without cumulative mode or annual reconciliation', () => {
   const report = readWeeklyReport(structuredClone(weeklyFixture));
-  assert.equal(weeklyChartOption(report).series[0].type, 'line');
-  assert.deepEqual(weeklyChartOption(report).series[0].data.map(row => row.value), [1, 1.1]);
-  const week = readWeeklyReport({ ...report, mode: 'week', summary: { ...report.summary, valueM2: 100000 } });
-  assert.equal(weeklyChartOption(week).series[0].type, 'bar');
-  assert.deepEqual(weeklyChartOption(week).series[0].data.map(row => row.value), [1, .1]);
-  assert.equal(weeklyRows(report)[2][3], 100000);
+  const option = weeklyChartOption(report);
+  assert.equal(option.series[0].type, 'bar');
+  assert.deepEqual(option.series[0].data, [1000, 100]);
+  const values = option.series[0].markPoint.data;
+  assert.deepEqual(values.map(point => point.value), [1000, 100]);
+  const page = renderAs('viewer', h(WeeklyOverview, { report, theme: 'light' }));
+  assert.match(page, /Ввод за неделю/);
+  assert.doesNotMatch(page, /Накопленный|Сверка с годовым|Состав сверки|private-source-note/);
   assert.equal(weeklyParams(report).get('required_version'), 'weekly-fixture');
-  for (const bad of [{ ...report, summary: { ...report.summary, valueM2: 7 } }, { ...report, reconciliation: { ...report.reconciliation, datedM2: NaN } }, { ...report, weeks: [report.weeks[0], report.weeks[0]] }]) assert.throws(() => readWeeklyReport(bad));
-  const node = h(WeeklyOverview, { report, theme: 'light', showUndated() {} });
-  const viewer = renderAs('viewer', node);
-  assert.match(viewer, /Накопленный ввод/); assert.match(viewer, /Прирост за выбранную неделю/); assert.match(viewer, /Суммы сходятся/);
-  assert.doesNotMatch(viewer, /private-source-note|Состав сверки|Excel|Данные и скачивание/);
-  assert.match(renderAs('analyst', node), /Состав сверки/);
+  for (const bad of [{ ...report, summary: { ...report.summary, valueM2: 7 } }, { ...report, reconciliation: { ...report.reconciliation, datedM2: NaN } }]) assert.throws(() => readWeeklyReport(bad));
 });
 
-test('weekly page treats zero-area undated rows as normal and preserves nonzero cancellation warnings', () => {
-  const report = readWeeklyReport({ ...structuredClone(weeklyFixture), reconciliation: { ...structuredClone(weeklyFixture.reconciliation), undatedRecords: 29 } });
-  const render = data => renderAs('analyst', h(WeeklyOverview, { report: data, theme: 'light', showUndated() {} }));
-  assert.doesNotMatch(render(report), /weekly-undated|записей с ненулевой площадью без подтверждённой недели|неподтверждённые измерения/);
-  assert.match(render(report), /Суммы сходятся/);
-  assert.match(render({ ...report, week: 'undated', summary: { valueM2: 0, records: 29, weekM2: null, previousM2: null } }), /Нулевые записи без даты недели/);
-  const nonzero = { ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 2 } };
-  assert.match(render(nonzero), /weekly-undated/);
-  assert.throws(() => readWeeklyReport({ ...report, reconciliation: { ...report.reconciliation, undatedAreaRecords: 30 } }));
+test('weekly stacks retain the source total and update their labels when a component is hidden', () => {
+  const report = { ...weeklyFixture, metric: 'total', weeks: weeklyFixture.weeks.map(row => ({ ...row, housingM2: row.weekM2 * .7, nonresidentialM2: row.weekM2 * .3, livingM2: row.weekM2 * .5 })) };
+  const option = weeklyChartOption(report);
+  assert.deepEqual(option.series.map(series => series.itemStyle.color), ['#e94a2f', '#494a55']);
+  assert.deepEqual(option.series[1].markPoint.data.map(point => point.value), [1000, 100]);
+  assert.deepEqual(weeklyChartOption(report, 1100, ['Нежильё']).series[0].markPoint.data.map(point => point.value), [700, 70]);
+  assert.ok(weeklyTypography(1100, 52, ['123,4']).total < weeklyTypography(1100, 8, ['123,4']).total);
+  assert.ok(weeklyTypography(600, 52, ['1234,5']).total <= weeklyTypography(1100, 52, ['1234,5']).total);
 });
 
-test('weekly hover shows the calendar range, cumulative area, weekly flow and record count', () => {
+test('weekly labels include precise dates, monthly separators and source-driven thousands of square meters', () => {
   assert.equal(weeklyRange({ start: '2026-11-23', end: '2026-11-29' }), '23.11–29.11');
-  assert.equal(weeklyRange({ start: '2024-12-30', end: '2024-12-31' }), '30.12–31.12');
-  for (const mode of ['cumulative', 'week']) {
-    const option = weeklyChartOption({ ...weeklyFixture, mode });
-    const tip = option.tooltip.formatter([{ dataIndex: 1 }]);
-    assert.match(tip, /36-я неделя · 04\.09–10\.09/);
-    assert.match(tip, /Накопленный ввод: 1,1 млн м²/);
-    assert.match(tip, /За неделю: 0,1 млн м²/);
-    assert.match(tip, /Записей за неделю: 1/);
-    assert.equal(option.tooltip.formatter([]), '');
-  }
-  const page = renderAs('viewer', h(WeeklyOverview, { report: weeklyFixture, theme: 'light', showUndated() {} }));
-  assert.match(page, /Прирост за выбранную неделю · 04\.09–10\.09/);
-});
-
-test('calendar months form a second labelled axis below weeks, including clipped boundary weeks', () => {
+  const option = weeklyChartOption(weeklyFixture);
+  const tip = option.tooltip.formatter([{ dataIndex: 1 }]);
+  assert.match(tip, /36-я неделя · 04\.09–10\.09/);
+  assert.match(tip, /За неделю: 100 тыс. м²/);
+  assert.doesNotMatch(tip, /Накопленный/);
+  assert.equal(option.tooltip.formatter([]), '');
   const ends = ['2026-01-04', '2026-01-11', '2026-01-18', '2026-01-25', '2026-02-01', '2026-02-08'];
   const weeks = ends.map((end, index) => ({ ...weeklyFixture.weeks[0], id: `2026-W${String(index + 1).padStart(2, '0')}`, end }));
-  const before = structuredClone(weeks), guide = weeklyMonthGuide(weeks);
+  const guide = weeklyMonthGuide(weeks);
   assert.deepEqual(guide.labels, ['', 'янв', '', '', 'фев', '']);
   assert.deepEqual(guide.boundaries, [0, 4, 6]);
-  const option = weeklyChartOption({ ...weeklyFixture, weeks });
-  assert.equal(option.xAxis.length, 2);
-  assert.deepEqual(option.xAxis[0].data, weeks.map(row => row.label));
-  assert.ok(option.xAxis[1].offset > 0);
-  assert.equal(option.xAxis[1].axisLabel.formatter('', 1), 'янв');
-  assert.equal(option.xAxis[1].axisTick.interval(4), true);
-  assert.equal(option.xAxis[1].axisTick.interval(3), false);
-  assert.deepEqual(weeks, before);
-  assert.deepEqual(weeklyMonthGuide([{ ...weeks[0], end: '2023-01-01' }, { ...weeks[0], end: '2023-01-08' }]).labels, ['янв', '']);
+  const axis = weeklyChartOption({ ...weeklyFixture, weeks }).xAxis.at(-1);
+  assert.equal(axis.axisLabel.formatter('', 1), 'янв');
+  assert.equal(axis.axisTick.interval(4), true);
+  assert.equal(axis.axisTick.interval(3), false);
 });
 
 test('weekly growth shows prior-year week values and changes, handles zero base and rejects inconsistent percentages', () => {

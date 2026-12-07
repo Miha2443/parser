@@ -35,6 +35,7 @@ export type DemoChart = {
   id: string; title: string; context: string; href: string; empty: boolean; rows: DemoRows;
   scope?: string;
   stock?: DemoMoscowStockData;
+  weekly?: import('./weeklyCommissioningData').WeeklyReport;
   focus?: DemoFocus;
   summary?: DemoSummary;
   highlights?: DemoHighlight[];

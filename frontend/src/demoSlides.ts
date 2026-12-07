@@ -2,11 +2,12 @@ import type { DemoChart } from './demoData';
 
 export type DemoSlide = {
   id: string; title: string; sourceTitle: string; context: string;
-  layout: 'single' | 'pair' | 'rings' | 'overview' | 'grid' | 'focus' | 'stock'; charts: DemoChart[];
+  layout: 'single' | 'pair' | 'rings' | 'overview' | 'grid' | 'focus' | 'stock' | 'weekly'; charts: DemoChart[];
   primaryId?: string;
 };
 const sourceLabels: Record<string, string> = {
   'moscow-property': 'Недвижимость Москвы',
+  weekly: 'Ввод недвижимости · Ввод по неделям',
   profile: 'Профиль застройщика', permits: 'Разрешения на строительство · РС',
   domrf: 'Текущее строительство · Данные ДОМ.РФ', sales: 'Данные ДОМ.РФ · Распроданность',
   apartments: 'Квартирография', operational: 'Ввод недвижимости · Оперативные данные · РВ',
@@ -92,6 +93,6 @@ export function demoSlides(charts: DemoChart[]): DemoSlide[] {
     return { ...slide, id: index ? `${slide.id}/cohort-${index + 1}` : slide.id, charts: panels, context: sharedContext(panels),
       ...(primaryId ? { primaryId } : {}),
       title: panels.length === 1 ? panels[0].title : slide.layout === 'focus' && !primaryId ? panels[0].focus?.detailTitle ?? slide.title : slide.title,
-      layout: panels.length === 1 ? panels[0].stock ? 'stock' : 'single' : slide.layout === 'focus' ? focusLayout : slide.layout === 'overview' && !hasHistory ? 'rings' : slide.layout };
+      layout: panels.length === 1 ? panels[0].weekly ? 'weekly' : panels[0].stock ? 'stock' : 'single' : slide.layout === 'focus' ? focusLayout : slide.layout === 'overview' && !hasHistory ? 'rings' : slide.layout };
   });
 }

@@ -37,8 +37,20 @@ function preferential() {
   const characteristic = { year: 2025, throughMonth: 5, throughMonths: months, programThroughMonths: Object.fromEntries(programs.map(id => [id, months])), programs: Object.fromEntries(programs.map(id => [id, Object.fromEntries(characteristics.map(metric => [metric, 5]))])) };
   return { ...preferentialMeta, selection: { region: 'msk', month: 5, characteristicMonth: 5 }, regionLabel: 'Москва', latestPeriod: '2026-05', latestPeriodPartial: null, annual: [flow], cumulative: [flow], characteristicsAnnual: [characteristic], characteristicsCumulative: [characteristic], notes: [] };
 }
+function weeklyReport() {
+  const weeks = [37, 38, 39].map((week, i) => ({ id: `2026-W${week}`, label: String(week), week, weekYear: 2026,
+    start: `2026-09-${String(7 + i * 7).padStart(2, '0')}`, end: `2026-09-${String(13 + i * 7).padStart(2, '0')}`,
+    weekM2: 30000, cumulativeM2: (i + 1) * 30000, weekRecords: 2, cumulativeRecords: (i + 1) * 2, housingM2: 20000, livingM2: 12000, nonresidentialM2: 10000 }));
+  const part = factor => ({ totalM2: 30000 * factor, housingM2: 20000 * factor, livingM2: 12000 * factor, nonresidentialM2: 10000 * factor, renovationM2: 10000 * factor, renovationLivingM2: 6000 * factor });
+  return { ...meta, year: 2026, week: '2026-W39', mode: 'week', metric: 'total', metricLabel: 'Вся недвижимость', region: 'Москва', cutoff: '2026-09-27', weeks,
+    summary: { valueM2: 30000, weekM2: 30000, previousM2: 60000, records: 2 }, composition: { weekly: part(1), cumulative: part(3) },
+    weekComparison: { year: 2025, week: 39, currentStart: '2026-09-21', currentEnd: '2026-09-27', previousStart: '2025-09-22', previousEnd: '2025-09-28', currentM2: 30000, previousM2: 10000, changeM2: 20000, changePct: 200, status: 'available' },
+    reconciliation: { annualM2: 90000, registryM2: 90000, datedM2: 90000, undatedM2: 0, undatedRecords: 0, undatedAreaRecords: 0, differenceM2: 0, missingValues: 0, balanced: true, components: [] } };
+}
 function response(input) {
   const url = new URL(input, 'http://localhost'), p = url.pathname, query = url.searchParams;
+  if (p === '/api/v1/commissioning/weekly/catalog') return { ...meta, years: [2026], metrics: [{ id: 'total', label: 'Всего' }], region: 'Москва' };
+  if (p === '/api/v1/commissioning/weekly') return weeklyReport();
   if (p === '/api/v1/auth/session') return { enabled: false, user: null, csrfToken: null };
   if (p === '/api/v1/catalog' || p === '/api/v1/profile') return profile(url);
   if (p === '/api/v1/construction/permits') return permitPageFixture('total');

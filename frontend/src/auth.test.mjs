@@ -32,7 +32,7 @@ const { AUTH_EXPIRED_EVENT, ApiError, loadCatalog, request, setRequestAccess } =
 const { AuthMfaForm, AuthRecoveryCodes, readMfaChallenge } = await import('./AuthMfaForm.tsx');
 const { AuthPasswordSetup, personalPasswordError, readPasswordSetupChallenge } = await import('./AuthPasswordSetup.tsx');
 const { WeeklyOverview } = await import('./WeeklyCommissioning.tsx');
-const { readWeeklyReport, weeklyChartOption, weeklyTypography, weeklyMonthGuide, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
+const { readWeeklyReport, weeklyChartOption, weeklyDisplayDefaults, weeklyTypography, weeklyMonthGuide, weeklyParams, weeklyRange, weeklyRows } = await import('./weeklyCommissioningData.ts');
 const access = role => ({ enabled: true, user: { username: 'test-user', role }, canAnalyze: role === 'analyst', logout: async () => {}, csrfToken: 'fixture-csrf' });
 const renderAs = (role, node) => renderToStaticMarkup(h(AuthContext.Provider, { value: access(role) }, node));
 
@@ -53,7 +53,7 @@ test('weekly presentation uses bars and live totals, without cumulative mode or 
   const values = option.series[0].markPoint.data;
   assert.deepEqual(values.map(point => point.value), [1000, 100]);
   const page = renderAs('viewer', h(WeeklyOverview, { report, theme: 'light' }));
-  assert.match(page, /Ввод за неделю/);
+  assert.match(page, /Всего за неделю/);
   assert.doesNotMatch(page, /Накопленный|Сверка с годовым|Состав сверки|private-source-note/);
   assert.equal(weeklyParams(report).get('required_version'), 'weekly-fixture');
   for (const bad of [{ ...report, summary: { ...report.summary, valueM2: 7 } }, { ...report, reconciliation: { ...report.reconciliation, datedM2: NaN } }]) assert.throws(() => readWeeklyReport(bad));
@@ -276,4 +276,16 @@ test('legacy browser mock handlers answer session discovery before private API a
     await handler({ request: () => ({ method: () => 'GET', url: () => 'http://fixture.test/api/v1/auth/session' }), fulfill: value => { response = value; return Promise.resolve(); } });
     assert.deepEqual(JSON.parse(JSON.stringify(response)), { json: { enabled: false, user: null, csrfToken: null } }, file);
   }
+});
+
+
+test('weekly header has weekly and YTD housing, living area and renovation with September defaults', () => {
+  const part = { totalM2: 300000, housingM2: 200000, livingM2: 120000, nonresidentialM2: 100000, renovationM2: 50000, renovationLivingM2: 30000 };
+  const report = { ...weeklyFixture, composition: { weekly: part, cumulative: { ...part, totalM2: 13050000, housingM2: 7830000, nonresidentialM2: 5220000 } } };
+  const page = renderAs('viewer', h(WeeklyOverview, { report, theme: 'light', presentation: true }));
+  assert.match(page, /Всего за неделю/); assert.match(page, /С начала года/); assert.match(page, /13,05/);
+  assert.match(page, /Общая площадь/); assert.match(page, /Жилая площадь/); assert.match(page, /из них по реновации/);
+  assert.doesNotMatch(page, /Сверка с годовым|Перечень объектов|select/);
+  assert.deepEqual(weeklyDisplayDefaults({ ...report, cutoff: '2026-12-05' }), { monthFrom: 9, monthTo: 12 });
+  assert.deepEqual(weeklyDisplayDefaults({ ...report, cutoff: '2026-05-05' }), { monthFrom: 1, monthTo: 5 });
 });

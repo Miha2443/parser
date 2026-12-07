@@ -64,7 +64,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('.demo-source[aria-busy="false"]').length === 11, { timeout: 30000 });
     assert.equal(await page.locator('.demo-error').count(), 0);
     assert.deepEqual(await page.locator('.demo-source').evaluateAll(nodes => nodes.map(node => node.dataset.demoSource)), [
-      'domrf', 'sales', 'annual', 'operational', 'linear', 'permits',
+      'domrf', 'sales', 'annual', 'weekly', 'operational', 'linear', 'permits',
       'mortgage', 'preferential', 'accounts', 'ipc', 'salary',
     ]);
     const offered = await page.locator('[data-demo-block]').evaluateAll(nodes => nodes.map(node => node.dataset.demoBlock));
@@ -256,9 +256,9 @@ async function main() {
       }
       await page.keyboard.press('ArrowRight');
     }
-    assert.equal(seen.size, count); assert.equal(new Set([...seen].map(id => id.split('/')[0])).size, 11);
+    assert.equal(seen.size, count); assert.equal(new Set([...seen].map(id => id.split('/')[0])).size, 12);
     const sourceOrder = [...seen].map(id => id.split('/')[0]).filter((id, index, ids) => index === 0 || id !== ids[index - 1]);
-    assert.deepEqual(sourceOrder, ['domrf', 'sales', 'annual', 'operational', 'linear', 'permits',
+    assert.deepEqual(sourceOrder, ['domrf', 'sales', 'annual', 'weekly', 'operational', 'linear', 'permits',
       'mortgage', 'preferential', 'accounts', 'ipc', 'salary']);
     await page.keyboard.press('Escape');
     await all.uncheck(); await choices.first().check();

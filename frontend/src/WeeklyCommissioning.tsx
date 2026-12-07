@@ -4,7 +4,7 @@ import { request } from './data';
 import { AnalystOnly, useAccess } from './auth';
 import { Chart } from './Chart';
 import { date, number } from './format';
-import { readWeeklyReport, weeklyChartOption, weeklyParams, weeklyRange, weeklyRows } from './weeklyCommissioningData';
+import { readWeeklyReport, weeklyChartOption, weeklyDisplayDefaults, weeklyParams, weeklyRange, weeklyRows } from './weeklyCommissioningData';
 import type { WeeklyCatalog, WeeklyReport, WeeklyObject } from './weeklyCommissioningData';
 import type { Theme } from './types';
 import './weekly-commissioning.css';
@@ -66,13 +66,21 @@ function WeeklyTrend({ report, theme, monthFrom = 1, monthTo = 12 }: { report: W
   return <section className="section weekly-chart"><div className="section-heading"><div><h2>Динамика ввода недвижимости</h2><p>{report.year} год · по данным на {date(report.cutoff)} · за неделю, тыс. м²</p></div></div><div ref={root} className="weekly-chart-scroll">{weeks.length ? <div style={{ minWidth: plotWidth }}><Chart option={weeklyChartOption(display, plotWidth, hidden, measure)} theme={theme} label="Динамика ввода по неделям" rows={weeklyRows(display)} filename={`weekly-${report.year}-${report.metric}`} height={480} hiddenSeries={hidden} onLegendChange={setHidden} /></div> : <p className="weekly-empty">В выбранных месяцах недельных данных нет.</p>}</div></section>;
 }
 
-export function WeeklyOverview({ report, theme, monthFrom, monthTo }: { report: WeeklyReport; theme: Theme; showUndated?: () => void; monthFrom?: number; monthTo?: number }) {
-  const selected = report.weeks.find(row => row.id === report.week);
-  return <><div className="weekly-kpis">
-    <article><span>{report.week === 'undated' ? undatedLabel(report) : 'Ввод за неделю'}</span><div><strong>{million(report.summary.weekM2 ?? report.summary.valueM2)}</strong><small>млн м²</small></div><p>{selected ? `${selected.week}-я неделя · ${weeklyRange(selected)}` : `Отчётный ${report.year} год`} · {report.metricLabel}</p></article>
-    <article><span>К такой же неделе прошлого года</span><WeeklyYearComparison report={report} /></article>
-    <article><span>Записей в выбранной неделе</span><div><strong>{number(report.summary.records)}</strong></div><p>Москва · {report.metricLabel}</p></article>
-  </div><WeeklyTrend report={report} theme={theme} monthFrom={monthFrom} monthTo={monthTo} /></>;
+export function WeeklyOverview({ report, theme, monthFrom, monthTo, presentation = false }: { report: WeeklyReport; theme: Theme; showUndated?: () => void; monthFrom?: number; monthTo?: number; presentation?: boolean }) {
+  const selected = report.weeks.find(row => row.id === report.week), defaults = weeklyDisplayDefaults(report);
+  const precise = (value: number | null | undefined) => value == null ? '—' : new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 1e6);
+  const card = (kind: 'weekly' | 'cumulative') => {
+    const part = report.composition?.[kind], weekly = kind === 'weekly';
+    const total = part?.totalM2 ?? (weekly ? report.summary.weekM2 : selected?.cumulativeM2);
+    return <article className="weekly-summary-card"><header><h2>{weekly ? 'Всего за неделю' : 'С начала года'}</h2><span>{selected ? weekly ? `${weeklyRange(selected)} · ${selected.week}-я неделя` : `01.01–${date(selected.end)}` : 'Без даты недели'}</span></header>
+      <div className="weekly-summary-amount"><strong>{precise(total)}</strong><small>млн м²</small></div>
+      <table><thead><tr><th>Структура · млн м²</th><th>Общая площадь</th><th>Жилая площадь</th></tr></thead><tbody>
+        <tr className="weekly-housing-row"><th>Жильё</th><td>{precise(part?.housingM2)}</td><td>{precise(part?.livingM2)}</td></tr>
+        <tr className="weekly-renovation-row"><th>из них по реновации</th><td>{precise(part?.renovationM2)}</td><td>{precise(part?.renovationLivingM2)}</td></tr>
+        <tr><th>Нежильё</th><td>{precise(part?.nonresidentialM2)}</td><td>—</td></tr>
+      </tbody></table>{weekly && !presentation && <WeeklyYearComparison report={report} />}</article>;
+  };
+  return <div className={presentation ? 'weekly-demo' : undefined}><div className="weekly-summary">{card('weekly')}{card('cumulative')}</div><WeeklyTrend report={report} theme={theme} monthFrom={monthFrom ?? defaults.monthFrom} monthTo={monthTo ?? defaults.monthTo} /></div>;
 }
 
 export default function WeeklyCommissioning({ query, change, theme }: { query: string; change: (values: Record<string, string | null>) => void; theme: Theme }) {
@@ -88,8 +96,8 @@ export default function WeeklyCommissioning({ query, change, theme }: { query: s
     return () => controller.abort();
   }, [apiQuery, attempt]);
   const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-  const monthFrom = Math.max(1, Math.min(12, Number(params.get('monthFrom')) || 1));
-  const monthTo = Math.max(monthFrom, Math.min(12, Number(params.get('monthTo')) || 12));
+  const monthFrom = Math.max(1, Math.min(12, Number(params.get('monthFrom')) || (report ? weeklyDisplayDefaults(report).monthFrom : 9)));
+  const monthTo = Math.max(monthFrom, Math.min(12, Number(params.get('monthTo')) || (report ? weeklyDisplayDefaults(report).monthTo : 12)));
   function changeRange(from: number, to: number) {
     const visible = report?.weeks.filter(row => Number(row.end.slice(5, 7)) >= from && Number(row.end.slice(5, 7)) <= to) ?? [];
     change({ monthFrom: String(from), monthTo: String(to), ...(!visible.some(row => row.id === report?.week) && visible.length ? { week: visible.at(-1)!.id } : {}) });

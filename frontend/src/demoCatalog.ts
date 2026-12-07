@@ -1,9 +1,11 @@
 import { demoSources, type DemoChart, type DemoSource } from './demoData';
 import { demoSlides, type DemoSlide } from './demoSlides';
 import { demoMoscowStockSource } from './demoMoscowStockData';
+import { demoWeeklySource } from './demoWeeklyData';
 
 const mainIds = new Set([
   'moscow-property/stock',
+  'weekly/overview',
   'domrf/construction', 'domrf/realization', 'domrf/sold', 'domrf/unsold', 'domrf/sales_not_open',
   'sales/monthly_percent', 'apartments/distribution',
   'annual/b1', 'annual/b2_1', 'operational/housing', 'operational/nonres',
@@ -28,7 +30,7 @@ export const demoBlockSources: DemoSource[] = [demoMoscowStockSource, ...demoSou
     const apartments = await demoSources.find(source => source.id === 'apartments')!.load(signal, options);
     return [...sales, ...apartments].map(chart => ({ ...chart, scope: `market/${options?.region ?? 'msk'}` }));
   },
-} : source)];
+} : source).flatMap(source => source.id === 'annual' ? [source, demoWeeklySource] : [source])];
 
 export type DemoBlock = DemoSlide & { empty: boolean };
 export function demoBlocks(charts: DemoChart[]): DemoBlock[] {

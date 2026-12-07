@@ -107,7 +107,7 @@ test('profile charts remain on their ordinary page but are excluded from the pre
 test('block source order omits profile and combines the regional market panels', async t => {
   const urls = [];
   t.mock.method(globalThis, 'fetch', async url => { urls.push(String(url)); return Response.json(blockFixtures.response(url)); });
-  assert.deepEqual(demoBlockSources.map(source => source.id), ['moscow-property', 'domrf', 'sales', 'annual', 'operational', 'linear', 'permits', 'mortgage', 'preferential', 'accounts', 'ipc', 'salary']);
+  assert.deepEqual(demoBlockSources.map(source => source.id), ['moscow-property', 'domrf', 'sales', 'annual', 'weekly', 'operational', 'linear', 'permits', 'mortgage', 'preferential', 'accounts', 'ipc', 'salary']);
   const charts = demoMainCharts(await demoBlockSources.find(source => source.id === 'sales').load(new AbortController().signal, { region: 'rf' }));
   const blocks = demoBlocks(charts);
   assert.equal(blocks.length, 1); assert.equal(blocks[0].layout, 'pair');
@@ -688,4 +688,18 @@ test('stock source fails explicitly on missing geometry, invalid composition, se
   const controller = new AbortController(); controller.abort();
   globalThis.fetch = async (_url, options) => options.signal.throwIfAborted();
   await assert.rejects(source.load(controller.signal), { name: 'AbortError' });
+});
+
+
+test('weekly demonstration loads total latest-week data with automatic September range and no controls', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async input => { calls.push(String(input)); return Response.json(fixtures.response(input)); });
+  const source = demoBlockSources.find(source => source.id === 'weekly');
+  const charts = demoMainCharts(await source.load(new AbortController().signal));
+  const blocks = demoBlocks(charts);
+  assert.equal(blocks.length, 1); assert.equal(blocks[0].layout, 'weekly');
+  assert.equal(charts[0].weekly.week, '2026-W39');
+  assert.equal(charts[0].weekly.metric, 'total');
+  assert.ok(calls.some(url => url.includes('metric=total&mode=week')));
+  assert.deepEqual(charts[0].rows.slice(1).map(row => row[0]), ['2026-W37', '2026-W38', '2026-W39']);
 });

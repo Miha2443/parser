@@ -67,6 +67,19 @@ class WeeklyCalculationTests(unittest.TestCase):
                 for row in result["weeks"]:
                     self.assertAlmostEqual(row["housingM2"] + row["nonresidentialM2"], row["weekM2"])
 
+    def test_header_composition_uses_exact_renovation_flag_and_latest_observed_week(self):
+        rv = self.data["load_monitoring_2_0"]["rv"]
+        rv["Инвестор для Реновации"] = "нет"
+        rv.loc[0, "Инвестор для Реновации"] = " Да "
+        rv.loc[0, "category_моп"] = 250000
+        result = report(self.data, self.options, year=2023, week="2023-W35", mode="week")
+        weekly, cumulative = result["composition"]["weekly"], result["composition"]["cumulative"]
+        self.assertEqual((weekly["housingM2"], weekly["livingM2"], weekly["renovationM2"], weekly["renovationLivingM2"]), (1250000, 1000000, 1250000, 1000000))
+        self.assertEqual(cumulative["totalM2"], 1300000)
+        self.assertEqual(report(self.data, self.options, year=2023, mode="week")["week"], "2023-W36")
+        rv.drop(columns=["Инвестор для Реновации"], inplace=True)
+        self.assertIsNone(report(self.data, self.options, year=2023)["composition"]["weekly"]["renovationM2"])
+
     def test_year_comparison_matches_weekdays_of_partial_week_in_both_display_modes(self):
         rv = self.data["load_monitoring_2_0"]["rv"]
         extra = []

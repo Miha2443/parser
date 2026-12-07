@@ -322,6 +322,7 @@ _ROUTES = {
         weeks=[_fields("id week weekYear start end label weekM2 cumulativeM2 weekRecords cumulativeRecords housingM2 livingM2 nonresidentialM2")],
         summary=_fields("valueM2 weekM2 previousM2 records"),
         weekComparison=_fields("year week currentStart currentEnd previousStart previousEnd currentM2 previousM2 changeM2 changePct status"),
+        composition=_fields(weekly=_fields("totalM2 housingM2 livingM2 nonresidentialM2 renovationM2 renovationLivingM2"), cumulative=_fields("totalM2 housingM2 livingM2 nonresidentialM2 renovationM2 renovationLivingM2")),
         reconciliation=_fields("annualM2 registryM2 datedM2 undatedM2 undatedRecords undatedAreaRecords differenceM2 missingValues balanced",
             components=[_fields("id registryM2 annualM2 differenceM2")])),
     "/api/v1/moscow-property": _fields("schemaVersion version sourceDate populationDate",

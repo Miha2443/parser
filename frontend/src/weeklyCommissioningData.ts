@@ -1,7 +1,9 @@
 import { date, number } from './format';
 
 export type WeeklyPeriod = { id: string; label: string; week: number; weekYear: number; start: string; end: string; weekM2: number; cumulativeM2: number; weekRecords: number; cumulativeRecords: number; housingM2?: number; livingM2?: number; nonresidentialM2?: number };
+export type WeeklyComposition = { totalM2: number; housingM2: number; livingM2: number; nonresidentialM2: number; renovationM2: number | null; renovationLivingM2: number | null };
 export type WeeklyReport = { schemaVersion: number; version: string; year: number; week: string; mode: 'cumulative' | 'week'; metric: string; metricLabel: string; region: string; cutoff: string;
+  composition?: { weekly: WeeklyComposition; cumulative: WeeklyComposition } | null;
   weeks: WeeklyPeriod[]; summary: { valueM2: number; weekM2: number | null; previousM2: number | null; records: number };
   weekComparison: { year: number; week: number | null; currentStart: string | null; currentEnd: string | null; previousStart: string | null; previousEnd: string | null; currentM2: number | null; previousM2: number | null; changeM2: number | null; changePct: number | null; status: 'available' | 'undated' | 'missing_year' | 'missing_week' | 'period_mismatch' | 'missing_area' };
   reconciliation: { annualM2: number | null; registryM2: number; datedM2: number; undatedM2: number; undatedRecords: number; undatedAreaRecords: number; differenceM2: number | null; missingValues: number; balanced: boolean; components: { id: string; registryM2: number; annualM2: number | null; differenceM2: number | null }[] }; notes?: string[] };
@@ -37,6 +39,11 @@ export function readWeeklyReport(value: unknown): WeeklyReport {
     || c.previousStart > c.previousEnd || Math.abs(c.currentM2 - c.previousM2 - c.changeM2) > .02
     || (c.previousM2 > 0 ? c.changePct === null || Math.abs((c.currentM2 / c.previousM2 - 1) * 100 - c.changePct) > .0001 : c.changePct !== null)
     : c.previousM2 !== null || c.changeM2 !== null || c.changePct !== null) throw new Error('Нарушена сверка прироста к прошлому году.');
+  if (data.composition) for (const part of [data.composition.weekly, data.composition.cumulative]) {
+    if (!part || ![part.totalM2, part.housingM2, part.livingM2, part.nonresidentialM2].every(Number.isFinite)
+      || ![part.renovationM2, part.renovationLivingM2].every(nullable)
+      || Math.abs(part.totalM2 - part.housingM2 - part.nonresidentialM2) > .02) throw new Error('Не сходится структура ввода.');
+  }
   return data;
 }
 export function weeklyParams(report: WeeklyReport): URLSearchParams {
@@ -92,4 +99,9 @@ export function weeklyChartOption(report: WeeklyReport, width = 1100, hidden: st
     series: active.map(series => ({ name: series.name, type: 'bar', stack: 'area', barMaxWidth: 58, barCategoryGap: '38%', itemStyle: { color: series.color }, emphasis: { focus: 'series' },
       data: series.data,
       ...(series.name === shown.at(-1)?.name ? { markPoint: { silent: true, symbolSize: 0, label: { show: true, position: 'top', distance: 9, color: '#19191e', fontSize: type.total, fontWeight: 700, fontFamily: 'Arial', formatter: (point: { value: number }) => format(point.value) }, data: totals.map((value, i) => ({ coord: [i, value], value })) } } : {}) })) };
+}
+
+export function weeklyDisplayDefaults(report: WeeklyReport) {
+  const monthTo = Number(report.cutoff.slice(5, 7));
+  return { monthFrom: monthTo >= 9 ? 9 : 1, monthTo };
 }

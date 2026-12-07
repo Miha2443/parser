@@ -45,7 +45,7 @@
 <main class="dashboard" id="screen">
   <header class="masthead">
     <div><p class="eyebrow">МОСКВА · НЕДВИЖИМОСТЬ</p><h1>Ввод недвижимости по неделям</h1></div>
-    <div class="header-aside"><div class="source">Дата среза<strong id="source-date"></strong></div><button class="fullscreen" id="fullscreen" type="button" aria-label="На весь экран"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>На весь экран</span></button></div>
+    <div class="header-aside"><div class="source">Дата среза<strong id="source-date"></strong><span id="source-updated"></span></div><button class="fullscreen" id="fullscreen" type="button" aria-label="На весь экран"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>На весь экран</span></button></div>
   </header>
   <section class="toolbar" aria-label="Параметры отчёта">
     <label class="field week-field"><span class="field-label">Выбранная неделя</span><span class="select-wrap"><select id="week" aria-label="Неделя"></select></span></label>
@@ -271,7 +271,9 @@
       followWeek:Number($('year').value)===Math.max(...payload.years)&&selected===current.weeks.length-1}:null;
     payload=next;$('year').replaceChildren();payload.years.forEach(year=>option($('year'),year,year));
     $('year').value=String(old&&!old.followWeek&&payload.years.includes(old.year)?old.year:Math.max(...payload.years));
-    $('source-date').textContent=date(payload.sourceDate);loadYear();
+    $('source-date').textContent=date(payload.sourceDate);
+    $('source-updated').textContent=payload.collectedAt?'Скачано '+date(payload.collectedAt.slice(0,10))+' '+payload.collectedAt.slice(11,16):'';
+    loadYear();
     if(old){
       const last=Number(current.weeks[current.weeks.length-1].end.slice(5,7));
       $('month-from').value=String(Math.min(old.first,last));

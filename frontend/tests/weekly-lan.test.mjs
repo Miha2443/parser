@@ -48,10 +48,12 @@ test('daily data updates totals and follows the latest week without losing the m
   assert.equal(n['weekly-value'].textContent,'0,20');
   view.toggles[0].handlers.click();
   assert.equal(view.toggles[0].attributes['aria-pressed'],'false');
-  assert.equal(view.update(payload(3)),true);
+  const next=payload(3);next.collectedAt='2026-12-07T10:02:00+03:00';
+  assert.equal(view.update(next),true);
   assert.equal(n['weekly-value'].textContent,'0,30');assert.equal(n['cumulative-value'].textContent,'0,60');
   assert.equal(n['week'].value,'2');assert.equal(n['month-from'].value,'9');
   assert.equal(view.toggles[0].attributes['aria-pressed'],'false');
+  assert.equal(n['source-updated'].textContent,'Скачано 07.12.2026 10:02');
 });
 
 test('a manually selected historical week stays selected and invalid daily data is rejected',()=>{

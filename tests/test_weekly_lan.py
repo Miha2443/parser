@@ -95,8 +95,10 @@ class WeeklyLanTests(unittest.TestCase):
         self.assertNotIn("proxy_pass", conf)
         self.assertNotIn("/runtime", conf)
         shell = (REPO / "docker/weekly-screen.sh").read_text(encoding="utf-8")
-        self.assertIn("0 7 * * *", shell)
-        self.assertIn("state/.docker-update.lock", shell)
+        self.assertIn("0 * * * *", shell)
+        self.assertIn("state/.weekly-screen.lock", shell)
+        self.assertNotIn("state/.docker-update.lock", shell)
+        self.assertIn("pipeline.weekly_hourly", shell)
         self.assertNotIn("timedatectl", shell)
         self.assertNotIn("docker/update.sh", shell)
 

@@ -39,10 +39,19 @@ def publish(runtime, output, publication_day):
                              "load_vvod_static": access.load_vvod_static()})
     metadata = {"day": publication_day, "generatedAt": payload["generatedAt"],
                 "sourceDate": payload["sourceDate"], "release": root.name}
+    write_page(output, render_page(payload, metadata))
+    print(f"Weekly LAN published: day={publication_day} source_date={payload['sourceDate']} release={root.name}")
+    return metadata
+
+
+def render_page(payload, metadata):
     html = render_html(payload, template=TEMPLATE)
     if html.count("__SCREEN_PUBLICATION__") != 1:
         raise ValueError("LAN template must have exactly one publication token")
-    html = html.replace("__SCREEN_PUBLICATION__", json.dumps(metadata, ensure_ascii=True))
+    return html.replace("__SCREEN_PUBLICATION__", json.dumps(metadata, ensure_ascii=True).replace("<", "\\u003c"))
+
+
+def write_page(output, html):
     # The unprivileged nginx user must be able to read a complete file. chmod
     # happens before replace; failures never replace yesterday's working page.
     output = Path(output)
@@ -58,8 +67,6 @@ def publish(runtime, output, publication_day):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
-    print(f"Weekly LAN published: day={publication_day} source_date={payload['sourceDate']} release={root.name}")
-    return metadata
 
 
 def main(argv=None):

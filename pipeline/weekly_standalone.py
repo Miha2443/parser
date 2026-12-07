@@ -67,12 +67,12 @@ def build_payload(data, *, generated_at=None):
     }
 
 
-def render_html(payload):
+def render_html(payload, *, template=None):
     # Data stays inside a non-executable script element, including unusual text.
     encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     for char, escaped in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
         encoded = encoded.replace(char, escaped)
-    template = TEMPLATE.read_text(encoding="utf-8")
+    template = Path(template or TEMPLATE).read_text(encoding="utf-8")
     if template.count(TOKEN) != 1:
         raise ValueError("Standalone weekly template must have exactly one data token")
     return template.replace(TOKEN, encoded)

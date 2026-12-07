@@ -44,6 +44,24 @@ services:
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped
 
+  # Отдельный экран только для локальной сети. Включается явно.
+  weekly-screen:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    profiles: ["weekly-screen"]
+    ports:
+      - "${WEEKLY_SCREEN_LISTEN:-127.0.0.1:8081}:8080"
+    volumes:
+      - ./state/weekly-screen:/screen:ro
+      - ./docker/weekly-screen.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/weekly-screen-refresh.js:/opt/weekly-screen-refresh.js:ro
+      - /etc/localtime:/etc/localtime:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Не поднимается вместе с `up -d` (profile не входит в default).
   # Полный цикл с безопасным перезапуском API: bash docker/update.sh
   updater:

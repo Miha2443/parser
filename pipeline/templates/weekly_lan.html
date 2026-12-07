@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'">
+<title>Ввод недвижимости по неделям</title>
+<style>
+:root{color-scheme:light;--ink:#172e3b;--muted:#607786;--line:#e1e9ed;--green:#19191e;--green-dark:#19191e;--green-light:#edf8f4;--housing:#e94a2f;--nonres:#494a55;font-family:Arial,'Segoe UI',sans-serif;color:var(--ink);background:#fff;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,select{font:inherit;color:inherit}button{cursor:pointer}button,select{-webkit-tap-highlight-color:transparent}button:focus-visible,select:focus-visible,.plot:focus-visible{outline:3px solid #78cdb7;outline-offset:4px}button:hover{background:#f2f7f5}button:active{transform:translateY(1px)}[hidden]{display:none!important}
+.dashboard{max-width:1800px;margin:0 auto;padding:30px 40px 22px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:22px;background:#fff}.masthead{display:flex;justify-content:space-between;align-items:center;gap:28px}.eyebrow{font-size:12px;line-height:1.4;letter-spacing:1.65px;font-weight:700;color:var(--muted);margin:0 0 10px}.masthead h1{font-size:clamp(28px,2.4vw,40px);font-weight:600;letter-spacing:-1px;line-height:1.1;margin:0}.header-week{font-family:inherit;font-size:clamp(20px,1.8vw,30px);line-height:1.25;font-weight:600;letter-spacing:-.55px;margin:9px 0 0}.header-aside{display:flex;align-items:center;gap:24px}.source{text-align:right;font-size:13px;line-height:1.6;color:var(--muted)}.source strong{display:block;color:var(--ink);font-weight:600;font-size:15px}.fullscreen{display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:40px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}.fullscreen svg{width:16px;height:16px;flex-shrink:0}
+.toolbar{display:flex;align-items:flex-end;gap:24px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.field{display:grid;gap:7px}.field-label{font-size:12px;line-height:1;color:var(--muted);font-weight:600}.select-wrap{position:relative;display:block}.select-wrap:after{content:'';position:absolute;right:14px;top:15px;width:6px;height:6px;border:solid #69818b;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}select{appearance:none;min-height:38px;line-height:20px;padding:8px 36px 8px 12px;border:1px solid #dfe7ea;border-radius:7px;background:#fff;font-size:14px;cursor:pointer;width:100%}.year{width:105px}.month-pair{display:flex;gap:10px;align-items:center}.month-pair .select-wrap{width:140px}.month-pair>span:not(.select-wrap){color:#9aaab2}.whole-year{font-size:14px;color:var(--muted);min-height:38px;border:0;background:transparent;padding:8px 12px;border-radius:7px}.week-field{margin-left:auto;min-width:290px}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.metric{border:1px solid var(--line);border-radius:12px;padding:20px 24px 12px;min-width:0;background:#fff}.metric.weekly{border-color:#b9dcd1;background:linear-gradient(115deg,#f3fbf7 0%,#fff 80%)}.metric-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.metric-top h2{margin:0;font-size:16px;line-height:1.25;font-weight:600}.metric-period{font-size:13px;color:var(--muted);white-space:nowrap}.metric-amount{display:flex;align-items:baseline;gap:12px;margin:12px 0 16px;font-variant-numeric:tabular-nums}.metric-amount strong{font-size:clamp(46px,4.2vw,64px);line-height:1;letter-spacing:-2.3px;font-weight:600}.weekly .metric-amount strong{color:var(--green-dark)}.metric-amount small{font-size:14px;color:var(--muted)}.detail{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}.detail th,.detail td{padding:9px 0;text-align:right;font-size:19px;font-weight:600;line-height:1.2}.detail thead th{padding:0 0 8px;font-size:12px;line-height:1.2;color:var(--muted);font-weight:400;border-bottom:1px solid var(--line)}.detail th:first-child{text-align:left;width:48%}.detail tbody th{font-size:14px;font-weight:500}.detail tbody tr+tr{border-top:1px solid #edf1f3}.detail tbody tr.renovation th{padding-left:14px;font-size:13px;color:var(--muted)}.detail tbody tr.renovation td{font-size:17px;font-weight:400;color:#46616f}.detail .not-applicable{font-size:14px;color:#8da0a9;font-weight:400}.detail .row-label{display:flex;align-items:center;gap:8px}.row-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--housing);flex-shrink:0}.row-dot.nonres{background:var(--nonres)}
+.trend{display:flex;flex-direction:column;flex:1;min-height:410px}.trend-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.trend-heading h2{font-size:20px;letter-spacing:-.3px;font-weight:600;margin:0 0 7px}.trend-subtitle{color:var(--muted);font-size:14px;margin:0;line-height:1.4}.period-total{display:flex;align-items:baseline;gap:10px;white-space:nowrap;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.period-total strong{font-size:22px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}.period-total small{font-size:13px}.chart-tools{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:12px}.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.legend button{display:inline-flex;align-items:center;gap:8px;min-height:32px;background:#fff;border:1px solid transparent;border-radius:6px;padding:6px 10px;font-size:14px;color:var(--muted)}.legend button:hover{border-color:var(--line)}.legend button[aria-pressed=true]{background:#f0f7f4;color:var(--ink)}.legend i{width:17px;height:2px;display:inline-block;background:var(--series-color);position:relative}.legend i:after{content:'';position:absolute;width:5px;height:5px;left:6px;top:-1.5px;border-radius:50%;background:inherit}.legend button[aria-pressed=false] i{opacity:.5}.unit{font-size:12px;color:var(--muted)}.plot{position:relative;min-height:320px;flex:1;margin-top:4px}.plot>svg{display:block;width:100%;height:100%;position:absolute;inset:0;overflow:visible}.tooltip{position:absolute;z-index:5;pointer-events:none;min-width:230px;padding:13px 15px;border:1px solid #dce7e3;border-radius:8px;background:#fff;box-shadow:0 8px 30px #172e3b14;font-size:13px;line-height:1.6}.tooltip strong{display:block;font-weight:600;margin-bottom:8px}.tooltip div{display:flex;align-items:baseline;justify-content:space-between;gap:24px}.tooltip b{font-weight:600;font-variant-numeric:tabular-nums}.tooltip small{display:block;margin-top:7px;padding-top:7px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.footer{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--muted)}.footer p{margin:0}.footer .hint{text-align:right;white-space:nowrap}.status{font-size:13px;color:var(--muted)}.error{padding:40px;color:#a42e40}.sr-only{position:absolute;clip:rect(0,0,0,0);height:1px;width:1px;overflow:hidden}.dashboard:fullscreen{max-width:none;overflow:auto;min-height:100vh}
+@media(min-width:1800px){.dashboard{padding:34px 46px;gap:26px}.metric{padding:23px 28px 16px}.metric-top h2{font-size:18px}.detail tbody th{font-size:16px}.detail th,.detail td{padding-top:11px;padding-bottom:11px;font-size:22px}.detail tbody tr.renovation th{font-size:14px}.detail tbody tr.renovation td{font-size:19px}.trend{min-height:370px}}
+@media(max-height:850px) and (min-width:1000px){.dashboard{padding:20px 28px 16px;gap:16px}.eyebrow{margin-bottom:7px}.masthead h1{font-size:30px}.header-week{font-size:22px;margin-top:6px}.toolbar{padding:10px 0}.metric{padding:15px 20px 10px}.metric-amount{margin:10px 0 12px}.metric-amount strong{font-size:48px}.detail th,.detail td{padding-top:7px;padding-bottom:7px;font-size:18px}.detail tbody tr.renovation td{font-size:16px}.trend{min-height:365px}.trend-heading h2{font-size:18px}.chart-tools{margin-top:7px}.plot{min-height:275px}.footer{padding-top:9px}}
+@media(max-width:1100px){.dashboard{padding:24px;gap:20px}.source{display:none}.header-aside{gap:0}.toolbar{gap:16px}.month-pair .select-wrap{width:120px}.week-field{min-width:265px}.metric{padding:18px 20px 12px}.metric-top{display:block}.metric-period{display:block;margin-top:6px}.detail th:first-child{width:49%}.detail tbody th{font-size:13px}.detail tbody tr.renovation th{font-size:12px;padding-left:9px}}
+@media(max-width:760px){.dashboard{padding:22px 18px 18px;gap:20px}.masthead{align-items:flex-start;gap:14px}.eyebrow{font-size:11px;letter-spacing:1.1px}.masthead h1{font-size:28px;letter-spacing:-.7px}.header-week{font-size:20px;letter-spacing:-.4px}.fullscreen{padding:9px;min-height:36px}.fullscreen span{display:none}.toolbar{display:grid;grid-template-columns:100px 1fr;gap:14px}.year{width:auto}.month-pair{gap:7px}.month-pair .select-wrap{width:auto;flex:1;min-width:0}.week-field{grid-column:1/-1;margin-left:0;min-width:0}.whole-year{grid-column:1/-1;grid-row:3;justify-self:start;padding:0;min-height:28px}.summary{grid-template-columns:1fr;gap:14px}.metric-top{display:flex}.metric-period{margin:0}.metric{padding:18px 20px 12px}.metric-amount strong{font-size:52px}.detail tbody th{font-size:14px}.detail tbody tr.renovation th{font-size:13px}.trend-heading{display:block}.period-total{margin-top:12px}.trend-heading h2{font-size:20px}.chart-tools{gap:8px;align-items:flex-end}.legend{gap:1px}.legend button{padding:6px 7px;font-size:13px}.unit{font-size:11px}.plot{min-height:290px}.footer{flex-direction:column;gap:8px}.footer .hint{text-align:left;white-space:normal}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
+@media print{.dashboard{padding:0;min-height:0}.toolbar,.fullscreen,.hint{display:none}.summary{break-inside:avoid}.plot{min-height:320px}.metric{print-color-adjust:exact}.trend{break-inside:avoid}.footer{margin-top:12px}}
+
+.legend{gap:20px}.legend-item{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:var(--muted)}.legend .legend-item i{width:11px;height:11px;border-radius:2px;background:var(--series-color)}.legend .legend-item i:after{display:none}.legend .total-key{color:var(--green-dark);font-weight:600}.legend .total-key i{width:18px;height:3px;background:var(--green-dark);border-radius:1px}
+.plot{min-height:370px}.chart-scroll{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#b9ccc6 #f5f8f6}.chart-scroll svg{display:block;height:100%;max-width:none;overflow:visible}.chart-scroll::-webkit-scrollbar{height:6px}.chart-scroll::-webkit-scrollbar-thumb{background:#b9ccc6;border-radius:3px}.chart-scroll::-webkit-scrollbar-track{background:#f5f8f6}
+@media(max-height:850px) and (min-width:1000px){.plot{min-height:335px}}
+@media(max-width:760px){.legend{gap:8px 14px}.legend-item{font-size:13px}.chart-tools{align-items:flex-start;flex-wrap:wrap}.plot{min-height:345px}}
+[id$="-housing-total"],[id$="-housing-living"]{color:var(--housing)}
+:root{--ink:#19191e;--muted:#777780;--line:#e4e4e7;--housing:#e94a2f;--nonres:#494a55;--green:#19191e;--green-dark:#19191e;--green-light:#f5f5f6}
+.dashboard{gap:20px}.toolbar{justify-content:flex-start}.week-field{margin-left:0;min-width:290px;order:0}.metric.weekly{background:#fff;border-color:#d6d6db}.metric-amount strong,.weekly .metric-amount strong,.period-total strong{color:#19191e}.row-dot{background:#e94a2f}.row-dot.nonres{background:#494a55}
+.trend-heading{display:flex;align-items:baseline;justify-content:space-between;gap:20px}.period-total{margin-top:0;justify-content:flex-end;text-align:right;color:#494a55}.period-total strong{font-size:23px}.chart-tools{margin-top:7px}.legend{gap:12px}.legend .total-key{color:#19191e}.legend .total-key i{background:#19191e}
+.legend .category-toggle{font-size:14px;font-weight:600;min-height:36px;border:1px solid transparent;padding:7px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--series-color)}.legend .category-toggle:hover{background:#f5f5f6;border-color:#e4e4e7}.legend .category-toggle[aria-pressed=true]{background:transparent;color:var(--series-color)}.legend .category-toggle i{display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--series-color)}.legend .category-toggle i:after{display:none}.legend .category-toggle[aria-pressed=false]{color:#888891;text-decoration:line-through}.legend .category-toggle[aria-pressed=false] i{background:transparent;border:1.5px solid #888891;opacity:1}.legend .total-key{padding-right:7px}
+.plot{min-height:390px}.chart-scroll{scrollbar-color:#bdbdc4 #f6f6f7}.chart-scroll::-webkit-scrollbar-thumb{background:#bdbdc4}.chart-scroll::-webkit-scrollbar-track{background:#f6f6f7}button:focus-visible,select:focus-visible,.plot:focus-visible{outline-color:#a1a1ab}.footer{display:none}.tooltip{border-color:#dcdce1}.detail tbody tr.renovation td{color:#62626c}button:hover{background:#f5f5f6}
+.tv{--u:clamp(1px,.05208333vw,2px)}.tv .dashboard{max-width:none;padding:calc(22*var(--u)) calc(40*var(--u));gap:calc(16*var(--u));height:100vh;height:100dvh;min-height:calc(940*var(--u));font-size:calc(18*var(--u))}.tv .eyebrow{display:none}
+.tv .masthead{gap:calc(28*var(--u))}.tv .eyebrow{font-size:calc(15*var(--u));margin-bottom:calc(8*var(--u))}.tv .masthead h1{font-size:calc(42*var(--u));line-height:1.05}.tv .header-week{font-size:calc(29*var(--u));margin-top:calc(7*var(--u))}.tv .source{display:block;font-size:calc(16*var(--u))}.tv .source strong{font-size:calc(20*var(--u))}.tv .fullscreen{font-size:calc(17*var(--u));min-height:calc(44*var(--u));padding:calc(10*var(--u)) calc(12*var(--u))}.tv .fullscreen svg{width:calc(19*var(--u));height:calc(19*var(--u))}
+.tv .toolbar{padding:calc(12*var(--u)) 0;gap:calc(24*var(--u));flex-shrink:0}.tv .field{gap:calc(8*var(--u))}.tv .field-label{font-size:calc(15*var(--u))}.tv select{font-size:calc(18*var(--u));line-height:1.2;padding:calc(9*var(--u)) calc(39*var(--u)) calc(9*var(--u)) calc(13*var(--u));min-height:calc(42*var(--u));border-radius:calc(7*var(--u))}.tv .select-wrap:after{right:calc(15*var(--u));top:calc(17*var(--u));width:calc(7*var(--u));height:calc(7*var(--u))}.tv .week-field{min-width:calc(340*var(--u))}.tv .year{width:calc(120*var(--u))}.tv .month-pair{gap:calc(12*var(--u))}.tv .month-pair .select-wrap{width:calc(160*var(--u))}.tv .whole-year{font-size:calc(18*var(--u));min-height:calc(42*var(--u));padding:calc(9*var(--u)) calc(14*var(--u))}
+.tv .summary{gap:calc(22*var(--u));flex-shrink:0}.tv .metric{padding:calc(17*var(--u)) calc(25*var(--u)) calc(12*var(--u));border-radius:calc(12*var(--u))}.tv .metric-top{display:flex}.tv .metric-top h2{font-size:calc(21*var(--u));line-height:1.2}.tv .metric-period{font-size:calc(16*var(--u));margin:0}.tv .metric-amount{margin:calc(10*var(--u)) 0 calc(15*var(--u));gap:calc(14*var(--u))}.tv .metric-amount strong{font-size:calc(74*var(--u));letter-spacing:calc(-2*var(--u))}.tv .metric-amount small{font-size:calc(18*var(--u))}.tv .detail thead th{font-size:calc(15*var(--u));padding:0 0 calc(8*var(--u))}.tv .detail tbody th{font-size:calc(18*var(--u))}.tv .detail th,.tv .detail td{font-size:calc(26*var(--u));padding-top:calc(8*var(--u));padding-bottom:calc(8*var(--u))}.tv .detail tbody tr.renovation th{font-size:calc(16*var(--u));padding-left:calc(14*var(--u))}.tv .detail tbody tr.renovation td{font-size:calc(23*var(--u))}.tv .detail .not-applicable{font-size:calc(18*var(--u))}
+.tv .trend{min-height:0;flex:1}.tv .trend-heading h2{font-size:calc(24*var(--u));margin-bottom:calc(6*var(--u))}.tv .trend-subtitle{font-size:calc(17*var(--u))}.tv .period-total{margin-top:calc(7*var(--u));gap:calc(12*var(--u));font-size:calc(18*var(--u))}.tv .period-total strong{font-size:calc(29*var(--u))}.tv .period-total small{font-size:calc(18*var(--u))}.tv .chart-tools{margin-top:calc(5*var(--u))}.tv .legend{gap:calc(16*var(--u))}.tv .legend-item,.tv .legend .category-toggle{font-size:calc(19*var(--u));min-height:calc(34*var(--u))}.tv .legend .category-toggle{padding:calc(5*var(--u)) calc(10*var(--u))}.tv .legend i{width:calc(15*var(--u));height:calc(15*var(--u))}.tv .legend .total-key i{width:calc(25*var(--u));height:calc(3*var(--u))}.tv .unit{font-size:calc(16*var(--u))}.tv .plot{min-height:calc(340*var(--u));margin-top:calc(3*var(--u))}
+.standard .dashboard{padding:32px 48px 22px;gap:14px}.standard .eyebrow{margin-bottom:6px}.standard .header-week{margin-top:6px}.standard .toolbar{padding:10px 0}.standard .field{gap:5px}.standard .metric{padding:16px 22px 10px}.standard .metric-amount{margin:8px 0 10px}.standard .metric-amount strong{font-size:clamp(46px,3.8vw,56px)}.standard .detail th,.standard .detail td{padding-top:7px;padding-bottom:7px}.standard .detail thead th{padding-top:0;padding-bottom:6px}.standard .trend-heading h2{margin-bottom:4px}.standard .period-total{margin-top:0}.standard .chart-tools{margin-top:4px}.standard .legend .category-toggle{min-height:32px;padding:5px 10px}.standard .plot{min-height:490px}
+.tv .dashboard{padding:calc(54*var(--u)) calc(52*var(--u)) calc(24*var(--u));gap:calc(12*var(--u))}.tv .masthead h1{font-size:calc(38*var(--u))}.tv .header-week{font-size:calc(26*var(--u));margin-top:calc(5*var(--u))}.tv .toolbar{padding:calc(8*var(--u)) 0}.tv .field{gap:calc(6*var(--u))}.tv .field-label{font-size:calc(14*var(--u))}.tv select{min-height:calc(38*var(--u));padding-top:calc(7*var(--u));padding-bottom:calc(7*var(--u))}.tv .select-wrap:after{top:calc(15*var(--u))}.tv .whole-year{min-height:calc(38*var(--u));padding-top:calc(7*var(--u));padding-bottom:calc(7*var(--u))}.tv .metric{padding:calc(12*var(--u)) calc(25*var(--u)) calc(10*var(--u))}.tv .metric-top h2{font-size:calc(20*var(--u))}.tv .metric-amount{margin:calc(6*var(--u)) 0 calc(6*var(--u))}.tv .metric-amount strong{font-size:calc(54*var(--u))}.tv .detail th,.tv .detail td{font-size:calc(24*var(--u));padding-top:calc(6*var(--u));padding-bottom:calc(6*var(--u))}.tv .detail thead th{font-size:calc(14*var(--u));padding-top:0;padding-bottom:calc(6*var(--u))}.tv .detail tbody tr.renovation td{font-size:calc(22*var(--u))}.tv .trend-heading h2{font-size:calc(22*var(--u));margin-bottom:calc(4*var(--u))}.tv .period-total{margin-top:0}.tv .period-total strong{font-size:calc(27*var(--u))}.tv .chart-tools{margin-top:calc(4*var(--u))}
+@media(max-width:760px){.trend-heading{display:block}.standard .period-total,.tv .period-total{margin-top:8px}.standard .dashboard{padding:24px 20px 20px}.standard .toolbar{display:flex;flex-wrap:wrap;gap:12px}.standard .week-field{min-width:100%;margin:0}.standard .year{width:90px}.standard .month-pair .select-wrap{width:100px}.standard .whole-year{padding:4px 8px}.standard .legend{gap:5px}.standard .legend .category-toggle{font-size:13px;padding:6px}.standard .plot{min-height:490px}.tv .dashboard{height:auto;min-height:100dvh}.tv .toolbar{flex-wrap:wrap}.tv .week-field{min-width:100%}.tv .source{display:none}.tv .metric-top{display:block}.tv .metric-period{margin-top:8px}.tv .metric-amount strong{font-size:60px}}
+
+</style>
+</head>
+<body class="tv">
+<main class="dashboard" id="screen">
+  <header class="masthead">
+    <div><p class="eyebrow">МОСКВА · НЕДВИЖИМОСТЬ</p><h1>Ввод недвижимости по неделям</h1></div>
+    <div class="header-aside"><div class="source">Дата среза<strong id="source-date"></strong></div><button class="fullscreen" id="fullscreen" type="button" aria-label="На весь экран"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>На весь экран</span></button></div>
+  </header>
+  <section class="toolbar" aria-label="Параметры отчёта">
+    <label class="field week-field"><span class="field-label">Выбранная неделя</span><span class="select-wrap"><select id="week" aria-label="Неделя"></select></span></label>
+    <label class="field year"><span class="field-label">Год</span><span class="select-wrap"><select id="year" aria-label="Год"></select></span></label>
+    <div class="field"><span class="field-label">Период графика</span><div class="month-pair"><span class="select-wrap"><select id="month-from" aria-label="Начальный месяц"></select></span><span aria-hidden="true">—</span><span class="select-wrap"><select id="month-to" aria-label="Конечный месяц"></select></span></div></div>
+    <button class="whole-year" id="whole-year" type="button">Весь год</button>
+
+  </section>
+  <section class="summary" aria-label="Показатели выбранной недели" aria-live="polite">
+
+    <article class="metric weekly" aria-labelledby="weekly-title">
+      <div class="metric-top"><h2 id="weekly-title">Всего за неделю</h2><span class="metric-period" id="weekly-period"></span></div>
+      <div class="metric-amount"><strong id="weekly-value">—</strong><small>млн м²</small></div>
+      <table class="detail" aria-label="Структура ввода, за неделю, млн квадратных метров"><thead><tr><th scope="col">Структура · млн м²</th><th scope="col">Общая площадь</th><th scope="col">Жилая площадь</th></tr></thead><tbody>
+        <tr data-category="housing"><th scope="row"><span class="row-label"><i class="row-dot" aria-hidden="true"></i>Жильё</span></th><td id="weekly-housing-total">—</td><td id="weekly-housing-living">—</td></tr>
+        <tr class="renovation" data-category="housing"><th scope="row">из них по реновации</th><td id="weekly-renovation-total">—</td><td id="weekly-renovation-living">—</td></tr>
+        <tr data-category="nonresidential"><th scope="row"><span class="row-label"><i class="row-dot nonres" aria-hidden="true"></i>Нежильё</span></th><td id="weekly-nonresidential">—</td><td class="not-applicable" aria-label="Не применяется">—</td></tr>
+      </tbody></table>
+    </article>
+
+    <article class="metric cumulative" aria-labelledby="cumulative-title">
+      <div class="metric-top"><h2 id="cumulative-title">С начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
+      <div class="metric-amount"><strong id="cumulative-value">—</strong><small>млн м²</small></div>
+      <table class="detail" aria-label="Структура ввода, с начала года, млн квадратных метров"><thead><tr><th scope="col">Структура · млн м²</th><th scope="col">Общая площадь</th><th scope="col">Жилая площадь</th></tr></thead><tbody>
+        <tr data-category="housing"><th scope="row"><span class="row-label"><i class="row-dot" aria-hidden="true"></i>Жильё</span></th><td id="cumulative-housing-total">—</td><td id="cumulative-housing-living">—</td></tr>
+        <tr class="renovation" data-category="housing"><th scope="row">из них по реновации</th><td id="cumulative-renovation-total">—</td><td id="cumulative-renovation-living">—</td></tr>
+        <tr data-category="nonresidential"><th scope="row"><span class="row-label"><i class="row-dot nonres" aria-hidden="true"></i>Нежильё</span></th><td id="cumulative-nonresidential">—</td><td class="not-applicable" aria-label="Не применяется">—</td></tr>
+      </tbody></table>
+    </article>
+  </section>
+  <section class="trend" aria-labelledby="chart-heading">
+    <div class="trend-heading"><div><h2 id="chart-heading">Динамика ввода недвижимости</h2><p class="trend-subtitle" id="chart-period"></p></div></div>
+    <div class="chart-tools"><div class="legend" aria-label="Показатели на графике"><span class="legend-item total-key"><i aria-hidden="true"></i>Всего</span><button type="button" class="category-toggle" data-toggle-category="housing" aria-pressed="true" style="--series-color:#e94a2f" title="Показать или скрыть жильё."><i aria-hidden="true"></i>Жильё</button><button type="button" class="category-toggle" data-toggle-category="nonresidential" aria-pressed="true" style="--series-color:#494a55" title="Показать или скрыть нежильё."><i aria-hidden="true"></i>Нежильё</button></div><span class="unit">За неделю, тыс. м²</span></div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="График по неделям. Нажмите на столбец или используйте стрелки влево и вправо."><div class="chart-scroll" id="chart-scroll"><svg id="chart" role="img" aria-label="Ввод по неделям: составные столбцы жилья и нежилья, общий ввод над каждым столбцом"></svg></div><div class="tooltip" id="tooltip" hidden></div></div>
+  </section>
+  <p class="status" id="status" role="status" hidden></p>
+</main>
+<script type="application/json" id="weekly-data">__WEEKLY_INPUT_DATA__</script>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+  const date=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'—';
+  const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const thousand=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+  const million=value=>value===null?'—':number.format(value/1e6);
+  const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const definitions=[{id:'total',label:'Всего',color:'#19191e'},{id:'housing',label:'Жильё',color:'#e94a2f'},{id:'nonresidential',label:'Нежильё',color:'#494a55'}];
+  let payload,current,series,visible=[],selected=0,frame=0;
+  let revealSelection=true;
+  function calendar(week){const first=new Date(week.start+'T00:00:00Z');first.setUTCDate(first.getUTCDate()-(first.getUTCDay()+6)%7);const last=new Date(first);last.setUTCDate(last.getUTCDate()+6);return{start:first.toISOString().slice(0,10),end:last.toISOString().slice(0,10)};}
+  function range(week,year=false){const w=calendar(week);return (w.start.slice(0,4)!==w.end.slice(0,4)&&year?date(w.start):date(w.start).slice(0,5))+'–'+(year?date(w.end):date(w.end).slice(0,5));}
+  function option(select,value,label){const item=document.createElement('option');item.value=String(value);item.textContent=label;select.appendChild(item);}
+  function append(tag,attrs,text,parent=$('chart')){const node=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([key,value])=>node.setAttribute(key,String(value)));if(text!==undefined)node.textContent=text;parent.appendChild(node);return node;}
+  function updateSelection(index){
+    selected=visible.includes(index)?index:visible[visible.length-1];$('week').value=String(selected);
+    const week=current.weeks[selected];
+    $('weekly-period').textContent=range(week)+' · '+week.week+'-я неделя';
+    $('cumulative-period').textContent='01.01–'+date(week.end);
+    $('weekly-value').textContent=million(week.weekM2);$('cumulative-value').textContent=million(week.cumulativeM2);
+    const housing=series.housing.weeks[selected],nonres=series.nonresidential.weeks[selected];
+    for(const [prefix,suffix] of [['weekly','WeekM2'],['cumulative','CumulativeM2']]){
+      const field=prefix==='weekly'?'weekM2':'cumulativeM2';
+      $(prefix+'-housing-total').textContent=million(housing[field]);
+      $(prefix+'-housing-living').textContent=million(housing['living'+suffix]);
+      $(prefix+'-renovation-total').textContent=million(housing['renovation'+suffix]);
+      $(prefix+'-renovation-living').textContent=million(housing['renovationLiving'+suffix]);
+      $(prefix+'-nonresidential').textContent=million(nonres[field]);
+    }
+    $('tooltip').hidden=true;revealSelection=true;schedule();
+  }
+  function applyRange(){
+    const first=Number($('month-from').value),last=Number($('month-to').value);
+    visible=current.weeks.map((week,index)=>({week,index})).filter(({week})=>{const month=Number(week.end.slice(5,7));return month>=first&&month<=last;}).map(row=>row.index);
+    $('week').replaceChildren();visible.forEach(index=>{const week=current.weeks[index];option($('week'),index,range(week)+' · '+week.week+'-я неделя'+(week.weekYear!==current.year?' '+week.weekYear:''));});
+    const start=current.weeks[visible[0]].start,end=current.weeks[visible[visible.length-1]].end;
+    $('chart-period').textContent=payload.region+' · '+date(start).slice(0,5)+'–'+date(end);
+    updateSelection(selected);
+  }
+  function loadYear(){
+    series=payload.series[$('year').value];current=series.total;
+    const last=Number(current.weeks[current.weeks.length-1].end.slice(5,7));
+    for(const id of ['month-from','month-to']){$(id).replaceChildren();for(let month=1;month<=last;month++)option($(id),month,monthNames[month-1]);}
+    $('month-from').value=String(last>=9?9:1);$('month-to').value=String(last);selected=current.weeks.length-1;
+    $('status').hidden=Math.abs(current.undatedM2||0)<=.01;$('status').textContent=$('status').hidden?'':'Ещё '+million(current.undatedM2)+' млн м² без даты недели';applyRange();
+  }
+  const shown={housing:true,nonresidential:true};
+  function applyVisibility(){
+    document.querySelectorAll('[data-category]').forEach(element=>element.hidden=!shown[element.dataset.category]);
+    document.querySelectorAll('.detail').forEach(table=>{
+      table.hidden=!shown.housing&&!shown.nonresidential;
+      table.querySelectorAll('tr').forEach(row=>{if(row.children[2])row.children[2].hidden=!shown.housing;});
+    });
+    document.querySelectorAll('[data-toggle-category]').forEach(button=>button.setAttribute('aria-pressed',String(shown[button.dataset.toggleCategory])));
+    document.querySelector('.total-key').hidden=!(shown.housing&&shown.nonresidential);
+    hideTooltip();schedule();
+  }
+  function draw(){
+    if(!current||!visible.length)return;
+    const svg=$('chart'),viewport=$('chart-scroll'),h=$('plot').clientHeight;
+    const tv=document.body.classList.contains('tv'),scale=tv?Math.max(1,Math.min(2,window.innerWidth/1920)):1;
+    const type={total:(tv?25:16)*scale,part:(tv?22:14)*scale,date:(tv?17:11)*scale,week:(tv?14:11)*scale,month:(tv?14:11)*scale,axis:(tv?14:11)*scale};
+    const density=Number($('month-from').value)<9?Math.min(1,Math.sqrt(14/visible.length)):1;
+    for(const key of ['total','part','date','week'])type[key]*=density;
+    const active=definitions.filter(d=>d.id!=='total'&&shown[d.id]);
+    const breakdown=active.length===2?active:[],headline=active.length===2?definitions.find(d=>d.id==='total'):active[0];
+    const scaleSeries=active.length?active:definitions.filter(d=>d.id!=='total');
+    let left=(tv?118:82)*scale;
+    const right=22*scale,top=32*scale;
+    let rowGap=(tv?32:24)*scale*density;
+    const fitPeriod=viewport.clientWidth>=900*scale;
+    let w=fitPeriod?viewport.clientWidth:Math.max(viewport.clientWidth,visible.length*(tv?104:74)*scale+left+right),pw=w-left-right,slot=pw/visible.length;
+    const rows=visible.map(index=>current.weeks[index]);
+    const amounts=visible.map(index=>({housing:series.housing.weeks[index].weekM2/1000,nonresidential:series.nonresidential.weeks[index].weekM2/1000}));
+    const measure=document.createElement('canvas').getContext('2d');
+    function fitFont(size,labels,weight){
+      measure.font=weight+' '+size+'px Arial';
+      const widest=Math.max(1,...labels.map(label=>measure.measureText(label).width));
+      return Math.min(size,size*Math.max(1,slot-Math.min(8*scale,slot*.12))/widest);
+    }
+    type.part=fitFont(type.part,amounts.flatMap(values=>[values.housing,values.nonresidential]).map(value=>thousand.format(value)),600);
+    rowGap=Math.max(rowGap,type.part+type.axis*.6+4*scale);
+    measure.font='500 '+type.part+'px Arial';
+    left=measure.measureText('Нежильё').width+14*scale;
+    w=fitPeriod?viewport.clientWidth:Math.max(viewport.clientWidth,visible.length*(tv?104:74)*scale+left+right);
+    pw=w-left-right;slot=pw/visible.length;
+    const compactDates=slot<(tv?111:72)*scale;
+    type.total=fitFont(type.total,rows.flatMap((week,i)=>[week.weekM2/1000,amounts[i].housing,amounts[i].nonresidential]).map(value=>thousand.format(value)),700);
+    if(compactDates)type.date=fitFont(type.date,rows.flatMap(week=>{const interval=calendar(week);return [date(interval.start).slice(0,5)+'–',date(interval.end).slice(0,5)];}),400);
+    const dateLeading=compactDates?type.date*1.2:0;
+    const separatorOffset=breakdown.length*rowGap+type.part*.3+3*scale;
+    const dateOffset=breakdown.length?separatorOffset+type.date*1.1+4*scale:type.date*1.1+8*scale;
+    const weekOffset=dateOffset+dateLeading+type.week+6*scale;
+    const monthOffset=weekOffset+Math.max(6*scale,type.week*.4+3*scale),bottom=monthOffset+type.month+23*scale;
+    const ph=Math.max(100*scale,h-top-bottom);
+    svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.width=w+'px';
+    svg.setAttribute('aria-label',active.length===2?'Ввод по неделям: жильё и нежильё. Общий объём над столбцами.':active.length?'Ввод по неделям: '+active[0].label+'. Значения над столбцами.':'Показатели скрыты.');
+    const low=Math.min(0,...amounts.map(s=>scaleSeries.reduce((sum,d)=>sum+Math.min(0,s[d.id]),0))),high=Math.max(0,...amounts.map(s=>scaleSeries.reduce((sum,d)=>sum+Math.max(0,s[d.id]),0)));
+    const raw=(high-low||100)/4,power=10**Math.floor(Math.log10(raw));
+    const step=([1,2,2.5,5,10].find(v=>v>=raw/power)||10)*power,min=Math.floor(low/step)*step,max=Math.ceil(high/step)*step||step;
+    measure.font='400 '+type.axis+'px Arial';
+    let axisWidth=1;
+    for(let value=min;value<=max+step/100;value+=step)axisWidth=Math.max(axisWidth,measure.measureText(axisNumber.format(value)).width);
+    type.axis=Math.min(type.axis,type.axis*(left-14*scale)/axisWidth);
+    const x=index=>left+(index+.5)*slot,y=value=>top+(max-value)/(max-min)*ph;
+    const position=visible.indexOf(selected),barWidth=Math.min((tv?82:58)*scale,slot*.62),base=top+ph;
+    append('rect',{x:left+position*slot+3*scale,y:top-27*scale,width:slot-6*scale,height:ph+weekOffset+31*scale,rx:5*scale,fill:'#f2f2f3'});
+    for(let value=min;value<=max+step/100;value+=step){const at=y(value);append('line',{x1:left,x2:w-right,y1:at,y2:at,stroke:'#e6e6e8','stroke-width':scale});append('text',{x:left-14*scale,y:at+type.axis*.35,'text-anchor':'end',fill:'#777780','font-size':type.axis},axisNumber.format(value));}
+    rows.forEach((week,i)=>{
+      let positive=0,negative=0;
+      for(const segment of active){
+        const value=amounts[i][segment.id],from=value>=0?positive:negative,to=from+value;
+        if(value>=0)positive=to;else negative=to;
+        append('rect',{x:x(i)-barWidth/2,y:Math.min(y(from),y(to)),width:barWidth,height:Math.abs(y(from)-y(to)),fill:segment.color,'data-series':segment.id,'data-column':week.id});
+      }
+      if(headline){
+        const value=headline.id==='total'?week.weekM2/1000:amounts[i][headline.id],at=headline.id==='total'?value:Math.max(0,value);
+        append('text',{x:x(i),y:y(at)-12*scale,'text-anchor':'middle',fill:headline.color,'font-size':type.total,'font-weight':700,'data-value-label':headline.id,'data-bar-label':headline.id,'data-column':week.id},thousand.format(value));
+      }
+      breakdown.forEach((segment,j)=>append('text',{x:x(i),y:base+(j+1)*rowGap,'text-anchor':'middle',fill:segment.id==='housing'?'#ca3b25':'#494a55','font-size':type.part,'font-weight':600,'data-value-label':segment.id,'data-column':week.id},thousand.format(amounts[i][segment.id])));
+      const interval=calendar(week);
+      const startLabel=date(interval.start).slice(0,5),endLabel=date(interval.end).slice(0,5);
+      const dateLabel=append('text',{x:x(i),y:base+dateOffset,'text-anchor':'middle',fill:i===position?'#19191e':'#72727a','font-size':type.date,'font-weight':i===position?600:400,'data-week-date':week.id,'aria-label':startLabel+'–'+endLabel},compactDates?undefined:startLabel+'–'+endLabel);
+      if(compactDates){append('tspan',{x:x(i),dy:0},startLabel+'–',dateLabel);append('tspan',{x:x(i),dy:dateLeading},endLabel,dateLabel);}
+      append('text',{x:x(i),y:base+weekOffset,'text-anchor':'middle',fill:'#a6a6af','font-size':type.week,'font-weight':400,'data-week-number':week.id},String(week.week));
+    });
+    breakdown.forEach((segment,j)=>append('text',{x:left-14*scale,y:base+(j+1)*rowGap,'text-anchor':'end',fill:segment.id==='housing'?'#ca3b25':'#494a55','font-size':type.part,'font-weight':500,'data-breakdown-label':segment.id},segment.label));
+    if(breakdown.length)append('line',{x1:left,x2:w-right,y1:base+separatorOffset,y2:base+separatorOffset,stroke:'#e6e6e8','data-axis-separator':''});
+    const first=Date.parse(calendar(rows[0]).start+'T00:00:00Z'),end=Date.parse(calendar(rows[rows.length-1]).end+'T00:00:00Z')+86400000;
+    const monthStart=new Date(first);monthStart.setUTCDate(1);
+    const spans=[];
+    for(let cursor=monthStart.getTime();cursor<end;){
+      const next=new Date(cursor);next.setUTCMonth(next.getUTCMonth()+1);
+      const from=Math.max(first,cursor),to=Math.min(end,next.getTime()),a=left+(from-first)/604800000*slot,b=left+(to-first)/604800000*slot;
+      spans.push({from:new Date(from).toISOString().slice(0,10),to:new Date(to-86400000).toISOString().slice(0,10),a,b,month:new Date(cursor).getUTCMonth()});cursor=next.getTime();
+    }
+    spans.forEach(span=>{
+      const a=span.a+2*scale,b=span.b-2*scale,at=base+monthOffset,depth=5*scale;
+      if(b-a<16*scale)return;
+      append('path',{d:'M'+a+','+at+' Q'+a+','+(at+depth)+' '+(a+depth)+','+(at+depth)+' L'+(b-depth)+','+(at+depth)+' Q'+b+','+(at+depth)+' '+b+','+at,fill:'none',stroke:'#bdbdc4','stroke-width':scale,'data-month-from':span.from,'data-month-to':span.to});
+      const label=monthNames[span.month],short=['янв.','фев.','мар.','апр.','май','июн.','июл.','авг.','сен.','окт.','ноя.','дек.'][span.month];
+      const monthLabel=b-a<label.length*type.month*.6?short:label;
+      measure.font='400 '+type.month+'px Arial';
+      const monthFont=Math.min(type.month,type.month*(b-a)/Math.max(1,measure.measureText(monthLabel).width));
+      append('text',{x:(a+b)/2,y:at+depth+type.month+4*scale,'text-anchor':'middle',fill:'#a6a6af','font-size':monthFont,'font-weight':400,'data-month':span.month+1},monthLabel);
+    });
+    rows.forEach((week,i)=>append('rect',{x:left+i*slot,y:top-29*scale,width:slot,height:ph+weekOffset+33*scale,fill:'transparent','data-week':visible[i],style:'cursor:pointer'}));
+    if(revealSelection){const start=left+position*slot,end=start+slot;if(start<viewport.scrollLeft)viewport.scrollLeft=Math.max(0,start-left);else if(end>viewport.scrollLeft+viewport.clientWidth)viewport.scrollLeft=end-viewport.clientWidth+right;revealSelection=false;}
+  }
+  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
+  function hideTooltip(){$('tooltip').hidden=true;}
+  function showTooltip(index,event){
+    if(!shown.housing&&!shown.nonresidential){hideTooltip();return;}
+    const week=current.weeks[index],tip=$('tooltip');tip.replaceChildren();const strong=document.createElement('strong');strong.textContent=range(week)+' · '+week.week+'-я неделя';tip.appendChild(strong);
+    for(const definition of definitions.filter(d=>d.id==='total'?(shown.housing&&shown.nonresidential):shown[d.id])){const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=definition.label;value.textContent=thousand.format(series[definition.id].weeks[index].weekM2/1000);line.style.color=definition.color;line.append(label,value);tip.appendChild(line);}
+    const note=document.createElement('small');note.textContent='тыс. м²'+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');tip.appendChild(note);tip.hidden=false;
+    const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(0,Math.min(event.clientX-box.left+16,box.width-tip.offsetWidth))+'px';tip.style.top=Math.max(0,Math.min(event.clientY-box.top-10,box.height-tip.offsetHeight))+'px';
+  }
+    function validate(data){
+    if(data.schemaVersion!==3||data.housingIncludesMop!==true||typeof data.renovationFlagAvailable!=='boolean'||!Array.isArray(data.years)||!data.years.length||!Array.isArray(data.metrics)||data.metrics.length!==3)throw new Error('В файле нет недельных данных.');
+    for(const year of data.years){
+      for(const metric of data.metrics){const series=data.series[String(year)]?.[metric.id];if(!series?.weeks?.length)throw new Error('Неполный набор недель.');let sum=0;for(const week of series.weeks){sum+=week.weekM2;if(!Number.isFinite(week.weekM2)||!Number.isFinite(week.cumulativeM2)||Math.abs(sum-week.cumulativeM2)>.02)throw new Error('Нарушена сверка недельного и накопленного ввода.');}}
+      const all=data.series[String(year)],running={living:0,renovation:0,renovationLiving:0};
+      for(let i=0;i<all.total.weeks.length;i++){
+        const total=all.total.weeks[i],housing=all.housing.weeks[i],nonres=all.nonresidential.weeks[i];
+        if(!housing||!nonres||housing.id!==total.id||nonres.id!==total.id||Math.abs(total.weekM2-housing.weekM2-nonres.weekM2)>.02)throw new Error('Не сходятся жильё, нежильё и общий ввод.');
+        for(const key of ['living','renovation','renovationLiving']){
+          const value=housing[key+'WeekM2'],cumulative=housing[key+'CumulativeM2'];
+          if(key!=='living'&&!data.renovationFlagAvailable){if(value!==null||cumulative!==null)throw new Error('Нет подтверждения признака реновации.');continue;}
+          running[key]+=value;
+          if(!Number.isFinite(value)||!Number.isFinite(cumulative)||Math.abs(running[key]-cumulative)>.02)throw new Error('Нарушена сверка структуры жилья и реновации.');
+        }
+      }
+    }
+    return data;
+  }
+  function installPayload(data,preserve=false){
+    const next=validate(data);
+    const old=preserve&&current?{year:Number($('year').value),week:current.weeks[selected].id,
+      first:Number($('month-from').value),last:Number($('month-to').value),
+      followEnd:Number($('month-to').value)===Number(current.weeks[current.weeks.length-1].end.slice(5,7)),
+      followWeek:Number($('year').value)===Math.max(...payload.years)&&selected===current.weeks.length-1}:null;
+    payload=next;$('year').replaceChildren();payload.years.forEach(year=>option($('year'),year,year));
+    $('year').value=String(old&&!old.followWeek&&payload.years.includes(old.year)?old.year:Math.max(...payload.years));
+    $('source-date').textContent=date(payload.sourceDate);loadYear();
+    if(old){
+      const last=Number(current.weeks[current.weeks.length-1].end.slice(5,7));
+      $('month-from').value=String(Math.min(old.first,last));
+      $('month-to').value=String(old.followEnd?last:Math.max(Math.min(old.last,last),Math.min(old.first,last)));
+      selected=old.followWeek?current.weeks.length-1:current.weeks.findIndex(week=>week.id===old.week);
+      applyRange();
+    }
+  }
+  try{
+    installPayload(JSON.parse($('weekly-data').textContent));
+    window.addEventListener('weekly-screen-data',event=>{try{installPayload(event.detail.payload,true);event.detail.accepted=true;}catch(error){console.warn('Invalid weekly publication:',error.message);}});
+    document.querySelectorAll('[data-toggle-category]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.toggleCategory;shown[id]=!shown[id];applyVisibility();}));
+    $('year').addEventListener('change',loadYear);$('week').addEventListener('change',()=>updateSelection(Number($('week').value)));
+    $('month-from').addEventListener('change',()=>{if(Number($('month-from').value)>Number($('month-to').value))$('month-to').value=$('month-from').value;applyRange();});
+    $('month-to').addEventListener('change',()=>{if(Number($('month-to').value)<Number($('month-from').value))$('month-from').value=$('month-to').value;applyRange();});
+    $('whole-year').addEventListener('click',()=>{$('month-from').value='1';$('month-to').value=String(Number(current.weeks[current.weeks.length-1].end.slice(5,7)));applyRange();});
+    $('plot').addEventListener('pointermove',event=>{const target=event.target.closest('[data-week]');if(target)showTooltip(Number(target.getAttribute('data-week')),event);else hideTooltip();});$('plot').addEventListener('pointerleave',hideTooltip);
+    $('plot').addEventListener('click',event=>{const target=event.target.closest('[data-week]');if(target)updateSelection(Number(target.getAttribute('data-week')));});
+    $('plot').addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const position=visible.indexOf(selected),next=event.key==='Home'?0:event.key==='End'?visible.length-1:Math.max(0,Math.min(visible.length-1,position+(event.key==='ArrowRight'?1:-1)));updateSelection(visible[next]);}});
+    $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{$('status').hidden=false;$('status').textContent='Для полноэкранного режима нажмите F11';}});
+    new ResizeObserver(schedule).observe($('plot'));window.addEventListener('resize',schedule);loadYear();
+  }catch(error){const message=document.createElement('p');message.className='error';message.setAttribute('role','alert');message.textContent='Не удалось открыть экран: '+error.message;$('screen').replaceChildren(message);}
+})();
+</script>
+<script type="application/json" id="screen-publication">__SCREEN_PUBLICATION__</script>
+<script src="/refresh.js" defer></script>
+</body>
+</html>

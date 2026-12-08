@@ -152,7 +152,8 @@ class WeeklyHourlyTests(unittest.TestCase):
             self.assertEqual(live, (saved / "index.html").read_text(encoding="utf-8"))
             embedded = json.loads(re.search(r'id="weekly-data">(.*?)</script>', live).group(1))
             self.assertTrue(embedded["structure"]["available"])
-            self.assertEqual(embedded["structure"]["asOf"], "2026-12-07")
+            self.assertEqual(embedded["structure"]["asOf"], "2026-12-08")
+            self.assertEqual(embedded["structure"]["periodEnd"], "2026-12-07")
             self.assertEqual(embedded["structure"]["sourceDate"], embedded["sourceDate"])
             self.assertIn('id="structure-slide"', live)
 

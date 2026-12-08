@@ -97,12 +97,12 @@
         <article class="structure-stat"><h2>К АППГ</h2><div class="structure-big"><strong id="structure-yoy">—</strong></div><p id="structure-yoy-period"></p></article>
       </div>
       <div class="structure-panels">
-        <article class="structure-panel"><h2>Жильё</h2><p class="structure-caption">Общая площадь жилых объектов</p><div class="structure-headline"><span class="area"><span id="structure-housing-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-housing-change"></span></div><div class="structure-columns"><span>Структура площади</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-housing-rows"></div></article>
-        <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Отдельные нежилые объекты</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-nonres-rows"></div></article>
+        <article class="structure-panel"><h2>Жильё</h2><p class="structure-caption">Общая площадь, включая МОП</p><div class="structure-headline"><span class="area"><span id="structure-housing-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-housing-change"></span></div><div class="structure-columns"><span>Структура площади</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-housing-rows"></div></article>
+        <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Включая нежилые помещения в жилье</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли / помещения</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-nonres-rows"></div></article>
       </div>
       <div class="structure-foot">
         <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><p>Квартиры + ИЖС + прочие жилые объекты</p></article>
-        <article class="structure-stat"><h2>Всё нежильё</h2><div class="structure-big"><span><strong id="structure-allnonres-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-allnonres-change"></span></div><p id="structure-allnonres-caption"></p></article>
+        <article class="structure-stat"><h2>Отдельные нежилые объекты</h2><div class="structure-big"><span><strong id="structure-allnonres-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-allnonres-change"></span></div><p id="structure-allnonres-caption"></p></article>
       </div>
       <p class="structure-note" id="structure-note" hidden></p>
     </div>
@@ -139,12 +139,14 @@
       $(prefix+'-unit').textContent=millions?'млн м²':'тыс. м²';
     }
     const comparison=week.yearComparison;
-    const comparable=comparison?.status==='available'&&Number.isFinite(comparison.changePct);
+    const comparable=comparison?.status==='available'&&Number.isFinite(comparison.changePct)&&Number.isFinite(comparison.previousM2);
     const changeText=comparable?percent.format(comparison.changePct)+'%':'—';
     $('cumulative-yoy').textContent=changeText;
     $('cumulative-yoy').setAttribute('data-direction',changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral');
-    $('cumulative-yoy-period').textContent=comparable?'к АППГ':comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
+    const previousMillions=comparable&&Math.abs(comparison.previousM2)>=1e6;
+    $('cumulative-yoy-period').textContent=comparable?'к АППГ · '+number.format(comparison.previousM2/(previousMillions?1e6:1000))+(previousMillions?' млн м²':' тыс. м²'):comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
     $('cumulative-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
+    renderStructure(week.structure||(payload.structure?.schemaVersion===2&&payload.structure.asOf===week.end?payload.structure:undefined));
     $('tooltip').hidden=true;schedule();
   }
   function applyRange(){
@@ -292,24 +294,24 @@
     const note=document.createElement('small');note.textContent='тыс. м²'+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');tip.appendChild(note);tip.hidden=false;
     const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(0,Math.min(event.clientX-box.left+16,box.width-tip.offsetWidth))+'px';tip.style.top=Math.max(0,Math.min(event.clientY-box.top-10,box.height-tip.offsetHeight))+'px';
   }
-  const housingRows=[['mkd_total','МКД','major'],['mkd_residential','Квартиры','nested'],['mop','МОП','nested'],['nonres_in_housing','Нежильё в жилье','nested'],['izhs','ИЖС','major'],['other_housing','Прочие жилые объекты','']];
+  const housingRows=[['mkd_total','МКД','major'],['mkd_residential','Квартиры','nested'],['mop','МОП','nested'],['izhs','ИЖС','major'],['other_housing','Прочие жилые объекты','']];
   const sectorRows=[['offices','Офисы'],['social','Социальные объекты'],['warehouses','Склады'],['industrial','Промышленность'],['hotels','Гостиницы и апарт-отели'],['parking','Паркинги и автосервис'],['trade','Торговля и услуги'],['transport','Транспорт'],['other','Прочее']];
   function direction(node,text){node.setAttribute('data-direction',text.startsWith('+')?'positive':text.startsWith('-')?'negative':'neutral');}
   function validateStructure(value){
     if(value===undefined)return; // Older archived pages still open on the first screen.
-    if(value.schemaVersion!==1||typeof value.available!=='boolean'||!Array.isArray(value.rows)||!Array.isArray(value.notes)||!value.notes.every(note=>typeof note==='string'))throw new Error('Неверные данные структуры.');
+    if(value.schemaVersion!==2||typeof value.available!=='boolean'||!Array.isArray(value.rows)||!Array.isArray(value.notes)||!value.notes.every(note=>typeof note==='string'))throw new Error('Неверные данные структуры.');
     if(!value.available)return;
     const iso=stamp=>/^\d{4}-\d{2}-\d{2}$/.test(stamp)&&Number.isFinite(Date.parse(stamp+'T00:00:00Z'))&&new Date(stamp+'T00:00:00Z').toISOString().slice(0,10)===stamp;
-    if(!iso(value.asOf)||!iso(value.periodStart)||value.periodEnd!==value.asOf||new Date(value.asOf+'T00:00:00Z').getUTCDay()!==1||Date.parse(value.asOf)-Date.parse(value.periodStart)!==7*86400000||Number(value.asOf.slice(0,4))!==value.year||typeof value.renovationAvailable!=='boolean')throw new Error('Неверный период понедельник к понедельнику.');
-    if(value.sourceDate!==null&&(!iso(value.sourceDate)||Date.parse(value.sourceDate)<Date.parse(value.asOf)||Date.parse(value.sourceDate)-Date.parse(value.asOf)>=7*86400000))throw new Error('Понедельник не соответствует дате среза.');
+    if(!iso(value.asOf)||!iso(value.periodStart)||!iso(value.periodEnd)||new Date(value.periodEnd+'T00:00:00Z').getUTCDay()!==1||Date.parse(value.periodEnd)-Date.parse(value.periodStart)!==7*86400000||Date.parse(value.asOf)<Date.parse(value.periodEnd)||Date.parse(value.asOf)-Date.parse(value.periodEnd)>=7*86400000||Number(value.asOf.slice(0,4))!==value.year||typeof value.renovationAvailable!=='boolean')throw new Error('Неверный период понедельник к понедельнику.');
+    if(value.sourceDate!==null&&(!iso(value.sourceDate)||Date.parse(value.sourceDate)<Date.parse(value.asOf)))throw new Error('Итог позднее даты среза.');
     const rows=new Map(value.rows.map(row=>[row.id,row]));
-    const required=['total','housing_objects','nonres_objects','residential_area','nonres_total',...housingRows.map(row=>row[0]),...sectorRows.map(row=>row[0])];
+    const required=['total','housing_total','housing_objects','nonres_objects','nonres_in_housing','residential_area','nonres_total',...housingRows.map(row=>row[0]),...sectorRows.map(row=>row[0])];
     if(rows.size!==value.rows.length||required.some(id=>!rows.has(id)))throw new Error('Неполная структура ввода.');
     for(const row of rows.values())for(const field of ['cumulativeM2','changeM2','renovationM2','renovationChangeM2']){
       if(field.startsWith('renovation')&&!value.renovationAvailable){if(row[field]!==null)throw new Error('Нет признака реновации.');}
       else if(!Number.isFinite(row[field]))throw new Error('Неверная площадь структуры ввода.');
     }
-    const equations=[['total','housing_objects','nonres_objects'],['housing_objects','mkd_total','izhs','other_housing'],['mkd_total','mkd_residential','mop','nonres_in_housing'],['nonres_total','nonres_objects','nonres_in_housing'],['nonres_objects',...sectorRows.map(row=>row[0])]];
+    const equations=[['total','housing_total','nonres_total'],['housing_objects','housing_total','nonres_in_housing'],['housing_total','mkd_total','izhs','other_housing'],['mkd_total','mkd_residential','mop'],['nonres_total','nonres_objects','nonres_in_housing'],['nonres_objects',...sectorRows.map(row=>row[0])]];
     for(const field of ['cumulativeM2','changeM2',...(value.renovationAvailable?['renovationM2','renovationChangeM2']:[])])for(const [total,...parts] of equations){
       if(Math.abs(rows.get(total)[field]-parts.reduce((sum,id)=>sum+rows.get(id)[field],0))>.02)throw new Error('Не сходятся итоги структуры ввода.');
     }
@@ -336,10 +338,10 @@
     function changeLabel(node,amount,unit=true){
       const text=amount===null?'—':changeNumber.format(amount/1000);node.textContent=text+(unit&&amount!==null?' тыс. м²':'');direction(node,text);
     }
-    for(const [prefix,key] of [['housing','housing_objects'],['nonres','nonres_objects'],['living','residential_area'],['allnonres','nonres_total']]){
+    for(const [prefix,key] of [['housing','housing_total'],['nonres','nonres_total'],['living','residential_area'],['allnonres','nonres_objects']]){
       const row=rows.get(key);$('structure-'+prefix+'-value').textContent=million(row.cumulativeM2);changeLabel($('structure-'+prefix+'-change'),row.changeM2);
     }
-    $('structure-allnonres-caption').textContent=million(rows.get('nonres_objects').cumulativeM2)+' отдельно + '+million(rows.get('nonres_in_housing').cumulativeM2)+' внутри жилья, млн м²';
+    $('structure-allnonres-caption').textContent='Без нежилых помещений в жилых объектах';
     const add=(parent,tag,className,text)=>{const node=document.createElement(tag);node.className=className;node.textContent=text;parent.appendChild(node);return node;};
     function tableRow(parent,row,label,kind='',renovation=false){
       const node=add(parent,'div','structure-row '+kind+(renovation?' renovation':''),'');node.setAttribute('data-structure-row',row.id+(renovation?'-renovation':''));
@@ -348,7 +350,7 @@
       changeLabel(add(node,'span','structure-change',''),renovation?row.renovationChangeM2:row.changeM2,false);
     }
     $('structure-housing-rows').replaceChildren();$('structure-nonres-rows').replaceChildren();
-    tableRow($('structure-housing-rows'),rows.get('housing_objects'),'из них — Реновация','',true);
+    tableRow($('structure-housing-rows'),rows.get('housing_total'),'из них — Реновация','',true);
     for(const [key,label,kind] of housingRows){
       const row=rows.get(key);
       if(key==='other_housing'&&row.cumulativeM2===0&&row.changeM2===0)continue;
@@ -356,6 +358,8 @@
       if(['mkd_total','mkd_residential','mop','nonres_in_housing'].includes(key))tableRow($('structure-housing-rows'),row,'из них — Реновация',kind,true);
     }
     for(const [key,label] of sectorRows)tableRow($('structure-nonres-rows'),rows.get(key),label);
+    tableRow($('structure-nonres-rows'),rows.get('nonres_in_housing'),'Нежильё в жилье','major');
+    tableRow($('structure-nonres-rows'),rows.get('nonres_in_housing'),'из них — Реновация','',true);
     $('structure-note').textContent=value.notes.join(' ');$('structure-note').hidden=value.notes.length===0;
   }
   let slideIndex=0,rotationTimer=0,rotating=true;
@@ -379,6 +383,10 @@
           running[key]+=value;
           if(!Number.isFinite(value)||!Number.isFinite(cumulative)||Math.abs(running[key]-cumulative)>.02)throw new Error('Нарушена сверка структуры жилья и реновации.');
         }
+        if(total.structure){
+          validateStructure(total.structure);const rows=new Map(total.structure.rows.map(row=>[row.id,row]));
+          if(!total.structure.available||total.structure.asOf!==total.end||total.structure.year!==Number(year)||[['total',total],['housing_total',housing],['nonres_total',nonres]].some(([key,part])=>Math.abs(rows.get(key).cumulativeM2-part.cumulativeM2)>.02))throw new Error('Данные двух экранов не совпадают.');
+        }
       }
     }
     validateStructure(data.structure);return data;
@@ -399,7 +407,6 @@
       selected=old.followWeek?current.weeks.length-1:current.weeks.findIndex(week=>week.id===old.week);
       applyRange();
     }
-    renderStructure(next.structure);
   }
   try{
     installPayload(JSON.parse($('weekly-data').textContent));

@@ -33,30 +33,36 @@ class MondayStructureTests(unittest.TestCase):
             row(date(2026, 12, 7), nonres=80, industry="Административно-деловые объекты"),
             row(date(2026, 12, 7), nonres=40, industry="Школы и ДОУ"),
             row(date(2026, 12, 7), nonres=7, industry="Неизвестная отрасль"),
-            row(date(2026, 12, 8), nonres=900, industry="Склады"),  # next incomplete interval excluded
+            row(date(2026, 12, 8), nonres=900, industry="Склады"),  # included in YTD, outside closed Monday delta
             row(date(2025, 12, 7), housing=200),
         ])
         structure = data["structure"]
         values = {r["id"]: r for r in structure["rows"]}
-        self.assertEqual(structure["asOf"], "2026-12-07")
+        self.assertEqual(structure["asOf"], "2026-12-08")
+        self.assertEqual(structure["periodEnd"], "2026-12-07")
         self.assertEqual(structure["periodStart"], "2026-11-30")
-        self.assertEqual(values["total"]["cumulativeM2"], 542)
+        self.assertEqual(values["total"]["cumulativeM2"], 1442)
         self.assertEqual(values["total"]["changeM2"], 422)
         for field in ("cumulativeM2", "changeM2", "renovationM2", "renovationChangeM2"):
             val = lambda key: values[key][field]
             self.assertAlmostEqual(val("total"), val("housing_objects") + val("nonres_objects"))
-            self.assertAlmostEqual(val("housing_objects"), val("mkd_total") + val("izhs") + val("other_housing"))
-            self.assertAlmostEqual(val("mkd_total"), val("mkd_residential") + val("mop") + val("nonres_in_housing"))
+            self.assertAlmostEqual(val("housing_objects"), val("housing_total") + val("nonres_in_housing"))
+            self.assertAlmostEqual(val("total"), val("housing_total") + val("nonres_total"))
+            self.assertAlmostEqual(val("housing_total"), val("mkd_total") + val("izhs") + val("other_housing"))
+            self.assertAlmostEqual(val("mkd_total"), val("mkd_residential") + val("mop"))
             self.assertAlmostEqual(val("nonres_total"), val("nonres_objects") + val("nonres_in_housing"))
         self.assertEqual(values["housing_objects"]["renovationM2"], 280)
         self.assertEqual(values["offices"]["changeM2"], 80)
         self.assertEqual(values["social"]["changeM2"], 40)
         self.assertEqual(values["other"]["changeM2"], 7)
         self.assertEqual(values["warehouses"]["changeM2"], 0)
-        self.assertAlmostEqual(structure["yearComparison"]["changePct"], 171)
-        # Compare with first slide's actual weekly series through the same date.
-        all_weeks = data["series"]["2026"]["total"]["weeks"]
-        self.assertEqual(sum(w["weekM2"] for w in all_weeks if w["end"] <= "2026-12-06") + 172, 542)
+        self.assertAlmostEqual(structure["yearComparison"]["changePct"], 621)
+        for metrics in data["series"].values():
+            for index, week in enumerate(metrics["total"]["weeks"]):
+                parts = {r["id"]: r for r in week["structure"]["rows"]}
+                self.assertEqual(week["structure"]["asOf"], week["end"])
+                for key, metric in (("total", "total"), ("housing_total", "housing"), ("nonres_total", "nonresidential")):
+                    self.assertAlmostEqual(parts[key]["cumulativeM2"], metrics[metric]["weeks"][index]["cumulativeM2"])
         self.assertNotIn("secret-object", json.dumps(structure))
         self.assertNotIn("secret-permit", json.dumps(structure))
 
@@ -77,21 +83,27 @@ class MondayStructureTests(unittest.TestCase):
         self.assertFalse(structure["renovationAvailable"])
         self.assertTrue(all(r["renovationM2"] is None and r["renovationChangeM2"] is None for r in structure["rows"]))
 
-    def test_new_year_keeps_the_last_monday_in_its_actual_year(self):
+    def test_new_year_uses_selected_year_without_importing_prior_year_into_growth(self):
         structure = payload([row(date(2026, 12, 28), housing=50), row(date(2027, 1, 1), housing=100)], "20270101")["structure"]
-        self.assertEqual(structure["year"], 2026)
-        self.assertEqual(structure["asOf"], "2026-12-28")
-        self.assertEqual(next(r for r in structure["rows"] if r["id"] == "total")["cumulativeM2"], 50)
+        self.assertEqual(structure["year"], 2027)
+        self.assertEqual(structure["asOf"], "2027-01-01")
+        self.assertEqual(structure["periodEnd"], "2026-12-28")
+        total = next(r for r in structure["rows"] if r["id"] == "total")
+        self.assertEqual(total["cumulativeM2"], 100)
+        self.assertEqual(total["changeM2"], 0)
 
-    def test_no_dated_objects_before_the_monday_is_a_real_zero(self):
+    def test_after_monday_objects_update_ytd_without_changing_the_closed_week(self):
         structure = payload([row(date(2026, 12, 8), housing=100)])["structure"]
         self.assertTrue(structure["available"])
-        self.assertTrue(all(r["cumulativeM2"] == 0 and r["changeM2"] == 0 for r in structure["rows"]))
+        total = next(r for r in structure["rows"] if r["id"] == "total")
+        self.assertEqual(total["cumulativeM2"], 100)
+        self.assertTrue(all(r["changeM2"] == 0 for r in structure["rows"]))
 
-    def test_no_previous_year_at_the_first_days_of_january_is_unavailable_not_a_fake_zero(self):
+    def test_first_days_of_january_still_show_the_same_ytd_as_the_first_slide(self):
         structure = payload([row(date(2027, 1, 1), housing=100)], "20270101")["structure"]
-        self.assertFalse(structure["available"])
-        self.assertEqual(structure["rows"], [])
+        self.assertTrue(structure["available"])
+        self.assertEqual(structure["asOf"], "2027-01-01")
+        self.assertEqual(next(r for r in structure["rows"] if r["id"] == "total")["cumulativeM2"], 100)
 
 
 if __name__ == "__main__":

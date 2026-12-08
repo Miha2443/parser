@@ -1,91 +1,85 @@
-"""Aggregate-only Monday-to-Monday slide from the canonical weekly registry."""
+"""Selected-week structure using exactly the chart's dated classified areas."""
+from bisect import bisect_right
 from datetime import date, timedelta
 
 import pandas as pd
 
 from pipeline.commissioning_structure import NONRES_PATTERNS, STRUCTURE_LABELS
 from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, _date
-from pipeline.weekly_ytd import add_comparisons
 
 
 LABELS = dict(STRUCTURE_LABELS)
-LABELS["other_housing"] = "Прочие жилые объекты"
+LABELS.update(housing_total="Жильё, включая МОП", other_housing="Прочие жилые объекты")
 
 
 def build_structure(rv, series, source_date):
-    """Use (previous Monday, latest Monday], including the closing Monday.
+    """Attach one aggregate structure to each selectable chart week.
 
-    Totals use exactly the classified areas admitted by the weekly chart, without
-    substituting measured-only sums or making new estimates of missing areas.
-    No object identifiers or addresses leave this function.
+    Cumulative areas end on the selected week's end, exactly like slide one.
+    Changes retain the last closed (previous Monday, Monday] interval, shown
+    separately. Prefix sums keep hourly export linear in the registry size.
     """
-    cutoff = date.fromisoformat(source_date) if source_date else max(
-        date.fromisoformat(metrics["total"]["weeks"][-1]["end"]) for metrics in series.values())
-    end = cutoff - timedelta(days=cutoff.weekday())
-    start = end - timedelta(days=7)
-    year = end.year
-    result = {"schemaVersion": 1, "available": False, "year": year,
-              "sourceDate": source_date, "asOf": end.isoformat(),
-              "periodStart": start.isoformat(), "periodEnd": end.isoformat(),
-              "renovationAvailable": "Инвестор для Реновации" in rv, "rows": [], "notes": []}
-    if str(year) not in series:
-        result["notes"].append("Нет реестра за год последнего понедельника.")
-        return result
+    areas = rv[list(CATEGORIES.values())].apply(pd.to_numeric, errors="coerce")
+    areas = areas.replace([float('inf'), -float('inf')], 0).fillna(0)
+    living, mop, embedded, standalone = (areas[CATEGORIES[key]] for key in ("housing", "mop", "embedded", "standalone"))
+    text = lambda key: rv.get(key, pd.Series("", index=rv.index)).fillna("").astype(str).str.strip().str.casefold()
+    subtype = text("Подтип объекта")
+    mkd, izhs = subtype.eq("мкд"), subtype.eq("ижс")
+    housing = living + mop
+    values = pd.DataFrame({
+        "total": housing + embedded + standalone, "housing_total": housing,
+        "housing_objects": housing + embedded, "mkd_total": housing.where(mkd, 0),
+        "mkd_residential": living.where(mkd, 0), "mop": mop.where(mkd, 0),
+        "nonres_in_housing": embedded, "izhs": housing.where(izhs, 0),
+        "other_housing": housing.where(~mkd & ~izhs, 0), "residential_area": living,
+        "nonres_objects": standalone, "nonres_total": embedded + standalone,
+    }, index=rv.index)
+    assigned = pd.Series(False, index=rv.index)
+    industries = text("Отрасли")
+    for key, pattern in NONRES_PATTERNS:
+        mask = ~assigned & industries.str.contains(pattern, regex=True, na=False)
+        values[key] = standalone.where(mask, 0)
+        assigned |= mask
+    values["other"] = standalone.where(~assigned, 0)
+    keys = list(LABELS)
+    renovation_available = "Инвестор для Реновации" in rv
+    renovation = text("Инвестор для Реновации").eq("да")
     years = pd.to_numeric(rv[YEAR], errors="coerce")
     stamps = rv[DATE].map(_date)
-    in_year = years.eq(year)
-    dated = stamps.map(lambda stamp: stamp is not None and stamp.year == year and stamp <= end)
-    selected = rv.loc[in_year & dated].copy()
-    selected_dates = stamps.loc[selected.index]
-    areas = selected[list(CATEGORIES.values())].apply(pd.to_numeric, errors="coerce")
-    if not areas.map(lambda value: pd.notna(value) and float('-inf') < value < float('inf')).all().all():
-        raise ValueError("Monday structure contains a non-finite classified area")
-    selected[list(CATEGORIES.values())] = areas
-
-    def totals(frame):
-        column = lambda key: frame[CATEGORIES[key]]
-        sum_of = lambda values: float(values.sum())
-        subtype = frame.get("Подтип объекта", pd.Series("", index=frame.index)).fillna("").astype(str).str.strip().str.casefold()
-        mkd, izhs = subtype.eq("мкд"), subtype.eq("ижс")
-        living, mop, embedded, standalone = (column(key) for key in CATEGORIES)
-        housing = living + mop
-        values = {
-            "total": sum_of(housing + embedded + standalone),
-            "housing_objects": sum_of(housing + embedded),
-            "mkd_total": sum_of(housing[mkd]) + sum_of(embedded),
-            "mkd_residential": sum_of(living[mkd]), "mop": sum_of(mop[mkd]),
-            "nonres_in_housing": sum_of(embedded), "izhs": sum_of(housing[izhs]),
-            "other_housing": sum_of(housing[~mkd & ~izhs]),
-            "residential_area": sum_of(living), "nonres_objects": sum_of(standalone),
-            "nonres_total": sum_of(embedded + standalone),
-        }
-        industries = frame.get("Отрасли", pd.Series("", index=frame.index)).fillna("").astype(str).str.strip().str.casefold()
-        assigned = pd.Series(False, index=frame.index)
-        for key, pattern in NONRES_PATTERNS:
-            mask = ~assigned & industries.str.contains(pattern, regex=True, na=False)
-            values[key] = sum_of(standalone[mask])
-            assigned |= mask
-        values["other"] = sum_of(standalone[~assigned])
-        return values
-
-    current = totals(selected)
-    # Subtract cumulative Monday totals. Jan 1 clips the week at the year edge.
-    baseline = totals(selected.loc[selected_dates.map(lambda stamp: stamp <= start)])
-    renovation = renovation_baseline = None
-    if result["renovationAvailable"]:
-        mask = selected["Инвестор для Реновации"].fillna("").astype(str).str.strip().str.casefold().eq("да")
-        renovation = totals(selected.loc[mask])
-        renovation_baseline = totals(selected.loc[mask & selected_dates.map(lambda stamp: stamp <= start)])
-    for key, label in LABELS.items():
-        result["rows"].append({"id": key, "label": label, "cumulativeM2": current[key],
-                               "changeM2": current[key] - baseline[key],
-                               "renovationM2": renovation[key] if renovation is not None else None,
-                               "renovationChangeM2": renovation[key] - renovation_baseline[key] if renovation is not None else None})
-    comparison = {str(year): {"total": {"weeks": [{"end": end.isoformat(), "cumulativeM2": current["total"]}]}}}
-    add_comparisons(rv, comparison, source_date=source_date)
-    result["yearComparison"] = comparison[str(year)]["total"]["weeks"][0]["yearComparison"]
-    undated = rv.loc[in_year & stamps.map(lambda stamp: stamp is None or stamp.year != year), list(CATEGORIES.values())]
-    if undated.apply(pd.to_numeric, errors="coerce").fillna(0).ne(0).any().any():
-        result["notes"].append("Объекты без точной даты ввода не распределены по периодам.")
-    result["available"] = True
-    return result
+    for year, metrics in series.items():
+        year = int(year)
+        in_year = years.eq(year)
+        dated = stamps.map(lambda stamp: stamp is not None and stamp.year == year)
+        indices = sorted(rv.index[in_year & dated], key=lambda index: stamps.loc[index])
+        dates = [stamps.loc[index] for index in indices]
+        prefix = values.loc[indices, keys].cumsum().to_numpy().tolist()
+        reno_prefix = values.loc[indices, keys].mul(renovation.loc[indices], axis=0).cumsum().to_numpy().tolist()
+        zero = [0.0] * len(keys)
+        def through(boundary, *, reno=False):
+            position = bisect_right(dates, boundary)
+            return (reno_prefix if reno else prefix)[position - 1] if position else zero
+        notes = []
+        if areas.loc[in_year & ~dated].ne(0).any().any():
+            notes.append("Объекты без точной даты ввода не распределены по периодам.")
+        for position, week in enumerate(metrics["total"]["weeks"]):
+            end = date.fromisoformat(week["end"])
+            monday = end - timedelta(days=end.weekday())
+            start = monday - timedelta(days=7)
+            current, last, baseline = through(end), through(monday), through(start)
+            reno_current, reno_last, reno_baseline = through(end, reno=True), through(monday, reno=True), through(start, reno=True)
+            rows = [{"id": key, "label": LABELS[key], "cumulativeM2": float(current[i]),
+                     "changeM2": float(last[i] - baseline[i]),
+                     "renovationM2": float(reno_current[i]) if renovation_available else None,
+                     "renovationChangeM2": float(reno_last[i] - reno_baseline[i]) if renovation_available else None}
+                    for i, key in enumerate(keys)]
+            by_id = {row["id"]: row for row in rows}
+            for key, metric in (("total", "total"), ("housing_total", "housing"), ("nonres_total", "nonresidential")):
+                if abs(by_id[key]["cumulativeM2"] - metrics[metric]["weeks"][position]["cumulativeM2"]) > .02:
+                    raise ValueError("Structure differs from the selected weekly chart totals")
+            week["structure"] = {"schemaVersion": 2, "available": True, "year": year,
+                                 "sourceDate": source_date, "asOf": end.isoformat(),
+                                 "periodStart": start.isoformat(), "periodEnd": monday.isoformat(),
+                                 "renovationAvailable": renovation_available, "rows": rows, "notes": notes,
+                                 "yearComparison": week.get("yearComparison")}
+    latest = series[str(max(int(year) for year in series))]["total"]["weeks"][-1]
+    return latest["structure"]

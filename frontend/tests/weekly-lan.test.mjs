@@ -47,25 +47,35 @@ function screen(data=payload(),width=1920,height=650){
   return{nodes,toggles,timers,rotate(){const [id,timer]=timers.entries().next().value;timers.delete(id);timer.fn();},draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
 }
 
-function structureFixture(){
-  const amounts={total:[1200000,200000],housing_objects:[900000,150000],mkd_total:[850000,140000],mkd_residential:[600000,100000],mop:[200000,30000],nonres_in_housing:[50000,10000],izhs:[50000,10000],other_housing:[0,0],residential_area:[650000,110000],nonres_objects:[300000,50000],nonres_total:[350000,60000],offices:[200000,40000],social:[100000,10000],warehouses:[0,0],industrial:[0,0],hotels:[0,0],parking:[0,0],trade:[0,0],transport:[0,0],other:[0,0]};
-  return{schemaVersion:1,available:true,year:2026,sourceDate:'2026-09-08',asOf:'2026-09-07',periodStart:'2026-08-31',periodEnd:'2026-09-07',renovationAvailable:true,notes:[],
-    yearComparison:{status:'available',currentM2:1200000,previousM2:1000000,previousEnd:'2025-09-07',changePct:20},
-    rows:Object.entries(amounts).map(([id,[cumulativeM2,changeM2]])=>({id,label:id,cumulativeM2,changeM2,renovationM2:cumulativeM2/2,renovationChangeM2:changeM2/2}))};
+function withStructure(data){
+  const amounts={total:300000,housing_total:240000,housing_objects:260000,mkd_total:220000,mkd_residential:160000,mop:60000,nonres_in_housing:20000,izhs:20000,other_housing:0,residential_area:180000,nonres_objects:40000,nonres_total:60000,offices:25000,social:15000,warehouses:0,industrial:0,hotels:0,parking:0,trade:0,transport:0,other:0};
+  const weeks=data.series[2026].total.weeks;data.sourceDate=weeks.at(-1).end;
+  for(const week of weeks){
+    const monday=new Date(week.end+'T00:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+    const previous=new Date(monday);previous.setUTCDate(previous.getUTCDate()-7);
+    const fraction=week.cumulativeM2/300000;
+    week.structure={schemaVersion:2,available:true,year:2026,sourceDate:data.sourceDate,asOf:week.end,periodStart:previous.toISOString().slice(0,10),periodEnd:monday.toISOString().slice(0,10),renovationAvailable:true,notes:[],
+      yearComparison:{status:'available',currentM2:week.cumulativeM2,previousM2:week.cumulativeM2/1.2,previousEnd:'2025'+week.end.slice(4),changePct:20},
+      rows:Object.entries(amounts).map(([id,base])=>{const cumulativeM2=base*fraction,changeM2=cumulativeM2*2/3;return{id,label:id,cumulativeM2,changeM2,renovationM2:cumulativeM2/2,renovationChangeM2:changeM2/2};})};
+  }
+  data.structure=weeks.at(-1).structure;return data;
 }
 
 test('two slides alternate once a minute, preserve weekly selections and support pause/manual navigation',()=>{
-  const data=payload();data.structure=structureFixture();const view=screen(data),n=view.nodes;
+  const data=withStructure(payload());const view=screen(data),n=view.nodes;
   assert.equal(view.timers.size,1);assert.equal([...view.timers.values()][0].delay,60000);
-  n['whole-year'].handlers.click();n.week.value='0';n.week.handlers.change();
+  assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);
   view.rotate();assert.equal(n['weekly-slide'].hidden,true);assert.equal(n['structure-slide'].hidden,false);
   assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(n['screen-title'].textContent,'Ввод недвижимости в Москве');
-  assert.equal(n['structure-total-value'].textContent,'1,20');assert.equal(n['structure-total-unit'].textContent,'млн м²');
+  assert.equal(n['structure-total-value'].textContent,'300,00');assert.equal(n['structure-total-unit'].textContent,'тыс. м²');
   assert.equal(n['structure-growth-value'].textContent,'+200,00');assert.equal(n['structure-growth-unit'].textContent,'тыс. м²');
   assert.equal(n['structure-yoy'].textContent,'+20,0%');assert.equal(n['structure-yoy'].getAttribute('data-direction'),'positive');
-  assert.equal(n['structure-window'].textContent,'31.08 → 07.09.2026 · пн к пн');
-  assert.equal(n['structure-housing-rows'].children.length,10);assert.equal(n['structure-nonres-rows'].children.length,9);
+  assert.equal(n['structure-window'].textContent,'24.08 → 31.08.2026 · пн к пн');
+  assert.equal(n['structure-housing-rows'].children.length,8);assert.equal(n['structure-nonres-rows'].children.length,11);
+  assert.equal(n['structure-housing-value'].textContent,'0,24');assert.equal(n['structure-nonres-value'].textContent,'0,06');
   view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);
+  n['whole-year'].handlers.click();n.week.value='0';n.week.handlers.change();
+  assert.equal(n['structure-total-value'].textContent,'100,00');assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);
   assert.equal(n.week.value,'0');assert.equal(n['month-from'].value,'1');
   n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,0);assert.equal(n['slide-autoplay'].getAttribute('aria-pressed'),'false');
   n['slide-next'].handlers.click();assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(view.timers.size,0);
@@ -73,18 +83,22 @@ test('two slides alternate once a minute, preserve weekly selections and support
 });
 
 test('hourly refresh updates both slides atomically without resetting rotation, with missing renovation shown as unknown',()=>{
-  const data=payload();data.structure=structureFixture();const view=screen(data),n=view.nodes;view.rotate();
+  const data=withStructure(payload());const view=screen(data),n=view.nodes;view.rotate();
   const timer=[...view.timers.keys()][0];
-  const next=payload(3);next.structure=structureFixture();
-  for(const row of next.structure.rows){row.cumulativeM2*=2;row.changeM2*=2;row.renovationM2=null;row.renovationChangeM2=null;}
-  next.structure.renovationAvailable=false;Object.assign(next.structure.yearComparison,{currentM2:2400000,changePct:140});
-  assert.equal(view.update(next),true);assert.equal(n['structure-total-value'].textContent,'2,40');
-  assert.equal(n['weekly-value'].textContent,'300,00');assert.equal(n['structure-yoy'].textContent,'+140,0%');
+  const next=withStructure(payload(3));
+  for(const week of next.series[2026].total.weeks){week.structure.renovationAvailable=false;for(const row of week.structure.rows){row.renovationM2=null;row.renovationChangeM2=null;}}
+  assert.equal(view.update(next),true);assert.equal(n['structure-total-value'].textContent,'600,00');
+  assert.equal(n['weekly-value'].textContent,'300,00');assert.equal(n['structure-yoy'].textContent,'+20,0%');
   assert.equal(n['structure-slide'].hidden,false);assert.equal([...view.timers.keys()][0],timer);
-  const renovation=n['structure-housing-rows'].children.find(row=>row.getAttribute('data-structure-row')==='housing_objects-renovation');
+  const renovation=n['structure-housing-rows'].children.find(row=>row.getAttribute('data-structure-row')==='housing_total-renovation');
   assert.equal(renovation.children[1].textContent,'—');assert.equal(renovation.children[2].textContent,'—');
   const invalid=structuredClone(next);invalid.structure.rows.find(row=>row.id==='total').cumulativeM2++;
-  assert.equal(view.update(invalid),false);assert.equal(n['structure-total-value'].textContent,'2,40');assert.equal(n['weekly-value'].textContent,'300,00');
+  assert.equal(view.update(invalid),false);assert.equal(n['structure-total-value'].textContent,'600,00');assert.equal(n['weekly-value'].textContent,'300,00');
+  const mismatch=structuredClone(next);
+  for(const row of mismatch.structure.rows)row.cumulativeM2*=2;
+  mismatch.structure.yearComparison.currentM2*=2;mismatch.structure.yearComparison.previousM2*=2;
+  assert.equal(view.update(mismatch),false,'internally consistent structure must still match slide one');
+  assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);
 });
 
 test('daily data updates totals and follows the latest week without losing the month range or hidden category',()=>{
@@ -123,11 +137,11 @@ test('only total-area cards remain, cumulative comes first, and units switch at 
 test('cumulative card shows signed calendar-YTD comparison and no chart subtitle',()=>{
   assert.doesNotMatch(html,/id="chart-period"/);
   for(const [change,text,direction] of [[50,'+50,0%','positive'],[-20,'-20,0%','negative'],[0,'0,0%','neutral'],[.01,'0,0%','neutral'],[-.01,'0,0%','neutral']]){
-    const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'available',year:2025,previousEnd:'2025-09-06',changePct:change};
+    const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'available',year:2025,previousEnd:'2025-09-06',previousM2:10000000,changePct:change};
     const view=screen(data);
     assert.equal(view.nodes['cumulative-yoy'].textContent,text);
     assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),direction);
-    assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ');
+    assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ · 10,00 млн м²');
     assert.equal(view.nodes['cumulative-yoy-period'].getAttribute('title'),'Аналогичный период прошлого года: 01.01–06.09.2025');
     view.nodes['whole-year'].handlers.click();view.nodes.week.value='0';view.nodes.week.handlers.change();
     assert.equal(view.nodes['cumulative-yoy'].textContent,'—','stale percentage survived week selection');
@@ -137,9 +151,10 @@ test('cumulative card shows signed calendar-YTD comparison and no chart subtitle
   const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'zero_base',year:2025,changePct:null};
   const view=screen(data);assert.equal(view.nodes['cumulative-yoy'].textContent,'—');
   assert.equal(view.nodes['cumulative-yoy-period'].textContent,'За аналогичный период 2025 года — 0 м²');
-  const next=payload(3);next.series[2026].total.weeks[2].yearComparison={status:'available',year:2025,previousEnd:'2025-09-13',changePct:12.34};
+  const next=payload(3);next.series[2026].total.weeks[2].yearComparison={status:'available',year:2025,previousEnd:'2025-09-13',previousM2:123456,changePct:12.34};
   assert.equal(view.update(next),true);assert.equal(view.nodes['cumulative-yoy'].textContent,'+12,3%');
   assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),'positive');
+  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ · 123,46 тыс. м²');
 });
 
 function fullYear(){

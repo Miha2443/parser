@@ -12,6 +12,14 @@ CONFIRMED_RECONSTRUCTION_PERMITS = frozenset({"77-01-012565-2025"})
 # Approved reverse 58% rule for the missing living area at Сосинская, 43.
 CONFIRMED_LIVING_AREA_ESTIMATE_PERMITS = frozenset({"77-04-012421-2025"})
 
+NONRES_PATTERNS = (
+    ("offices", "административно|делов"),
+    ("social", "доу|школ|образоват|лечеб|социально|спортив|культур|культов"),
+    ("warehouses", "склад"), ("industrial", "промышлен|производ"),
+    ("hotels", "гостиниц|апарт"), ("parking", "гараж|паркинг|автомой|автосервис"),
+    ("trade", "торгов"), ("transport", "транспорт|метро|дорог"),
+)
+
 
 STRUCTURE_LABELS = (
     ("total", "Общий ввод недвижимости"), ("housing_objects", "Жильё"),
@@ -124,11 +132,7 @@ def _values(selected, *, known=False):
               "nonres_objects": area(standalone, "category_нежилое_отдельное", ("Общая площадь",))}
     result["nonres_total"] = _add(result["nonres_objects"], embedded, known=known)
     assigned = pd.Series(False, index=selected.index)
-    for key, pattern in (("offices", "административно|делов"),
-                         ("social", "доу|школ|образоват|лечеб|социально|спортив|культур|культов"),
-                         ("warehouses", "склад"), ("industrial", "промышлен|производ"),
-                         ("hotels", "гостиниц|апарт"), ("parking", "гараж|паркинг|автомой|автосервис"),
-                         ("trade", "торгов"), ("transport", "транспорт|метро|дорог")):
+    for key, pattern in NONRES_PATTERNS:
         mask = ~residential & ~assigned & industries.str.contains(pattern, regex=True, na=False)
         result[key] = area(selected[mask], "category_нежилое_отдельное", ("Общая площадь",))
         assigned |= mask

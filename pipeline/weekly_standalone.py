@@ -14,6 +14,7 @@ from pipeline.data_access import DataAccess, DataContext
 from pipeline import weekly_commissioning as weekly
 from pipeline.renovation import renovation_rows
 from pipeline.weekly_ytd import add_comparisons
+from pipeline.weekly_structure import build_structure
 
 
 TEMPLATE = Path(__file__).with_name("templates") / "weekly_standalone.html"
@@ -67,6 +68,7 @@ def build_payload(data, *, generated_at=None):
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sourceDate": source_date,
         "region": "Москва", "years": options["years"], "metrics": options["metrics"], "series": series,
+        "structure": build_structure(rv, series, source_date),
     }
 
 

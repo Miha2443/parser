@@ -22,6 +22,7 @@ function payload(count=2,year=2026){
 }
 function screen(data=payload(),width=1920,height=650){
   let pendingDraw=null;
+  const timers=new Map();let timerId=0;
   class Element{
     constructor(tag='div'){this.tag=tag;this.children=[];this.handlers={};this.attributes={};this.value='';this._text='';this.style={};this.hidden=false;this.clientWidth=width;this.clientHeight=height;this.scrollLeft=0;}
     set textContent(value){this._text=String(value);this.children=[];}
@@ -40,10 +41,51 @@ function screen(data=payload(),width=1920,height=650){
   const document={getElementById:id=>nodes[id],createElement:tag=>tag==='canvas'?{getContext:()=>({font:'',measureText(text){const font=Number(/([\d.]+)px/.exec(this.font)?.[1]||14);return{width:String(text).length*font*.57};}})}:new Element(tag),createElementNS:(_,tag)=>new Element(tag),body:{classList:{contains:()=>true}},
     querySelectorAll:selector=>selector==='[data-toggle-category]'?toggles:[],querySelector:()=>key};
   runInNewContext(script,{document,window:{innerWidth:width,addEventListener:(name,fn)=>{handlers[name]=fn;}},Intl,Date,
+    setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id),
     requestAnimationFrame:fn=>{pendingDraw=fn;return 1;},cancelAnimationFrame(){pendingDraw=null;},ResizeObserver:class{observe(){}},console:{warn(){}},
   });
-  return{nodes,toggles,draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
+  return{nodes,toggles,timers,rotate(){const [id,timer]=timers.entries().next().value;timers.delete(id);timer.fn();},draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
 }
+
+function structureFixture(){
+  const amounts={total:[1200000,200000],housing_objects:[900000,150000],mkd_total:[850000,140000],mkd_residential:[600000,100000],mop:[200000,30000],nonres_in_housing:[50000,10000],izhs:[50000,10000],other_housing:[0,0],residential_area:[650000,110000],nonres_objects:[300000,50000],nonres_total:[350000,60000],offices:[200000,40000],social:[100000,10000],warehouses:[0,0],industrial:[0,0],hotels:[0,0],parking:[0,0],trade:[0,0],transport:[0,0],other:[0,0]};
+  return{schemaVersion:1,available:true,year:2026,sourceDate:'2026-09-08',asOf:'2026-09-07',periodStart:'2026-08-31',periodEnd:'2026-09-07',renovationAvailable:true,notes:[],
+    yearComparison:{status:'available',currentM2:1200000,previousM2:1000000,previousEnd:'2025-09-07',changePct:20},
+    rows:Object.entries(amounts).map(([id,[cumulativeM2,changeM2]])=>({id,label:id,cumulativeM2,changeM2,renovationM2:cumulativeM2/2,renovationChangeM2:changeM2/2}))};
+}
+
+test('two slides alternate once a minute, preserve weekly selections and support pause/manual navigation',()=>{
+  const data=payload();data.structure=structureFixture();const view=screen(data),n=view.nodes;
+  assert.equal(view.timers.size,1);assert.equal([...view.timers.values()][0].delay,60000);
+  n['whole-year'].handlers.click();n.week.value='0';n.week.handlers.change();
+  view.rotate();assert.equal(n['weekly-slide'].hidden,true);assert.equal(n['structure-slide'].hidden,false);
+  assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(n['screen-title'].textContent,'Ввод недвижимости в Москве');
+  assert.equal(n['structure-total-value'].textContent,'1,20');assert.equal(n['structure-total-unit'].textContent,'млн м²');
+  assert.equal(n['structure-growth-value'].textContent,'+200,00');assert.equal(n['structure-growth-unit'].textContent,'тыс. м²');
+  assert.equal(n['structure-yoy'].textContent,'+20,0%');assert.equal(n['structure-yoy'].getAttribute('data-direction'),'positive');
+  assert.equal(n['structure-window'].textContent,'31.08 → 07.09.2026 · пн к пн');
+  assert.equal(n['structure-housing-rows'].children.length,10);assert.equal(n['structure-nonres-rows'].children.length,9);
+  view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);
+  assert.equal(n.week.value,'0');assert.equal(n['month-from'].value,'1');
+  n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,0);assert.equal(n['slide-autoplay'].getAttribute('aria-pressed'),'false');
+  n['slide-next'].handlers.click();assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(view.timers.size,0);
+  n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,1);assert.equal([...view.timers.values()][0].delay,60000);
+});
+
+test('hourly refresh updates both slides atomically without resetting rotation, with missing renovation shown as unknown',()=>{
+  const data=payload();data.structure=structureFixture();const view=screen(data),n=view.nodes;view.rotate();
+  const timer=[...view.timers.keys()][0];
+  const next=payload(3);next.structure=structureFixture();
+  for(const row of next.structure.rows){row.cumulativeM2*=2;row.changeM2*=2;row.renovationM2=null;row.renovationChangeM2=null;}
+  next.structure.renovationAvailable=false;Object.assign(next.structure.yearComparison,{currentM2:2400000,changePct:140});
+  assert.equal(view.update(next),true);assert.equal(n['structure-total-value'].textContent,'2,40');
+  assert.equal(n['weekly-value'].textContent,'300,00');assert.equal(n['structure-yoy'].textContent,'+140,0%');
+  assert.equal(n['structure-slide'].hidden,false);assert.equal([...view.timers.keys()][0],timer);
+  const renovation=n['structure-housing-rows'].children.find(row=>row.getAttribute('data-structure-row')==='housing_objects-renovation');
+  assert.equal(renovation.children[1].textContent,'—');assert.equal(renovation.children[2].textContent,'—');
+  const invalid=structuredClone(next);invalid.structure.rows.find(row=>row.id==='total').cumulativeM2++;
+  assert.equal(view.update(invalid),false);assert.equal(n['structure-total-value'].textContent,'2,40');assert.equal(n['weekly-value'].textContent,'300,00');
+});
 
 test('daily data updates totals and follows the latest week without losing the month range or hidden category',()=>{
   const view=screen(),n=view.nodes;

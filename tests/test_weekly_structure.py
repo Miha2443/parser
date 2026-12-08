@@ -1,0 +1,98 @@
+"""Closed Monday intervals, reconciled structure and private aggregate export."""
+from datetime import date
+import json
+import unittest
+
+import pandas as pd
+
+from pipeline.weekly_standalone import build_payload
+
+
+def row(stamp, *, housing=0, mop=0, embedded=0, nonres=0, subtype="МКД", industry="Жилые объекты", renovation="нет"):
+    return {"Год ввода по Мосстату": stamp.year, "Дата ввода по Мосстату": stamp,
+            "category_жилое": housing, "category_моп": mop, "category_нежилое_в_жилом": embedded,
+            "category_нежилое_отдельное": nonres, "Подтип объекта": subtype, "Отрасли": industry,
+            "Инвестор для Реновации": renovation, "source_file": "monitoring_2_0_20261208.xlsx",
+            "Адрес": "secret-object-address", "№ РВ": "secret-permit"}
+
+
+def payload(rows, source="20261208"):
+    frame = pd.DataFrame(rows)
+    frame["source_file"] = "monitoring_2_0_" + source + ".xlsx"
+    return build_payload({"load_monitoring_2_0": {"rv": frame}, "load_vvod_static": {}})
+
+
+class MondayStructureTests(unittest.TestCase):
+    def test_closed_monday_window_and_every_identity_use_the_admitted_categories(self):
+        data = payload([
+            row(date(2026, 11, 30), housing=100, mop=20),  # baseline Monday excluded from delta
+            row(date(2026, 12, 1), housing=200, mop=50, renovation=" Да "),
+            row(date(2026, 12, 7), embedded=30, renovation="да"),  # closing Monday included
+            row(date(2026, 12, 7), housing=10, subtype="ИЖС"),
+            row(date(2026, 12, 7), housing=5, subtype="не указан"),
+            row(date(2026, 12, 7), nonres=80, industry="Административно-деловые объекты"),
+            row(date(2026, 12, 7), nonres=40, industry="Школы и ДОУ"),
+            row(date(2026, 12, 7), nonres=7, industry="Неизвестная отрасль"),
+            row(date(2026, 12, 8), nonres=900, industry="Склады"),  # next incomplete interval excluded
+            row(date(2025, 12, 7), housing=200),
+        ])
+        structure = data["structure"]
+        values = {r["id"]: r for r in structure["rows"]}
+        self.assertEqual(structure["asOf"], "2026-12-07")
+        self.assertEqual(structure["periodStart"], "2026-11-30")
+        self.assertEqual(values["total"]["cumulativeM2"], 542)
+        self.assertEqual(values["total"]["changeM2"], 422)
+        for field in ("cumulativeM2", "changeM2", "renovationM2", "renovationChangeM2"):
+            val = lambda key: values[key][field]
+            self.assertAlmostEqual(val("total"), val("housing_objects") + val("nonres_objects"))
+            self.assertAlmostEqual(val("housing_objects"), val("mkd_total") + val("izhs") + val("other_housing"))
+            self.assertAlmostEqual(val("mkd_total"), val("mkd_residential") + val("mop") + val("nonres_in_housing"))
+            self.assertAlmostEqual(val("nonres_total"), val("nonres_objects") + val("nonres_in_housing"))
+        self.assertEqual(values["housing_objects"]["renovationM2"], 280)
+        self.assertEqual(values["offices"]["changeM2"], 80)
+        self.assertEqual(values["social"]["changeM2"], 40)
+        self.assertEqual(values["other"]["changeM2"], 7)
+        self.assertEqual(values["warehouses"]["changeM2"], 0)
+        self.assertAlmostEqual(structure["yearComparison"]["changePct"], 171)
+        # Compare with first slide's actual weekly series through the same date.
+        all_weeks = data["series"]["2026"]["total"]["weeks"]
+        self.assertEqual(sum(w["weekM2"] for w in all_weeks if w["end"] <= "2026-12-06") + 172, 542)
+        self.assertNotIn("secret-object", json.dumps(structure))
+        self.assertNotIn("secret-permit", json.dumps(structure))
+
+    def test_january_clips_prior_monday_to_the_reporting_year_and_real_zeros_stay_valid(self):
+        structure = payload([row(date(2026, 1, 1), housing=20), row(date(2026, 1, 5)),
+                             row(date(2025, 12, 31), housing=1000)], "20260106")["structure"]
+        self.assertEqual(structure["periodStart"], "2025-12-29")
+        self.assertEqual(structure["periodEnd"], "2026-01-05")
+        total = next(r for r in structure["rows"] if r["id"] == "total")
+        self.assertEqual(total["cumulativeM2"], 20)
+        self.assertEqual(total["changeM2"], 20)
+
+    def test_monday_source_uses_that_monday_and_missing_renovation_does_not_invent_zero(self):
+        frame = pd.DataFrame([row(date(2026, 12, 7), housing=10)]).drop(columns=["Инвестор для Реновации"])
+        frame["source_file"] = "monitoring_2_0_20261207.xlsx"
+        structure = build_payload({"load_monitoring_2_0": {"rv": frame}, "load_vvod_static": {}})["structure"]
+        self.assertEqual(structure["asOf"], "2026-12-07")
+        self.assertFalse(structure["renovationAvailable"])
+        self.assertTrue(all(r["renovationM2"] is None and r["renovationChangeM2"] is None for r in structure["rows"]))
+
+    def test_new_year_keeps_the_last_monday_in_its_actual_year(self):
+        structure = payload([row(date(2026, 12, 28), housing=50), row(date(2027, 1, 1), housing=100)], "20270101")["structure"]
+        self.assertEqual(structure["year"], 2026)
+        self.assertEqual(structure["asOf"], "2026-12-28")
+        self.assertEqual(next(r for r in structure["rows"] if r["id"] == "total")["cumulativeM2"], 50)
+
+    def test_no_dated_objects_before_the_monday_is_a_real_zero(self):
+        structure = payload([row(date(2026, 12, 8), housing=100)])["structure"]
+        self.assertTrue(structure["available"])
+        self.assertTrue(all(r["cumulativeM2"] == 0 and r["changeM2"] == 0 for r in structure["rows"]))
+
+    def test_no_previous_year_at_the_first_days_of_january_is_unavailable_not_a_fake_zero(self):
+        structure = payload([row(date(2027, 1, 1), housing=100)], "20270101")["structure"]
+        self.assertFalse(structure["available"])
+        self.assertEqual(structure["rows"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

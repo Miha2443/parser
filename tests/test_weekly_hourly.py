@@ -2,6 +2,7 @@
 from datetime import datetime, timezone, timedelta
 import json
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -149,6 +150,11 @@ class WeeklyHourlyTests(unittest.TestCase):
             self.assertIn('"collectedAt":"2026-12-08T10:02:00+03:00"', live)
             self.assertNotIn("private-object-address", live)
             self.assertEqual(live, (saved / "index.html").read_text(encoding="utf-8"))
+            embedded = json.loads(re.search(r'id="weekly-data">(.*?)</script>', live).group(1))
+            self.assertTrue(embedded["structure"]["available"])
+            self.assertEqual(embedded["structure"]["asOf"], "2026-12-07")
+            self.assertEqual(embedded["structure"]["sourceDate"], embedded["sourceDate"])
+            self.assertIn('id="structure-slide"', live)
 
     def test_invalid_new_data_or_failed_page_replace_never_blanks_the_working_screen(self):
         for failure in ("parse", "replace"):

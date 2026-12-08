@@ -52,11 +52,15 @@ function withStructure(data){
   const weeks=data.series[2026].total.weeks;data.sourceDate=weeks.at(-1).end;
   for(const week of weeks){
     const monday=new Date(week.end+'T00:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+    if(new Date(week.end+'T00:00:00Z').getUTCDay()===0&&week.end<data.sourceDate)monday.setUTCDate(monday.getUTCDate()+7);
     const previous=new Date(monday);previous.setUTCDate(previous.getUTCDate()-7);
+    const closedEnd=new Date(monday);closedEnd.setUTCDate(closedEnd.getUTCDate()-1);
+    const closed=weeks.find(other=>other.end===closedEnd.toISOString().slice(0,10));
+    const growth=closed?.weekM2||0;
     const fraction=week.cumulativeM2/300000;
     week.structure={schemaVersion:2,available:true,year:2026,sourceDate:data.sourceDate,asOf:week.end,periodStart:previous.toISOString().slice(0,10),periodEnd:monday.toISOString().slice(0,10),renovationAvailable:true,notes:[],
       yearComparison:{status:'available',currentM2:week.cumulativeM2,previousM2:week.cumulativeM2/1.2,previousEnd:'2025'+week.end.slice(4),changePct:20},
-      rows:Object.entries(amounts).map(([id,base])=>{const cumulativeM2=base*fraction,changeM2=cumulativeM2*2/3;return{id,label:id,cumulativeM2,changeM2,renovationM2:cumulativeM2/2,renovationChangeM2:changeM2/2};})};
+      rows:Object.entries(amounts).map(([id,base])=>{const cumulativeM2=base*fraction,changeM2=base/300000*growth;return{id,label:id,cumulativeM2,changeM2,renovationM2:cumulativeM2/2,renovationChangeM2:changeM2/2};})};
   }
   data.structure=weeks.at(-1).structure;return data;
 }
@@ -68,9 +72,10 @@ test('two slides alternate once a minute, preserve weekly selections and support
   view.rotate();assert.equal(n['weekly-slide'].hidden,true);assert.equal(n['structure-slide'].hidden,false);
   assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(n['screen-title'].textContent,'Ввод недвижимости в Москве');
   assert.equal(n['structure-total-value'].textContent,'300,00');assert.equal(n['structure-total-unit'].textContent,'тыс. м²');
-  assert.equal(n['structure-growth-value'].textContent,'+200,00');assert.equal(n['structure-growth-unit'].textContent,'тыс. м²');
+  assert.equal(n['structure-growth-value'].textContent,'+100,00');assert.equal(n['structure-growth-unit'].textContent,'тыс. м²');
   assert.equal(n['structure-yoy'].textContent,'+20,0%');assert.equal(n['structure-yoy'].getAttribute('data-direction'),'positive');
-  assert.equal(n['structure-window'].textContent,'24.08 → 31.08.2026 · пн к пн');
+  assert.equal(n['structure-window'].textContent,'24.08–30.08.2026 · пн–вс');
+  assert.equal(n['structure-growth-period'].textContent,'24.08–30.08.2026');
   assert.equal(n['structure-housing-rows'].children.length,8);assert.equal(n['structure-nonres-rows'].children.length,11);
   assert.equal(n['structure-housing-value'].textContent,'0,24');assert.equal(n['structure-nonres-value'].textContent,'0,06');
   view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);

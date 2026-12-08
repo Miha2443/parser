@@ -93,7 +93,7 @@
     <div class="structure-content" id="structure-content">
       <div class="structure-summary">
         <article class="structure-stat"><h2>Общий ввод недвижимости</h2><div class="structure-big"><strong id="structure-total-value">—</strong><small id="structure-total-unit">млн м²</small></div><p>С начала года</p></article>
-        <article class="structure-stat"><h2>Прирост за неделю</h2><div class="structure-big"><strong id="structure-growth-value">—</strong><small id="structure-growth-unit">тыс. м²</small></div><p>Понедельник к понедельнику</p></article>
+        <article class="structure-stat"><h2>Прирост за завершённую неделю</h2><div class="structure-big"><strong id="structure-growth-value">—</strong><small id="structure-growth-unit">тыс. м²</small></div><p id="structure-growth-period">Понедельник–воскресенье</p></article>
         <article class="structure-stat"><h2>К АППГ</h2><div class="structure-big"><strong id="structure-yoy">—</strong></div><p id="structure-yoy-period"></p></article>
       </div>
       <div class="structure-panels">
@@ -302,7 +302,7 @@
     if(value.schemaVersion!==2||typeof value.available!=='boolean'||!Array.isArray(value.rows)||!Array.isArray(value.notes)||!value.notes.every(note=>typeof note==='string'))throw new Error('Неверные данные структуры.');
     if(!value.available)return;
     const iso=stamp=>/^\d{4}-\d{2}-\d{2}$/.test(stamp)&&Number.isFinite(Date.parse(stamp+'T00:00:00Z'))&&new Date(stamp+'T00:00:00Z').toISOString().slice(0,10)===stamp;
-    if(!iso(value.asOf)||!iso(value.periodStart)||!iso(value.periodEnd)||new Date(value.periodEnd+'T00:00:00Z').getUTCDay()!==1||Date.parse(value.periodEnd)-Date.parse(value.periodStart)!==7*86400000||Date.parse(value.asOf)<Date.parse(value.periodEnd)||Date.parse(value.asOf)-Date.parse(value.periodEnd)>=7*86400000||Number(value.asOf.slice(0,4))!==value.year||typeof value.renovationAvailable!=='boolean')throw new Error('Неверный период понедельник к понедельнику.');
+    if(!iso(value.asOf)||!iso(value.periodStart)||!iso(value.periodEnd)||new Date(value.periodEnd+'T00:00:00Z').getUTCDay()!==1||Date.parse(value.periodEnd)-Date.parse(value.periodStart)!==7*86400000||Date.parse(value.asOf)-Date.parse(value.periodEnd)<-86400000||Date.parse(value.asOf)-Date.parse(value.periodEnd)>=7*86400000||Number(value.asOf.slice(0,4))!==value.year||typeof value.renovationAvailable!=='boolean')throw new Error('Неверный период понедельник к понедельнику.');
     if(value.sourceDate!==null&&(!iso(value.sourceDate)||Date.parse(value.sourceDate)<Date.parse(value.asOf)))throw new Error('Итог позднее даты среза.');
     const rows=new Map(value.rows.map(row=>[row.id,row]));
     const required=['total','housing_total','housing_objects','nonres_objects','nonres_in_housing','residential_area','nonres_total',...housingRows.map(row=>row[0]),...sectorRows.map(row=>row[0])];
@@ -322,7 +322,11 @@
     const available=value?.available===true;
     $('structure-content').hidden=!available;$('structure-empty').hidden=available;
     $('structure-period').textContent=available?'С начала '+value.year+' года · на '+date(value.asOf):'';
-    $('structure-window').textContent=available?date(value.periodStart).slice(0,5)+' → '+date(value.periodEnd)+' · пн к пн':'';
+    const coveredEnd=available?new Date(Date.parse(value.periodEnd+'T00:00:00Z')-86400000).toISOString().slice(0,10):null;
+    const coveredRange=available?date(value.periodStart).slice(0,5)+'–'+date(coveredEnd):'';
+    $('structure-window').textContent=available?coveredRange+' · пн–вс':'';
+    $('structure-window').setAttribute('title',available?date(value.periodStart)+' 00:00 → '+date(value.periodEnd)+' 00:00, следующий понедельник не включён':'');
+    $('structure-growth-period').textContent=coveredRange;
     if(!available)return;
     const rows=new Map(value.rows.map(row=>[row.id,row]));
     function area(prefix,amount,signed=false){

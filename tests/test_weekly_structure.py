@@ -25,9 +25,9 @@ def payload(rows, source="20261208"):
 class MondayStructureTests(unittest.TestCase):
     def test_closed_monday_window_and_every_identity_use_the_admitted_categories(self):
         data = payload([
-            row(date(2026, 11, 30), housing=100, mop=20),  # baseline Monday excluded from delta
+            row(date(2026, 11, 30), housing=100, mop=20),  # opening Monday included
             row(date(2026, 12, 1), housing=200, mop=50, renovation=" Да "),
-            row(date(2026, 12, 7), embedded=30, renovation="да"),  # closing Monday included
+            row(date(2026, 12, 7), embedded=30, renovation="да"),  # closing Monday excluded from delta
             row(date(2026, 12, 7), housing=10, subtype="ИЖС"),
             row(date(2026, 12, 7), housing=5, subtype="не указан"),
             row(date(2026, 12, 7), nonres=80, industry="Административно-деловые объекты"),
@@ -42,7 +42,7 @@ class MondayStructureTests(unittest.TestCase):
         self.assertEqual(structure["periodEnd"], "2026-12-07")
         self.assertEqual(structure["periodStart"], "2026-11-30")
         self.assertEqual(values["total"]["cumulativeM2"], 1442)
-        self.assertEqual(values["total"]["changeM2"], 422)
+        self.assertEqual(values["total"]["changeM2"], 370)
         for field in ("cumulativeM2", "changeM2", "renovationM2", "renovationChangeM2"):
             val = lambda key: values[key][field]
             self.assertAlmostEqual(val("total"), val("housing_objects") + val("nonres_objects"))
@@ -52,9 +52,9 @@ class MondayStructureTests(unittest.TestCase):
             self.assertAlmostEqual(val("mkd_total"), val("mkd_residential") + val("mop"))
             self.assertAlmostEqual(val("nonres_total"), val("nonres_objects") + val("nonres_in_housing"))
         self.assertEqual(values["housing_objects"]["renovationM2"], 280)
-        self.assertEqual(values["offices"]["changeM2"], 80)
-        self.assertEqual(values["social"]["changeM2"], 40)
-        self.assertEqual(values["other"]["changeM2"], 7)
+        self.assertEqual(values["offices"]["changeM2"], 0)
+        self.assertEqual(values["social"]["changeM2"], 0)
+        self.assertEqual(values["other"]["changeM2"], 0)
         self.assertEqual(values["warehouses"]["changeM2"], 0)
         self.assertAlmostEqual(structure["yearComparison"]["changePct"], 621)
         for metrics in data["series"].values():
@@ -104,6 +104,17 @@ class MondayStructureTests(unittest.TestCase):
         self.assertTrue(structure["available"])
         self.assertEqual(structure["asOf"], "2027-01-01")
         self.assertEqual(next(r for r in structure["rows"] if r["id"] == "total")["cumulativeM2"], 100)
+
+    def test_growth_matches_the_monday_to_sunday_bar_and_never_takes_the_next_monday(self):
+        data = payload([row(date(2026, 11, 30), housing=7), row(date(2026, 12, 6), nonres=13),
+                        row(date(2026, 12, 7), housing=10000)])
+        closed = next(w for w in data["series"]["2026"]["total"]["weeks"] if w["end"] == "2026-12-06")
+        for structure in (data["structure"], closed["structure"]):
+            total = next(r for r in structure["rows"] if r["id"] == "total")
+            self.assertEqual(structure["periodStart"], "2026-11-30")
+            self.assertEqual(structure["periodEnd"], "2026-12-07")
+            self.assertEqual(total["changeM2"], 20)
+            self.assertEqual(total["changeM2"], closed["weekM2"])
 
 
 if __name__ == "__main__":

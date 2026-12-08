@@ -85,10 +85,12 @@ test('cumulative card shows signed calendar-YTD comparison and no chart subtitle
     const view=screen(data);
     assert.equal(view.nodes['cumulative-yoy'].textContent,text);
     assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),direction);
-    assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к 01.01–06.09.2025');
+    assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ');
+    assert.equal(view.nodes['cumulative-yoy-period'].getAttribute('title'),'Аналогичный период прошлого года: 01.01–06.09.2025');
     view.nodes['whole-year'].handlers.click();view.nodes.week.value='0';view.nodes.week.handlers.change();
     assert.equal(view.nodes['cumulative-yoy'].textContent,'—','stale percentage survived week selection');
     assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),'neutral');
+    assert.equal(view.nodes['cumulative-yoy-period'].getAttribute('title'),'');
   }
   const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'zero_base',year:2025,changePct:null};
   const view=screen(data);assert.equal(view.nodes['cumulative-yoy'].textContent,'—');
@@ -126,6 +128,7 @@ test('all selected weeks fit the viewport; segment badges and totals never overl
     assert.equal(chart.filter(node=>node.attributes['data-category-label']).length,2);
     assert.equal(chart.filter(node=>node.attributes['data-category-arrow']).length,2);
     const labels=chart.filter(node=>node.attributes['data-value-label']);
+    assert.ok([...labels,...chart.filter(node=>node.attributes['data-axis-value']!==undefined)].every(node=>!node.textContent.includes(',')),'chart values must be whole thousands');
     const boxes=labels.map(node=>{const font=Number(node.attributes['font-size']),w=node.textContent.length*font*.57;return{x:Number(node.attributes.x)-w/2,y:Number(node.attributes.y)-font*.8,width:w,height:font};});
     for(let i=0;i<boxes.length;i++){
       const a=boxes[i];assert.ok(a.x>=0&&a.x+a.width<=width&&a.y>=0&&a.y+a.height<=1000,'label outside viewport');

@@ -87,8 +87,8 @@
   const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
   const date=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'—';
   const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const thousand=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
-  const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+  const thousand=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+  const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
   const percent=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
   const million=value=>value===null?'—':number.format(value/1e6);
   const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -113,7 +113,8 @@
     const changeText=comparable?percent.format(comparison.changePct)+'%':'—';
     $('cumulative-yoy').textContent=changeText;
     $('cumulative-yoy').setAttribute('data-direction',changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral');
-    $('cumulative-yoy-period').textContent=comparable?'к 01.01–'+date(comparison.previousEnd):comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
+    $('cumulative-yoy-period').textContent=comparable?'к АППГ':comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
+    $('cumulative-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
     $('tooltip').hidden=true;schedule();
   }
   function applyRange(){

@@ -20,49 +20,111 @@ function payload(count=2,year=2026){
   }
   return{schemaVersion:3,housingIncludesMop:true,renovationFlagAvailable:true,years:[year],metrics:[{id:'total'},{id:'housing'},{id:'nonresidential'}],sourceDate:`${year}-09-06`,region:'Москва',series:{[year]:series}};
 }
-function screen(data=payload()){
+function screen(data=payload(),width=1920,height=650){
+  let pendingDraw=null;
   class Element{
-    constructor(){this.children=[];this.handlers={};this.attributes={};this.value='';this._text='';this.style={};this.hidden=false;}
+    constructor(tag='div'){this.tag=tag;this.children=[];this.handlers={};this.attributes={};this.value='';this._text='';this.style={};this.hidden=false;this.clientWidth=width;this.clientHeight=height;this.scrollLeft=0;}
     set textContent(value){this._text=String(value);this.children=[];}
     get textContent(){return this._text+this.children.map(n=>n.textContent).join('');}
     replaceChildren(...children){this.children=children;this._text='';}
     appendChild(node){this.children.push(node);return node;}
     setAttribute(key,value){this.attributes[key]=String(value);}
+    getAttribute(key){return this.attributes[key]??null;}
     addEventListener(name,fn){this.handlers[name]=fn;}
+    getBoundingClientRect(){return{left:0,top:0,width:this.clientWidth,height:this.clientHeight};}
   }
   const nodes=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
   nodes['weekly-data'].textContent=JSON.stringify(data);
   const toggles=['housing','nonresidential'].map(id=>Object.assign(new Element(),{dataset:{toggleCategory:id}}));
   const handlers={},key=new Element();
-  const document={getElementById:id=>nodes[id],createElement:()=>new Element(),createElementNS:()=>new Element(),
+  const document={getElementById:id=>nodes[id],createElement:tag=>tag==='canvas'?{getContext:()=>({font:'',measureText(text){const font=Number(/([\d.]+)px/.exec(this.font)?.[1]||14);return{width:String(text).length*font*.57};}})}:new Element(tag),createElementNS:(_,tag)=>new Element(tag),body:{classList:{contains:()=>true}},
     querySelectorAll:selector=>selector==='[data-toggle-category]'?toggles:[],querySelector:()=>key};
-  runInNewContext(script,{document,window:{addEventListener:(name,fn)=>{handlers[name]=fn;}},Intl,Date,
-    requestAnimationFrame:()=>1,cancelAnimationFrame(){},ResizeObserver:class{observe(){}},console:{warn(){}},
+  runInNewContext(script,{document,window:{innerWidth:width,addEventListener:(name,fn)=>{handlers[name]=fn;}},Intl,Date,
+    requestAnimationFrame:fn=>{pendingDraw=fn;return 1;},cancelAnimationFrame(){pendingDraw=null;},ResizeObserver:class{observe(){}},console:{warn(){}},
   });
-  return{nodes,toggles,update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
+  return{nodes,toggles,draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
 }
 
 test('daily data updates totals and follows the latest week without losing the month range or hidden category',()=>{
   const view=screen(),n=view.nodes;
   assert.equal(n['month-from'].value,'9');assert.equal(n['month-to'].value,'9');
-  assert.equal(n['weekly-value'].textContent,'0,20');
+  assert.equal(n['weekly-value'].textContent,'200,00');assert.equal(n['weekly-unit'].textContent,'тыс. м²');
   view.toggles[0].handlers.click();
   assert.equal(view.toggles[0].attributes['aria-pressed'],'false');
   const next=payload(3);next.collectedAt='2026-12-07T10:02:00+03:00';
   assert.equal(view.update(next),true);
-  assert.equal(n['weekly-value'].textContent,'0,30');assert.equal(n['cumulative-value'].textContent,'0,60');
+  assert.equal(n['weekly-value'].textContent,'300,00');assert.equal(n['cumulative-value'].textContent,'600,00');
   assert.equal(n['week'].value,'2');assert.equal(n['month-from'].value,'9');
   assert.equal(view.toggles[0].attributes['aria-pressed'],'false');
-  assert.equal(n['source-updated'].textContent,'Скачано 07.12.2026 10:02');
+  assert.equal(n['source-updated'],undefined);assert.equal(n['source-date'],undefined);
 });
 
 test('a manually selected historical week stays selected and invalid daily data is rejected',()=>{
   const view=screen(),n=view.nodes;
   n['whole-year'].handlers.click();n['week'].value='0';n['week'].handlers.change();
   assert.equal(view.update(payload(3)),true);
-  assert.equal(n['weekly-value'].textContent,'0,10');assert.equal(n['week'].value,'0');assert.equal(n['month-from'].value,'1');
+  assert.equal(n['weekly-value'].textContent,'100,00');assert.equal(n['week'].value,'0');assert.equal(n['month-from'].value,'1');
   const invalid=payload(3);invalid.series[2026].total.weeks[2].cumulativeM2=1;
-  assert.equal(view.update(invalid),false);assert.equal(n['weekly-value'].textContent,'0,10');
+  assert.equal(view.update(invalid),false);assert.equal(n['weekly-value'].textContent,'100,00');
+});
+
+test('only total-area cards remain, cumulative comes first, and units switch at one million',()=>{
+  assert.ok(html.indexOf('<article class="metric cumulative"')<html.indexOf('<article class="metric weekly"'));
+  assert.doesNotMatch(html,/<table|id="(?:weekly-housing-total|weekly-renovation-total|source-date)"/);
+  for(const [factor,value,unit] of [[4.9,'980,00','тыс. м²'],[5,'1,00','млн м²'],[6.25,'1,25','млн м²'],[0,'0,00','тыс. м²']]){
+    const data=payload();
+    for(const series of Object.values(data.series[2026]))for(const week of series.weeks)for(const key of Object.keys(week))if(key.endsWith('M2'))week[key]*=factor;
+    const view=screen(data);assert.equal(view.nodes['weekly-value'].textContent,value);assert.equal(view.nodes['weekly-unit'].textContent,unit);
+  }
+});
+
+function fullYear(){
+  const data=payload();data.sourceDate='2026-12-31';
+  for(const [id,factor] of [['total',1],['housing',.8],['nonresidential',.2]]){
+    let cumulative=0;
+    data.series[2026][id].weeks=Array.from({length:53},(_,i)=>{
+      const start=new Date(i===0?Date.UTC(2026,0,1):Date.UTC(2026,0,5+(i-1)*7));
+      const end=new Date(i===0?Date.UTC(2026,0,4):Math.min(Date.UTC(2026,11,31),start.getTime()+6*86400000));
+      const value=([0,2500,10000,500000,1200000][i%5])*factor;cumulative+=value;
+      const week={id:`2026-W${i+1}`,week:i+1,weekYear:2026,start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10),weekM2:value,cumulativeM2:cumulative};
+      if(id==='housing')for(const [field,multiplier] of [['living',.7],['renovation',.25],['renovationLiving',.175]]){week[field+'WeekM2']=value*multiplier;week[field+'CumulativeM2']=cumulative*multiplier;}
+      return week;
+    });
+  }
+  return data;
+}
+
+test('all selected weeks fit the viewport; segment badges and totals never overlap or inflate bars',()=>{
+  for(const width of [320,1024,1366,1920,3840]){
+    const view=screen(fullYear(),width,1000),n=view.nodes;n['whole-year'].handlers.click();view.draw();
+    const chart=n.chart.children;
+    assert.equal(n.chart.attributes.viewBox,`0 0 ${width} 1000`);
+    assert.equal(n.chart.style.width,width+'px');assert.equal(n['chart-scroll'].scrollLeft,0);
+    assert.equal(chart.filter(node=>node.attributes['data-week-date']).length,53);
+    assert.equal(chart.filter(node=>node.attributes['data-week-number']).length,0);
+    assert.equal(chart.filter(node=>node.attributes['data-value-label']).length,159);
+    assert.equal(chart.filter(node=>node.attributes['data-category-label']).length,2);
+    assert.equal(chart.filter(node=>node.attributes['data-category-arrow']).length,2);
+    const labels=chart.filter(node=>node.attributes['data-value-label']);
+    const boxes=labels.map(node=>{const font=Number(node.attributes['font-size']),w=node.textContent.length*font*.57;return{x:Number(node.attributes.x)-w/2,y:Number(node.attributes.y)-font*.8,width:w,height:font};});
+    for(let i=0;i<boxes.length;i++){
+      const a=boxes[i];assert.ok(a.x>=0&&a.x+a.width<=width&&a.y>=0&&a.y+a.height<=1000,'label outside viewport');
+      for(const b of boxes.slice(i+1))assert.ok(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),'number labels overlap');
+    }
+    const zero=chart.filter(node=>node.tag==='rect'&&node.attributes['data-column']==='2026-W1'&&node.attributes['data-series']);
+    assert.ok(zero.every(node=>Number(node.attributes.height)===0),'zero area was enlarged to make space for a label');
+    assert.ok(chart.some(node=>node.attributes['data-value-badge']));
+  }
+});
+
+test('narrower month ranges enlarge labels and category toggles still hide matching plot values',()=>{
+  const view=screen(fullYear()),n=view.nodes;n['whole-year'].handlers.click();view.draw();
+  const small=Number(n.chart.children.find(node=>node.attributes['data-bar-label']).attributes['font-size']);
+  n['month-from'].value='12';n['month-from'].handlers.change();view.draw();
+  const large=Number(n.chart.children.find(node=>node.attributes['data-bar-label']).attributes['font-size']);assert.ok(large>small);
+  view.toggles[0].handlers.click();view.draw();
+  assert.equal(n.chart.children.filter(node=>node.attributes['data-series']==='housing'||node.attributes['data-value-label']==='housing').length,0);
+  assert.equal(n.chart.children.filter(node=>node.attributes['data-category-label']).length,1);
 });
 
 test('January data and the next year do not force a nonexistent September–December selection',()=>{

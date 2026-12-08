@@ -211,14 +211,14 @@
     }
     // Small segments use a separate coloured label badge. Bar heights remain
     // exact; callout lines identify displaced labels rather than growing bars.
-    for(const part of labels.filter(part=>!part.inside)){
+    for(const part of labels.filter(part=>part.value!==0&&!part.inside)){
       const wireX=part.x+barWidth*.42;
       append('path',{d:'M'+wireX+','+part.targetY+' L'+wireX+','+part.cy+' L'+(part.x+part.width/2)+','+part.cy,fill:'none',stroke:part.color,'stroke-width':Math.max(.7,scale),'pointer-events':'none'});
     }
     for(const part of labels){
-      const badge=!part.inside||type.part<18*scale;
-      if(badge)append('rect',{x:part.x-part.width/2,y:part.top,width:part.width,height:part.height,rx:Math.min(2*scale,part.height*.1),fill:part.value===0?'#fff':part.id==='housing'?'#c23924':part.color,stroke:part.value===0?part.color:'#fff','stroke-width':Math.min(1.3*scale,padding),'pointer-events':'none','data-value-badge':part.id,'data-column':part.column});
-      append('text',{x:part.x,y:part.cy+type.part*.34,'text-anchor':'middle',fill:part.value===0?part.color:'#fff','font-size':type.part,'font-weight':700,'pointer-events':'none','data-value-label':part.id,'data-label-placement':part.inside?'inside':'badge','data-column':part.column},part.text);
+      const badge=part.value!==0&&(!part.inside||type.part<18*scale);
+      if(badge)append('rect',{x:part.x-part.width/2,y:part.top,width:part.width,height:part.height,rx:Math.min(2*scale,part.height*.1),fill:part.color,stroke:'#fff','stroke-width':Math.min(1.3*scale,padding),'pointer-events':'none','data-value-badge':part.id,'data-column':part.column});
+      append('text',{x:part.x,y:part.cy+type.part*.34,'text-anchor':'middle',fill:part.value===0?part.color:'#fff','font-size':type.part,'font-weight':700,'pointer-events':'none','data-value-label':part.id,'data-label-placement':part.value===0?'plain':part.inside?'inside':'badge','data-column':part.column},part.text);
     }
     for(const total of totals)append('text',{x:total.x,y:total.y,'text-anchor':'middle',fill:total.color,'font-size':type.total,'font-weight':700,'pointer-events':'none','data-value-label':total.id,'data-bar-label':total.id,'data-column':total.column},total.text);
     rows.forEach((week,i)=>{

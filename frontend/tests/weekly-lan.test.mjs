@@ -127,6 +127,24 @@ test('narrower month ranges enlarge labels and category toggles still hide match
   assert.equal(n.chart.children.filter(node=>node.attributes['data-category-label']).length,1);
 });
 
+test('zero values have no badge and every nonzero badge exactly matches its segment colour',()=>{
+  const view=screen(fullYear());view.nodes['whole-year'].handlers.click();view.draw();
+  const nodes=view.nodes.chart.children;
+  const badges=nodes.filter(node=>node.attributes['data-value-badge']);
+  assert.ok(badges.length>0);
+  for(const badge of badges){
+    const id=badge.attributes['data-value-badge'],column=badge.attributes['data-column'];
+    const segment=nodes.find(node=>node.tag==='rect'&&node.attributes['data-series']===id&&node.attributes['data-column']===column);
+    assert.ok(Number(segment.attributes.height)>0,'zero-height segment has a badge');
+    assert.equal(badge.attributes.fill,segment.attributes.fill);
+  }
+  for(const id of ['housing','nonresidential']){
+    const zero=nodes.find(node=>node.attributes['data-value-label']===id&&node.attributes['data-column']==='2026-W1');
+    assert.equal(zero.textContent,'0,0');assert.equal(zero.attributes['data-label-placement'],'plain');
+    assert.equal(badges.filter(node=>node.attributes['data-value-badge']===id&&node.attributes['data-column']==='2026-W1').length,0);
+  }
+});
+
 test('January data and the next year do not force a nonexistent September–December selection',()=>{
   const view=screen(),next=payload(2,2027);
   for(const series of Object.values(next.series[2027]))for(const [i,w] of series.weeks.entries()){

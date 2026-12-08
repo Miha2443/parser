@@ -173,8 +173,8 @@
         if(value>=0)positive=to;else negative=to;
         const a=Math.min(y(from),y(to)),b=Math.max(y(from),y(to));
         append('rect',{x:x(i)-barWidth/2,y:a,width:barWidth,height:b-a,fill:segment.color,'data-series':segment.id,'data-column':week.id});
-        if(i===0)targets.push({definition:segment,x:x(i)-barWidth/2-3*scale,y:(a+b)/2});
-        if(breakdown){const text=thousand.format(value);parts.push({id:segment.id,color:segment.color,value,text,x:x(i),targetY:(a+b)/2,segmentTop:a,segmentBottom:b,width:widthOf(text,type.part,700)+2*padding,height:type.part*1.3+2*padding,column:week.id});}
+        if(value!==0&&!targets.some(target=>target.definition.id===segment.id))targets.push({definition:segment,column:week.id,x:x(i)-barWidth/2-3*scale,y:(a+b)/2});
+        if(breakdown&&value!==0){const text=thousand.format(value);parts.push({id:segment.id,color:segment.color,value,text,x:x(i),targetY:(a+b)/2,segmentTop:a,segmentBottom:b,width:widthOf(text,type.part,700)+2*padding,height:type.part*1.3+2*padding,column:week.id});}
       }
       let limit=base-3*scale;
       parts.sort((a,b)=>b.targetY-a.targetY).forEach(part=>{
@@ -183,12 +183,12 @@
         part.inside=part.top>=part.segmentTop+2*scale&&part.cy+part.height/2<=part.segmentBottom-2*scale&&part.width<=barWidth-2*scale;
         labels.push(part);
       });
-      if(i===0)for(const part of parts){const target=targets.find(item=>item.definition.id===part.id);if(!part.inside){target.y=part.cy;target.x=part.x-part.width/2-3*scale;}}
+      for(const part of parts){const target=targets.find(item=>item.definition.id===part.id&&item.column===part.column);if(target&&!part.inside){target.y=part.cy;target.x=part.x-part.width/2-3*scale;}}
       if(headline){
         const value=headline.id==='total'?week.weekM2/1000:amounts[i][headline.id];
         const realTop=Math.min(y(positive),y(negative));
         const labelTop=Math.min(realTop,...parts.map(part=>part.top));
-        totals.push({x:x(i),y:labelTop-10*scale,text:thousand.format(value),id:headline.id,color:headline.color,column:week.id});
+        if(value!==0)totals.push({x:x(i),y:labelTop-10*scale,text:thousand.format(value),id:headline.id,color:headline.color,column:week.id});
       }
     });
     // Category keys live to the left; the value axis lives to the right.
@@ -206,7 +206,7 @@
     for(const target of ordered){
       const at=left-30*scale;
       append('text',{x:at,y:target.labelY+type.name*.33,'text-anchor':'end',fill:target.definition.color,'font-size':type.name,'font-weight':600,'data-category-label':target.definition.id},target.definition.label);
-      append('path',{d:'M'+(at+8*scale)+','+target.labelY+' L'+(left-9*scale)+','+target.labelY+' L'+(left-3*scale)+','+target.y+' L'+target.x+','+target.y,fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrow':target.definition.id});
+      append('path',{d:'M'+(at+8*scale)+','+target.labelY+' L'+(left-9*scale)+','+target.labelY+' L'+(left-3*scale)+','+target.y+' L'+target.x+','+target.y,fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrow':target.definition.id,'data-column':target.column});
       append('path',{d:'M'+(target.x-5*scale)+','+(target.y-3*scale)+' L'+target.x+','+target.y+' L'+(target.x-5*scale)+','+(target.y+3*scale),fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none'});
     }
     // Small segments use a separate coloured label badge. Bar heights remain

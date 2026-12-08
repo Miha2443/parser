@@ -102,7 +102,7 @@ test('all selected weeks fit the viewport; segment badges and totals never overl
     assert.equal(n.chart.style.width,width+'px');assert.equal(n['chart-scroll'].scrollLeft,0);
     assert.equal(chart.filter(node=>node.attributes['data-week-date']).length,53);
     assert.equal(chart.filter(node=>node.attributes['data-week-number']).length,0);
-    assert.equal(chart.filter(node=>node.attributes['data-value-label']).length,159);
+    assert.equal(chart.filter(node=>node.attributes['data-value-label']).length,126);
     assert.equal(chart.filter(node=>node.attributes['data-category-label']).length,2);
     assert.equal(chart.filter(node=>node.attributes['data-category-arrow']).length,2);
     const labels=chart.filter(node=>node.attributes['data-value-label']);
@@ -127,7 +127,7 @@ test('narrower month ranges enlarge labels and category toggles still hide match
   assert.equal(n.chart.children.filter(node=>node.attributes['data-category-label']).length,1);
 });
 
-test('zero values have no badge and every nonzero badge exactly matches its segment colour',()=>{
+test('zero values have no labels or badges and every nonzero badge exactly matches its segment colour',()=>{
   const view=screen(fullYear());view.nodes['whole-year'].handlers.click();view.draw();
   const nodes=view.nodes.chart.children;
   const badges=nodes.filter(node=>node.attributes['data-value-badge']);
@@ -138,11 +138,24 @@ test('zero values have no badge and every nonzero badge exactly matches its segm
     assert.ok(Number(segment.attributes.height)>0,'zero-height segment has a badge');
     assert.equal(badge.attributes.fill,segment.attributes.fill);
   }
-  for(const id of ['housing','nonresidential']){
+  for(const id of ['total','housing','nonresidential']){
     const zero=nodes.find(node=>node.attributes['data-value-label']===id&&node.attributes['data-column']==='2026-W1');
-    assert.equal(zero.textContent,'0,0');assert.equal(zero.attributes['data-label-placement'],'plain');
+    assert.equal(zero,undefined);
     assert.equal(badges.filter(node=>node.attributes['data-value-badge']===id&&node.attributes['data-column']==='2026-W1').length,0);
   }
+});
+
+test('a zero housing component is omitted while its nonzero neighbour and total remain labelled',()=>{
+  const data=payload();data.series[2026].housing.weeks[0].weekM2=0;data.series[2026].nonresidential.weeks[0].weekM2=100000;
+  for(const [id,series] of Object.entries(data.series[2026])){
+    let sum=0;for(const week of series.weeks){sum+=week.weekM2;week.cumulativeM2=sum;
+      if(id==='housing')for(const [field,factor] of [['living',.7],['renovation',.25],['renovationLiving',.175]]){week[field+'WeekM2']=week.weekM2*factor;week[field+'CumulativeM2']=sum*factor;}
+    }
+  }
+  const view=screen(data);view.nodes['whole-year'].handlers.click();view.draw();const nodes=view.nodes.chart.children;
+  const values=nodes.filter(node=>node.attributes['data-column']==='2026-W35'&&node.attributes['data-value-label']);
+  assert.deepEqual(values.map(node=>node.attributes['data-value-label']).sort(),['nonresidential','total']);
+  const arrow=nodes.find(node=>node.attributes['data-category-arrow']==='housing');assert.equal(arrow.attributes['data-column'],'2026-W36');
 });
 
 test('January data and the next year do not force a nonexistent September–December selection',()=>{

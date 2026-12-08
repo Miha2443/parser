@@ -162,7 +162,7 @@ def update(storage, server_time, *, static_root=None):
         static_root = Path(static_root or ("/opt/parser-seed" if Path("/opt/parser-seed/data").is_dir() else Path(__file__).resolve().parents[1]))
         access = DataAccess(DataContext(static_root, use_marts=False, require_marts=False))
         payload = build_payload({"load_monitoring_2_0": access.load_monitoring_2_0(source_path=workbook),
-                                 "load_vvod_static": access.load_vvod_static()})
+                                 "load_vvod_static": access.load_vvod_static()}, include_objects=True)
         payload["collectedAt"] = collected.isoformat(timespec="seconds")
         published = datetime.now(started.tzinfo)
         identifier = collected.strftime("%H%M%S_%f_") + uuid4().hex[:12]

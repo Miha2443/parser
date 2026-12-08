@@ -15,13 +15,14 @@ from pipeline import weekly_commissioning as weekly
 from pipeline.renovation import renovation_rows
 from pipeline.weekly_ytd import add_comparisons
 from pipeline.weekly_structure import build_structure
+from pipeline.weekly_objects import build_objects
 
 
 TEMPLATE = Path(__file__).with_name("templates") / "weekly_standalone.html"
 TOKEN = "__WEEKLY_INPUT_DATA__"
 
 
-def build_payload(data, *, generated_at=None):
+def build_payload(data, *, generated_at=None, include_objects=False):
     options = weekly.catalog(data)
     series = {}
     rv = data["load_monitoring_2_0"]["rv"]
@@ -62,7 +63,7 @@ def build_payload(data, *, generated_at=None):
                 dates.append(datetime.strptime(match[1], "%Y%m%d").date().isoformat())
     source_date = max(dates) if dates else None
     add_comparisons(rv, series, source_date=source_date)
-    return {
+    payload = {
         "schemaVersion": 3, "housingIncludesMop": True, "renovationFlagAvailable": renovation_available,
         "calculationRevision": weekly.REVISION,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -70,6 +71,9 @@ def build_payload(data, *, generated_at=None):
         "region": "Москва", "years": options["years"], "metrics": options["metrics"], "series": series,
         "structure": build_structure(rv, series, source_date),
     }
+    if include_objects:
+        payload["objects"] = build_objects(rv, series)
+    return payload
 
 
 def render_html(payload, *, template=None):

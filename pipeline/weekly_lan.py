@@ -36,7 +36,7 @@ def publish(runtime, output, publication_day):
     root = confirmed_release(runtime)
     access = DataAccess(DataContext(root, downloads=root / "downloads", use_marts=True, require_marts=True))
     payload = build_payload({"load_monitoring_2_0": access.load_monitoring_2_0(),
-                             "load_vvod_static": access.load_vvod_static()})
+                             "load_vvod_static": access.load_vvod_static()}, include_objects=True)
     metadata = {"day": publication_day, "generatedAt": payload["generatedAt"],
                 "sourceDate": payload["sourceDate"], "release": root.name}
     write_page(output, render_page(payload, metadata))

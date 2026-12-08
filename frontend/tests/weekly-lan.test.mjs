@@ -32,6 +32,8 @@ function screen(data=payload(),width=1920,height=650){
     setAttribute(key,value){this.attributes[key]=String(value);}
     getAttribute(key){return this.attributes[key]??null;}
     addEventListener(name,fn){this.handlers[name]=fn;}
+    showModal(){this.open=true;}
+    close(){this.open=false;this.handlers.close?.();}
     getBoundingClientRect(){return{left:0,top:0,width:this.clientWidth,height:this.clientHeight};}
   }
   const nodes=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
@@ -44,7 +46,8 @@ function screen(data=payload(),width=1920,height=650){
     setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id),
     requestAnimationFrame:fn=>{pendingDraw=fn;return 1;},cancelAnimationFrame(){pendingDraw=null;},ResizeObserver:class{observe(){}},console:{warn(){}},
   });
-  return{nodes,toggles,timers,rotate(){const [id,timer]=timers.entries().next().value;timers.delete(id);timer.fn();},draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
+  function fire(delay){const [id,timer]=[...timers.entries()].find(([,timer])=>timer.delay===delay);timers.delete(id);timer.fn();}
+  return{nodes,toggles,timers,rotate(){fire(60000);},advanceObjects(){fire(10000);},draw(){const fn=pendingDraw;pendingDraw=null;fn?.();},update(next){const detail={payload:next,accepted:false};handlers['weekly-screen-data']({detail});return detail.accepted;}};
 }
 
 function withStructure(data){
@@ -65,12 +68,53 @@ function withStructure(data){
   data.structure=weeks.at(-1).structure;return data;
 }
 
-test('two slides alternate once a minute, preserve weekly selections and support pause/manual navigation',()=>{
+function withObjects(data,count=1){
+  const records=[];
+  for(const year of data.years)for(const [index,week] of data.series[year].total.weeks.entries())for(const group of ['housing','nonresidential'])for(let i=0;i<count;i++)records.push({
+    id:year+'|'+week.id+'|'+group+'|'+i,year,week:week.id,date:week.start,group,type:group==='housing'?'Жилой дом':'Школа',subtype:group==='housing'?'МКД':'Социалка',
+    name:'ЖК Пример '+i,description:'Описание <img src=x onerror=alert(1)>',address:'Улица, '+(i+1),okrug:'ЮАО',district:'Район',
+    areaM2:data.series[year][group].weeks[index].weekM2/count,areaKnown:true,renovation:group==='housing',
+    flats:group==='housing'?25:null,kindergarten:null,school:null,visits:null,beds:null,parking:null,rooms:null,apartments:null});
+  data.objects={schemaVersion:1,records};return data;
+}
+
+test('third slide follows selected weeks, reconciles cards, opens safe details and changes the shared year',()=>{
+  const data=payload();const old=payload(2,2025);data.years.push(2025);data.series[2025]=old.series[2025];withObjects(data);
+  const view=screen(data),n=view.nodes;view.rotate();view.rotate();view.draw();
+  assert.equal(n['slide-position'].textContent,'3 / 3');assert.equal(n['objects-total'].textContent,n['weekly-value'].textContent);
+  assert.equal(n['objects-housing-total'].textContent,'160,00');assert.equal(n['objects-nonresidential-total'].textContent,'40,00');
+  assert.equal(n['objects-housing-count'].textContent,'Объектов: 1');
+  const card=n['objects-housing-list'].children[0];assert.equal(card.tag,'button');card.handlers.click();
+  assert.equal(n['objects-detail'].open,true);assert.equal(view.timers.size,0);
+  assert.ok(n['objects-detail-body'].textContent.includes('Описание <img src=x onerror=alert(1)>'));
+  assert.ok(n['objects-detail-body'].textContent.includes('Улица, 1'));assert.ok(!n['objects-detail-body'].children.some(node=>node.tag==='img'));
+  n['objects-detail-close'].handlers.click();assert.equal(n['objects-detail'].open,false);assert.equal([...view.timers.values()][0].delay,60000);
+  n['objects-week-previous'].handlers.click();assert.equal(n.week.value,'0');assert.equal(n['objects-total'].textContent,'100,00');
+  assert.equal(n['objects-week'].value,'0');assert.equal(n['month-from'].value,'1');
+  n['objects-year'].value='2025';n['objects-year'].handlers.change();assert.equal(n.year.value,'2025');assert.equal(n['objects-year'].value,'2025');
+  n['objects-latest'].handlers.click();assert.equal(n.year.value,'2026');assert.equal(n.week.value,'1');
+});
+
+test('long object lists page independently of the 60-second slide timer, pause together and update atomically',()=>{
+  const view=screen(withObjects(payload(),15)),n=view.nodes;view.rotate();view.rotate();view.draw();
+  assert.equal(n['objects-housing-list'].getAttribute('data-columns'),'2');assert.equal(n['objects-housing-page'].textContent,'1 / 2');
+  const rotation=[...view.timers.entries()].find(([,timer])=>timer.delay===60000)[0];
+  const first=n['objects-housing-list'].children[0].getAttribute('data-object-id');view.advanceObjects();
+  assert.equal(n['objects-housing-page'].textContent,'2 / 2');assert.notEqual(n['objects-housing-list'].children[0].getAttribute('data-object-id'),first);
+  assert.ok(view.timers.has(rotation));
+  n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,0);n['objects-housing-previous'].handlers.click();assert.equal(n['objects-housing-page'].textContent,'1 / 2');
+  const next=withObjects(payload(3),15);assert.equal(view.update(next),true);assert.equal(n['objects-total'].textContent,'300,00');assert.equal(n['weekly-value'].textContent,'300,00');
+  assert.equal(n['objects-slide'].hidden,false);assert.equal(view.timers.size,0);
+  const invalid=structuredClone(next);invalid.objects.records.at(-1).areaM2++;
+  assert.equal(view.update(invalid),false);assert.equal(n['objects-total'].textContent,'300,00');
+});
+
+test('three slides rotate once a minute, preserve weekly selections and support pause/manual navigation',()=>{
   const data=withStructure(payload());const view=screen(data),n=view.nodes;
   assert.equal(view.timers.size,1);assert.equal([...view.timers.values()][0].delay,60000);
   assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);
   view.rotate();assert.equal(n['weekly-slide'].hidden,true);assert.equal(n['structure-slide'].hidden,false);
-  assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(n['screen-title'].textContent,'Ввод недвижимости в Москве');
+  assert.equal(n['slide-position'].textContent,'2 / 3');assert.equal(n['screen-title'].textContent,'Ввод недвижимости в Москве');
   assert.equal(n['structure-total-value'].textContent,'300,00');assert.equal(n['structure-total-unit'].textContent,'тыс. м²');
   assert.equal(n['structure-growth-value'].textContent,'+100,00');assert.equal(n['structure-growth-unit'].textContent,'тыс. м²');
   assert.equal(n['structure-yoy'].textContent,'+20,0%');assert.equal(n['structure-yoy'].getAttribute('data-direction'),'positive');
@@ -78,12 +122,13 @@ test('two slides alternate once a minute, preserve weekly selections and support
   assert.equal(n['structure-growth-period'].textContent,'24.08–30.08.2026');
   assert.equal(n['structure-housing-rows'].children.length,8);assert.equal(n['structure-nonres-rows'].children.length,11);
   assert.equal(n['structure-housing-value'].textContent,'0,24');assert.equal(n['structure-nonres-value'].textContent,'0,06');
-  view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);
+  view.rotate();assert.equal(n['slide-position'].textContent,'3 / 3');assert.equal(n['objects-slide'].hidden,false);assert.equal(n['weekly-slide'].hidden,true);
+  view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);assert.equal(n['objects-slide'].hidden,true);
   n['whole-year'].handlers.click();n.week.value='0';n.week.handlers.change();
   assert.equal(n['structure-total-value'].textContent,'100,00');assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);
   assert.equal(n.week.value,'0');assert.equal(n['month-from'].value,'1');
   n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,0);assert.equal(n['slide-autoplay'].getAttribute('aria-pressed'),'false');
-  n['slide-next'].handlers.click();assert.equal(n['slide-position'].textContent,'2 / 2');assert.equal(view.timers.size,0);
+  n['slide-next'].handlers.click();assert.equal(n['slide-position'].textContent,'2 / 3');assert.equal(view.timers.size,0);
   n['slide-autoplay'].handlers.click();assert.equal(view.timers.size,1);assert.equal([...view.timers.values()][0].delay,60000);
 });
 

@@ -17,10 +17,11 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 class WeeklyLanTests(unittest.TestCase):
-    def test_publication_preserves_the_attached_design_and_only_embeds_aggregates(self):
+    def test_publication_preserves_the_design_and_includes_allowlisted_object_details(self):
         with TemporaryDirectory() as folder:
             target = Path(folder) / "index.html"
             data = fixture()
+            data["load_monitoring_2_0"]["rv"]["internal_note"] = "never-export-this"
             with patch.object(weekly_lan, "confirmed_release", return_value=Path(folder) / "confirmed"), patch.object(weekly_lan, "DataAccess") as access:
                 access.return_value.load_monitoring_2_0.return_value = data["load_monitoring_2_0"]
                 access.return_value.load_vvod_static.return_value = data["load_vvod_static"]
@@ -32,7 +33,8 @@ class WeeklyLanTests(unittest.TestCase):
             self.assertIn("connect-src 'self'", html)
             self.assertNotIn("__SCREEN_PUBLICATION__", html)
             self.assertNotIn("__WEEKLY_INPUT_DATA__", html)
-            self.assertNotIn("private-object-address", html)
+            self.assertIn("private-object-address", html)
+            self.assertNotIn("never-export-this", html)
             embedded = json.loads(re.search(r'id="screen-publication">(.*?)</script>', html).group(1))
             self.assertEqual(embedded, metadata)
             self.assertEqual(metadata["day"], "2026-12-07")

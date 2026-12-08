@@ -40,8 +40,9 @@
 @media(max-width:760px){.trend-heading{display:block}.standard .period-total,.tv .period-total{margin-top:8px}.standard .dashboard{padding:24px 20px 20px}.standard .toolbar{display:flex;flex-wrap:wrap;gap:12px}.standard .week-field{min-width:100%;margin:0}.standard .year{width:90px}.standard .month-pair .select-wrap{width:100px}.standard .whole-year{padding:4px 8px}.standard .legend{gap:5px}.standard .legend .category-toggle{font-size:13px;padding:6px}.standard .plot{min-height:490px}.tv .dashboard{height:auto;min-height:100dvh}.tv .toolbar{flex-wrap:wrap}.tv .week-field{min-width:100%}.tv .source{display:none}.tv .metric-top{display:block}.tv .metric-period{margin-top:8px}.tv .metric-amount strong{font-size:60px}}
 
 .metric-caption{font-size:13px;color:var(--muted);margin-top:12px}.summary .metric-amount{margin-bottom:2px}.chart-scroll{overflow:hidden}.tv .metric-caption{font-size:calc(16*var(--u));margin-top:calc(10*var(--u))}.tv .summary .metric-amount{margin-bottom:calc(2*var(--u))}
-.metric-comparison{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.metric-comparison strong{font-size:20px;font-weight:600;color:var(--ink)}.tv .metric-comparison{font-size:calc(16*var(--u));gap:calc(8*var(--u));margin-top:calc(7*var(--u))}.tv .metric-comparison strong{font-size:calc(23*var(--u))}
+.metric-result{display:flex;align-items:center;justify-content:space-between;gap:20px}.metric-result .metric-amount{flex-shrink:0}.metric-result .metric-amount small{white-space:nowrap}.metric-comparison{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.metric-comparison strong{font-size:20px;font-weight:600;color:var(--ink)}.tv .metric-result{gap:calc(20*var(--u))}.tv .metric-comparison{font-size:calc(16*var(--u));gap:calc(4*var(--u))}.tv .metric-comparison strong{font-size:calc(23*var(--u))}
 .metric-comparison strong[data-direction="positive"]{color:#238448}.metric-comparison strong[data-direction="negative"]{color:#c73532}
+@media(max-width:480px){.metric-result{flex-wrap:wrap}.metric-comparison{margin-left:auto}}
 </style>
 </head>
 <body class="tv">
@@ -61,8 +62,10 @@
     <article class="metric cumulative" aria-labelledby="cumulative-title">
       <div class="metric-top"><h2 id="cumulative-title">С начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
       <div class="metric-caption">Общая площадь</div>
-      <div class="metric-amount"><strong id="cumulative-value">—</strong><small id="cumulative-unit">млн м²</small></div>
-      <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
+      <div class="metric-result">
+        <div class="metric-amount"><strong id="cumulative-value">—</strong><small id="cumulative-unit">млн м²</small></div>
+        <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
+      </div>
     </article>
     <article class="metric weekly" aria-labelledby="weekly-title">
       <div class="metric-top"><h2 id="weekly-title">Всего за неделю</h2><span class="metric-period" id="weekly-period"></span></div>

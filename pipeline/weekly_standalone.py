@@ -13,6 +13,7 @@ import tempfile
 from pipeline.data_access import DataAccess, DataContext
 from pipeline import weekly_commissioning as weekly
 from pipeline.renovation import renovation_rows
+from pipeline.weekly_ytd import add_comparisons
 
 
 TEMPLATE = Path(__file__).with_name("templates") / "weekly_standalone.html"
@@ -58,11 +59,13 @@ def build_payload(data, *, generated_at=None):
             match = re.search(r"monitoring_2_0_(\d{8})", str(filename))
             if match:
                 dates.append(datetime.strptime(match[1], "%Y%m%d").date().isoformat())
+    source_date = max(dates) if dates else None
+    add_comparisons(rv, series, source_date=source_date)
     return {
         "schemaVersion": 3, "housingIncludesMop": True, "renovationFlagAvailable": renovation_available,
         "calculationRevision": weekly.REVISION,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "sourceDate": max(dates) if dates else None,
+        "sourceDate": source_date,
         "region": "Москва", "years": options["years"], "metrics": options["metrics"], "series": series,
     }
 

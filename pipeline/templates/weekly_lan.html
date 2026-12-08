@@ -40,6 +40,7 @@
 @media(max-width:760px){.trend-heading{display:block}.standard .period-total,.tv .period-total{margin-top:8px}.standard .dashboard{padding:24px 20px 20px}.standard .toolbar{display:flex;flex-wrap:wrap;gap:12px}.standard .week-field{min-width:100%;margin:0}.standard .year{width:90px}.standard .month-pair .select-wrap{width:100px}.standard .whole-year{padding:4px 8px}.standard .legend{gap:5px}.standard .legend .category-toggle{font-size:13px;padding:6px}.standard .plot{min-height:490px}.tv .dashboard{height:auto;min-height:100dvh}.tv .toolbar{flex-wrap:wrap}.tv .week-field{min-width:100%}.tv .source{display:none}.tv .metric-top{display:block}.tv .metric-period{margin-top:8px}.tv .metric-amount strong{font-size:60px}}
 
 .metric-caption{font-size:13px;color:var(--muted);margin-top:12px}.summary .metric-amount{margin-bottom:2px}.chart-scroll{overflow:hidden}.tv .metric-caption{font-size:calc(16*var(--u));margin-top:calc(10*var(--u))}.tv .summary .metric-amount{margin-bottom:calc(2*var(--u))}
+.metric-comparison{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.metric-comparison strong{font-size:20px;font-weight:600;color:var(--ink)}.tv .metric-comparison{font-size:calc(16*var(--u));gap:calc(8*var(--u));margin-top:calc(7*var(--u))}.tv .metric-comparison strong{font-size:calc(23*var(--u))}
 </style>
 </head>
 <body class="tv">
@@ -60,6 +61,7 @@
       <div class="metric-top"><h2 id="cumulative-title">С начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
       <div class="metric-caption">Общая площадь</div>
       <div class="metric-amount"><strong id="cumulative-value">—</strong><small id="cumulative-unit">млн м²</small></div>
+      <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
     </article>
     <article class="metric weekly" aria-labelledby="weekly-title">
       <div class="metric-top"><h2 id="weekly-title">Всего за неделю</h2><span class="metric-period" id="weekly-period"></span></div>
@@ -68,7 +70,7 @@
     </article>
   </section>
   <section class="trend" aria-labelledby="chart-heading">
-    <div class="trend-heading"><div><h2 id="chart-heading">Динамика ввода недвижимости</h2><p class="trend-subtitle" id="chart-period"></p></div></div>
+    <div class="trend-heading"><div><h2 id="chart-heading">Динамика ввода недвижимости</h2></div></div>
     <div class="chart-tools"><div class="legend" aria-label="Показатели на графике"><span class="legend-item total-key"><i aria-hidden="true"></i>Всего</span><button type="button" class="category-toggle" data-toggle-category="housing" aria-pressed="true" style="--series-color:#e94a2f" title="Показать или скрыть жильё."><i aria-hidden="true"></i>Жильё</button><button type="button" class="category-toggle" data-toggle-category="nonresidential" aria-pressed="true" style="--series-color:#494a55" title="Показать или скрыть нежильё."><i aria-hidden="true"></i>Нежильё</button></div><span class="unit">За неделю, тыс. м²</span></div>
     <div class="plot" id="plot" tabindex="0" role="group" aria-label="График по неделям. Нажмите на столбец или используйте стрелки влево и вправо."><div class="chart-scroll" id="chart-scroll"><svg id="chart" role="img" aria-label="Ввод по неделям: составные столбцы жилья и нежилья, общий ввод над каждым столбцом"></svg></div><div class="tooltip" id="tooltip" hidden></div></div>
   </section>
@@ -83,6 +85,7 @@
   const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
   const thousand=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
   const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+  const percent=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
   const million=value=>value===null?'—':number.format(value/1e6);
   const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   const definitions=[{id:'total',label:'Всего',color:'#19191e'},{id:'housing',label:'Жильё',color:'#e94a2f'},{id:'nonresidential',label:'Нежильё',color:'#494a55'}];
@@ -101,14 +104,16 @@
       $(prefix+'-value').textContent=number.format(value/(millions?1000000:1000));
       $(prefix+'-unit').textContent=millions?'млн м²':'тыс. м²';
     }
+    const comparison=week.yearComparison;
+    const comparable=comparison?.status==='available'&&Number.isFinite(comparison.changePct);
+    $('cumulative-yoy').textContent=comparable?percent.format(comparison.changePct)+'%':'—';
+    $('cumulative-yoy-period').textContent=comparable?'к 01.01–'+date(comparison.previousEnd):comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
     $('tooltip').hidden=true;schedule();
   }
   function applyRange(){
     const first=Number($('month-from').value),last=Number($('month-to').value);
     visible=current.weeks.map((week,index)=>({week,index})).filter(({week})=>{const month=Number(week.end.slice(5,7));return month>=first&&month<=last;}).map(row=>row.index);
     $('week').replaceChildren();visible.forEach(index=>{const week=current.weeks[index];option($('week'),index,range(week)+' · '+week.week+'-я неделя'+(week.weekYear!==current.year?' '+week.weekYear:''));});
-    const start=current.weeks[visible[0]].start,end=current.weeks[visible[visible.length-1]].end;
-    $('chart-period').textContent=payload.region+' · '+date(start).slice(0,5)+'–'+date(end);
     updateSelection(selected);
   }
   function loadYear(){

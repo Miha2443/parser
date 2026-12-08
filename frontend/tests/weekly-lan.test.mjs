@@ -78,6 +78,23 @@ test('only total-area cards remain, cumulative comes first, and units switch at 
   }
 });
 
+test('cumulative card shows signed calendar-YTD comparison and no chart subtitle',()=>{
+  assert.doesNotMatch(html,/id="chart-period"/);
+  for(const [change,text] of [[50,'+50,0%'],[-20,'-20,0%'],[0,'0,0%']]){
+    const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'available',year:2025,previousEnd:'2025-09-06',changePct:change};
+    const view=screen(data);
+    assert.equal(view.nodes['cumulative-yoy'].textContent,text);
+    assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к 01.01–06.09.2025');
+    view.nodes['whole-year'].handlers.click();view.nodes.week.value='0';view.nodes.week.handlers.change();
+    assert.equal(view.nodes['cumulative-yoy'].textContent,'—','stale percentage survived week selection');
+  }
+  const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'zero_base',year:2025,changePct:null};
+  const view=screen(data);assert.equal(view.nodes['cumulative-yoy'].textContent,'—');
+  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'За аналогичный период 2025 года — 0 м²');
+  const next=payload(3);next.series[2026].total.weeks[2].yearComparison={status:'available',year:2025,previousEnd:'2025-09-13',changePct:12.34};
+  assert.equal(view.update(next),true);assert.equal(view.nodes['cumulative-yoy'].textContent,'+12,3%');
+});
+
 function fullYear(){
   const data=payload();data.sourceDate='2026-12-31';
   for(const [id,factor] of [['total',1],['housing',.8],['nonresidential',.2]]){

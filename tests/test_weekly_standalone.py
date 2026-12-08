@@ -52,6 +52,10 @@ class StandaloneWeeklyTests(unittest.TestCase):
         self.assertEqual(house[-1]["renovationCumulativeM2"], 150000)
         self.assertEqual(house[-1]["renovationLivingCumulativeM2"], 100000)
         self.assertEqual(house[-1]["renovationWeekM2"], 0)
+        comparison = payload["series"]["2026"]["total"]["weeks"][-1]["yearComparison"]
+        self.assertEqual(comparison["currentM2"], 180000)
+        self.assertEqual(comparison["previousM2"], 180000)
+        self.assertEqual(comparison["changePct"], 0)
         self.assertTrue(all(week["renovationCumulativeM2"] == 0 for week in payload["series"]["2025"]["housing"]["weeks"]))
         html = render_html(payload)
         self.assertNotIn("private-object-address", html)

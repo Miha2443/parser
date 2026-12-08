@@ -41,6 +41,7 @@
 
 .metric-caption{font-size:13px;color:var(--muted);margin-top:12px}.summary .metric-amount{margin-bottom:2px}.chart-scroll{overflow:hidden}.tv .metric-caption{font-size:calc(16*var(--u));margin-top:calc(10*var(--u))}.tv .summary .metric-amount{margin-bottom:calc(2*var(--u))}
 .metric-comparison{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.metric-comparison strong{font-size:20px;font-weight:600;color:var(--ink)}.tv .metric-comparison{font-size:calc(16*var(--u));gap:calc(8*var(--u));margin-top:calc(7*var(--u))}.tv .metric-comparison strong{font-size:calc(23*var(--u))}
+.metric-comparison strong[data-direction="positive"]{color:#238448}.metric-comparison strong[data-direction="negative"]{color:#c73532}
 </style>
 </head>
 <body class="tv">
@@ -106,7 +107,9 @@
     }
     const comparison=week.yearComparison;
     const comparable=comparison?.status==='available'&&Number.isFinite(comparison.changePct);
-    $('cumulative-yoy').textContent=comparable?percent.format(comparison.changePct)+'%':'—';
+    const changeText=comparable?percent.format(comparison.changePct)+'%':'—';
+    $('cumulative-yoy').textContent=changeText;
+    $('cumulative-yoy').setAttribute('data-direction',changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral');
     $('cumulative-yoy-period').textContent=comparable?'к 01.01–'+date(comparison.previousEnd):comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
     $('tooltip').hidden=true;schedule();
   }

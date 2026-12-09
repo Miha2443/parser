@@ -36,7 +36,10 @@ def fixture():
     ])}, "load_vvod_static": {
         "msk_total": pd.DataFrame([{"year": 2023, "жильё": 1.1}, {"year": 2024, "жильё": .2}]),
         "msk_nonres": pd.DataFrame([{"year": 2023, "нежильё": .28, "нежилые_в_жилье": 0}, {"year": 2024, "нежильё": .1, "нежилые_в_жилье": 0}]),
-    }}
+    }, "load_monitoring_2011_2026_static": {"housing_areas": pd.DataFrame([
+        {"year": 2023, "housing_source_gross_value": 1600, "housing_source_living_value": 1100},
+        {"year": 2024, "housing_source_gross_value": 200, "housing_source_living_value": 200},
+    ])}}
 
 
 class WeeklyCalculationTests(unittest.TestCase):
@@ -155,7 +158,7 @@ class WeeklyCalculationTests(unittest.TestCase):
         result = report(self.data, self.options, year=2023)
         expected = annual_headline_frame(self.data).set_index("year").loc[2023]
         self.assertAlmostEqual(result["reconciliation"]["annualM2"], sum(expected[c] for c in ("жильё", "МОП", "нежильё", "нежилые_в_жилье")) * 1e6)
-        self.assertEqual(result["reconciliation"]["differenceM2"], 4.5e6)
+        self.assertEqual(result["reconciliation"]["differenceM2"], .5e6)
         self.assertFalse(result["reconciliation"]["balanced"])
         self.assertEqual(result["weeks"][-1]["cumulativeM2"], 1150000)
         objects = report(self.data, self.options, year=2023, view="objects", limit=None)

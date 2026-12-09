@@ -2051,11 +2051,15 @@ class DataAccess:
 
 
     def load_monitoring_2011_2026_static(self) -> dict[str, pd.DataFrame]:
-        """Static Moscow budget/non-budget rows from monitoring sheet `2011-2026`.
+        """Moscow housing totals and budget rows from monitoring sheet `2011-2026`.
 
         Values in the workbook are stored in thousand m²; dashboard charts use mln m².
         """
+        from pipeline.monitoring_housing_annual import COLUMNS, read_housing_areas
+        from pipeline.commissioning_forecasts import filename_date
+
         empty = {
+            "housing_areas": pd.DataFrame(columns=COLUMNS),
             "residential_budget_split": pd.DataFrame(columns=["year", "Бюджет", "Небюджет", "Итого"]),
             "nonres_budget_split": pd.DataFrame(columns=["year", "Бюджет", "Небюджет", "Итого"]),
         }
@@ -2076,6 +2080,16 @@ class DataAccess:
             df = pd.read_excel(latest, sheet_name=sheet, header=None)
         except Exception:  # noqa: BLE001
             return empty
+
+        try:
+            filename = latest.resolve().relative_to(self.context.root).as_posix()
+        except ValueError:
+            filename = latest.name
+        try:
+            housing = read_housing_areas(df, filename, filename_date(latest))
+        except ValueError as exc:
+            self._report_issue("warning", f"Monitoring annual housing totals unavailable: {exc}")
+            housing = empty["housing_areas"]
 
         def norm(value: object) -> str:
             if value is None or pd.isna(value):
@@ -2138,6 +2152,7 @@ class DataAccess:
             return pd.DataFrame(rows)
 
         return {
+            "housing_areas": housing,
             "residential_budget_split": build(residential_row),
             "nonres_budget_split": build(nonres_row),
         }

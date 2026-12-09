@@ -75,6 +75,27 @@ class AnnualTests(unittest.TestCase):
                         self.assertNotIn("TOTAL", [series["id"] for series in chart["series"]])
                         self.assertTrue(chart["rawCategoryValues"])
                         continue
+                    if region == "Москва" and chart["id"] == "b1":
+                        # Only MOP changed; independent tests verify its source
+                        # arithmetic, including the embedded-space subtraction.
+                        original = {trace.name: list(trace.y) for trace in figure.data if trace.type == "bar"}
+                        for series in chart["series"]:
+                            if series["id"] != "МОП":
+                                self.assertEqual([point["y"] for point in series["points"]], original[series["name"]])
+                        source = self.data["load_monitoring_2011_2026_static"]["housing_areas"].set_index("year")
+                        for row in chart["rows"]:
+                            measured = source.loc[row["year"]]
+                            self.assertAlmostEqual(row["МОП"] + row["нежилые_в_жилье"], measured.housing_gross - measured.housing_living)
+                            if row["year"] == 2026:
+                                rv = self.data["load_monitoring_2_0"]["rv"]
+                                current = rv[pd.to_numeric(rv['Год ввода по Мосстату'], errors='coerce').eq(2026)]
+                                housing = current[current['Отрасли'].eq('Жилые объекты') & current['Группировка'].eq('Жилье')]
+                                # Per-object MOP clips negative residuals to 0;
+                                # a difference of sheet totals retains them.
+                                negative = (housing['Общая площадь'] - housing['Жилая площадь']).clip(upper=0).sum()
+                                self.assertAlmostEqual(row['МОП'], (current['category_моп'].sum() + negative) / 1e6, places=8)
+                        self.assertEqual(len(chart["categoryProvenance"]), 16)
+                        continue
                     if chart["id"] == "b3_3":
                         # The new independent trade trace moves values out of the
                         # legacy residual, without changing any annual total.

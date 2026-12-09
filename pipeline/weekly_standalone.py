@@ -113,7 +113,8 @@ def main(argv=None):
     if args.root is not None:
         context = DataContext(args.root, use_marts=context.use_marts, require_marts=context.require_marts)
     access = DataAccess(context)
-    data = {"load_monitoring_2_0": access.load_monitoring_2_0(), "load_vvod_static": access.load_vvod_static()}
+    data = {"load_monitoring_2_0": access.load_monitoring_2_0(), "load_vvod_static": access.load_vvod_static(),
+            "load_monitoring_2011_2026_static": access.load_monitoring_2011_2026_static()}
     payload = build_payload(data)
     html = render_html(payload)
     if args.stdout:

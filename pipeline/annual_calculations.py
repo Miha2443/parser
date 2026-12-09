@@ -5,8 +5,9 @@ import pandas as pd
 from pipeline.data_access import MONTH_NAMES_RU, monitoring_by_year, month_label, quarter_label
 from pipeline.report_values import records
 from pipeline.renovation import renovation_living_by_year
+from pipeline.monitoring_housing_annual import number
 
-ANNUAL_CALCULATION_REVISION = "annual-independent-trade-shared-renovation-v2"
+ANNUAL_CALCULATION_REVISION = "annual-sheet-housing-mop-excludes-embedded-v3"
 
 COLORS = {"green": "#2c9869", "amber": "#d6a23f", "blue": "#398dcc", "teal": "#329d9c"}
 
@@ -96,7 +97,6 @@ C_NZH_IN = COLORS['teal']
 C_MOP = COLORS['amber']
 BRANCH_COLORS = ['#2459A6', '#18864B', '#A45A00', '#A63876', '#6743A7', '#087E8B', '#B14730', '#5A748A', '#697586']
 BRANCH_LABELS = {'офисы': 'Офисы', 'соц': 'Социальные объекты', 'пром': 'Промышленные', 'гостиницы': 'Гостиницы', 'торговля': 'Торговые объекты', 'транспорт': 'Транспорт', 'склады': 'Склады', 'жкх': 'ЖКХ'}
-MOP_VALUES = {2011: 1.2, 2012: 1.3, 2013: 1.8, 2014: 1.4, 2015: 1.8, 2016: 1.7, 2017: 2.1, 2018: 2.3, 2019: 3.3, 2020: 3.2, 2021: 4.7, 2022: 3.9, 2023: 4.5, 2024: 4.1, 2025: 4.9}
 
 def ru_num(value, digits=1):
     if value is None or pd.isna(value):
@@ -245,15 +245,33 @@ def _budget_split_with_2026(static_df: pd.DataFrame, live_2026: pd.DataFrame) ->
         base = pd.concat([base, live_2026[cols]], ignore_index=True)
     return base.drop_duplicates(subset=['year'], keep='last').sort_values('year')
 
-def _monitoring_mop_row(rv: pd.DataFrame, year: int) -> dict | None:
-    required = {'Год ввода по Мосстату', 'category_моп'}
-    if rv is None or rv.empty or (not required.issubset(set(rv.columns))):
-        return None
-    part = rv[pd.to_numeric(rv['Год ввода по Мосстату'], errors='coerce') == year]
-    if part.empty:
-        return None
-    value = float(pd.to_numeric(part['category_моп'], errors='coerce').fillna(0).sum()) / 1000000.0
-    return {'year': year, 'МОП': value} if value > 0 else None
+def _sheet_mop_rows(data, headline):
+    """Use measured sheet totals minus the very same embedded-space trace.
+
+    Gross housing totals already include embedded nonresidential space. Never
+    call the whole gross-minus-living residual MOP or count that space twice.
+    """
+    source = data.get('load_monitoring_2011_2026_static', {}).get('housing_areas', pd.DataFrame())
+    if source.empty:
+        return pd.DataFrame(columns=['year', 'МОП'])
+    embedded = headline.set_index('year')['нежилые_в_жилье']
+    rows = []
+    for raw in source.to_dict('records'):
+        year = int(raw['year'])
+        gross = number(raw.get('housing_source_gross_value'))
+        living = number(raw.get('housing_source_living_value'))
+        inside = number(embedded.get(year))
+        value = (gross - living) / 1000 - inside if all(v is not None for v in (gross, living, inside)) else None
+        if value is not None and value < 0:
+            value = None  # Invalid inputs remain unknown, never clamped to zero.
+        rows.append({
+            'year': year, 'МОП': float(value) if value is not None else None,
+            **{key.replace('housing_source_', 'МОП_source_'): val for key, val in raw.items() if key.startswith('housing_source_')},
+            'МОП_source_formula': '(общая площадь - жилая площадь) / 1000 - нежилые помещения в жилье',
+            'МОП_source_embedded_value_million': float(inside) if inside is not None else None,
+            'МОП_source_embedded_basis': 'Реестр РВ' if year == 2026 else 'Годовой ряд нежилых помещений в жилье',
+        })
+    return pd.DataFrame(rows)
 
 def _monitoring_nonres_row(rv: pd.DataFrame, year: int) -> dict | None:
     required = {'Год ввода по Мосстату', 'category_нежилое_отдельное', 'category_нежилое_в_жилом'}
@@ -300,11 +318,6 @@ def annual_headline_frame(data, region="Москва"):
     is_msk = region == 'Москва'
     if is_msk:
         b1 = vvod['msk_total'][['year', 'жильё']].copy()
-        mop = pd.DataFrame([{'year': year, 'МОП': value} for year, value in MOP_VALUES.items()])
-        mop26 = _monitoring_mop_row(rv, 2026)
-        if mop26:
-            mop = _upsert_year(mop, mop26)
-        b1 = b1.merge(mop, on='year', how='outer')
         nonres_split = vvod['msk_nonres'][['year', 'нежильё', 'нежилые_в_жилье']].copy()
         b1 = b1.merge(nonres_split, on='year', how='outer')
         zh26 = monitoring_by_year(rv, gruppirovka='Жилье', value_col='Жилая площадь', year_from=2026, year_to=2026)
@@ -314,9 +327,8 @@ def annual_headline_frame(data, region="Москва"):
             row26 = {'year': 2026, 'жильё': v_zh}
             if nonres26:
                 row26.update({'нежильё': nonres26['нежильё'], 'нежилые_в_жилье': nonres26['нежилые_в_жилье']})
-            if mop26:
-                row26['МОП'] = mop26['МОП']
             b1 = _upsert_year(b1, row26)
+        b1 = b1.merge(_sheet_mop_rows(data, b1), on='year', how='outer')
     else:
         b1 = vvod['rf_total'][['year', 'жильё', 'нежильё']].copy()
     return b1

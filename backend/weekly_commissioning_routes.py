@@ -29,8 +29,8 @@ def report(data, options, **filters):
 
 
 def create_service(context, check_interval=5):
-    return GenerationService(context, ("load_monitoring_2_0", "load_vvod_static"),
-                             ("monitoring_2_0", "vvod_static"), catalog, report,
+    return GenerationService(context, ("load_monitoring_2_0", "load_vvod_static", "load_monitoring_2011_2026_static"),
+                             ("monitoring_2_0", "vvod_static", "monitoring_2011_2026_static"), catalog, report,
                              check_interval, calculation_revision=calculations.REVISION)
 
 

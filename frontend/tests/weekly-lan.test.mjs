@@ -141,6 +141,10 @@ test('three slides rotate once a minute, preserve weekly selections and support 
   assert.equal(n['structure-growth-period'].textContent,'24.08–30.08.2026');
   assert.equal(n['structure-housing-rows'].children.length,8);assert.equal(n['structure-nonres-rows'].children.length,11);
   assert.equal(n['structure-housing-value'].textContent,'0,24');assert.equal(n['structure-nonres-value'].textContent,'0,06');
+  assert.equal(n['structure-week'].value,'1');assert.equal(n['structure-year'].value,'2026');
+  n['structure-week'].value='0';n['structure-week'].handlers.change();
+  assert.equal(n.week.value,'0');assert.equal(n['objects-week'].value,'0');assert.equal(n['structure-total-value'].textContent,'100,00');
+  assert.equal(n['structure-total-value'].textContent,n['cumulative-value'].textContent);assert.equal(n['slide-position'].textContent,'2 / 3');
   view.rotate();assert.equal(n['slide-position'].textContent,'3 / 3');assert.equal(n['objects-slide'].hidden,false);assert.equal(n['weekly-slide'].hidden,true);
   view.rotate();assert.equal(n['weekly-slide'].hidden,false);assert.equal(n['structure-slide'].hidden,true);assert.equal(n['objects-slide'].hidden,true);
   n['whole-year'].handlers.click();n.week.value='0';n.week.handlers.change();

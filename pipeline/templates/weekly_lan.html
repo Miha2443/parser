@@ -53,6 +53,7 @@
 @media(max-width:1100px){.registry-object{grid-template-columns:48px minmax(0,1fr) 64px;padding:10px 12px;gap:8px}.registry-description{font-size:17px}.registry-type{font-size:12px}.registry-address,.registry-geo{font-size:14px}.registry-object-area{font-size:23px}}@media(max-width:760px){.registry-panels{grid-template-columns:1fr;flex:none}.registry-panel{height:540px}.registry-toolbar{flex-wrap:wrap;gap:12px}.registry-week{flex-basis:100%}.registry-latest{margin-left:0}.registry-overview{gap:15px}.registry-overview h2{font-size:15px}.registry-detail-body dl{grid-template-columns:1fr;gap:3px}.registry-detail-body dd{margin-bottom:10px}}
 .registry-list[data-columns="2"] .registry-address{display:none}.registry-list[data-columns="2"] .registry-copy{gap:4px}.registry-empty{grid-row:1/-1}@media(max-width:760px){.registry-panel-head{padding:12px}.registry-panel h2{font-size:22px}.registry-amount{font-size:28px}.registry-amount small{font-size:12px}}
 .registry-meta{display:flex;align-items:center;gap:6px;min-width:0}.registry-meta .registry-geo{flex:1;min-width:0}.registry-badge{flex-shrink:0}.registry-list[data-fit="compact"] .registry-object{font-size:var(--registry-font);grid-template-columns:7.2em minmax(0,1fr) 4em;gap:.45em;padding:var(--registry-pad) .45em;align-items:center}.registry-list[data-fit="compact"] .registry-type{flex-direction:row;align-self:center;gap:.3em;font-size:.85em;line-height:1.05;overflow:hidden}.registry-list[data-fit="compact"] .registry-type svg{width:1.2em;height:1.2em}.registry-list[data-fit="compact"] .registry-type>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.registry-list[data-fit="compact"] .registry-copy{gap:0;justify-content:center}.registry-list[data-fit="compact"] .registry-description{display:block;font-size:1em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.registry-list[data-fit="compact"] .registry-meta{gap:.3em}.registry-list[data-fit="compact"] .registry-geo{font-size:.9em;line-height:1.05}.registry-list[data-fit="compact"] .registry-badge{font-size:.7em;line-height:1;border-width:.08em;padding:0 .2em}.registry-list[data-fit="compact"] .registry-object-area{font-size:1.25em;line-height:1.05}.registry-list[data-fit="compact"] .registry-object-area small,.registry-list[data-fit="compact"] .registry-address{display:none}
+.structure-controls{display:flex;align-items:flex-end;gap:12px;flex:0 1 450px;min-width:0}.structure-week{flex:1;min-width:0}.structure-controls .year{flex:0 0 90px;width:90px}.structure-controls select{font-size:16px}.structure-controls .field-label{font-size:13px}.tv .structure-controls{flex-basis:calc(450*var(--u));gap:calc(12*var(--u))}.tv .structure-controls .year{flex-basis:calc(90*var(--u));width:calc(90*var(--u))}.tv .structure-controls select{font-size:calc(16*var(--u))}.tv .structure-controls .field-label{font-size:calc(13*var(--u))}@media(max-width:760px){.structure-controls,.tv .structure-controls{flex-basis:100%}}
 </style>
 </head>
 <body class="tv">
@@ -92,7 +93,7 @@
   <p class="status" id="status" role="status" hidden></p>
   </div>
   <section class="slide structure-slide" id="structure-slide" aria-labelledby="screen-title" hidden>
-    <div class="structure-period"><span id="structure-period"></span><span class="structure-window" id="structure-window"></span></div>
+    <div class="structure-period"><div class="structure-controls"><label class="field structure-week"><span class="field-label">Выбранная неделя</span><span class="select-wrap"><select id="structure-week" aria-label="Неделя структуры ввода"></select></span></label><label class="field year"><span class="field-label">Год</span><span class="select-wrap"><select id="structure-year" aria-label="Год структуры ввода"></select></span></label></div><span id="structure-period"></span><span class="structure-window" id="structure-window"></span></div>
     <p class="status" id="structure-empty" hidden>Данные структуры ввода недоступны.</p>
     <div class="structure-content" id="structure-content">
       <div class="structure-summary">
@@ -105,7 +106,7 @@
         <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Включая нежилые помещения в жилье</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли / помещения</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-nonres-rows"></div></article>
       </div>
       <div class="structure-foot">
-        <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><p>Квартиры + ИЖС + прочие жилые объекты</p></article>
+        <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><p>Квартиры + ИЖС</p></article>
         <article class="structure-stat"><h2>Отдельные нежилые объекты</h2><div class="structure-big"><span><strong id="structure-allnonres-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-allnonres-change"></span></div><p id="structure-allnonres-caption"></p></article>
       </div>
       <p class="structure-note" id="structure-note" hidden></p>
@@ -149,6 +150,10 @@
   function updateSelection(index){
     selected=visible.includes(index)?index:visible[visible.length-1];$('week').value=String(selected);
     const week=current.weeks[selected];
+    for(const prefix of ['structure','objects']){
+      $(prefix+'-year').replaceChildren();payload.years.forEach(year=>option($(prefix+'-year'),year,year));$(prefix+'-year').value=String(current.year);
+      $(prefix+'-week').replaceChildren();current.weeks.forEach((value,i)=>option($(prefix+'-week'),i,range(value)+' · '+value.week+'-я неделя'));$(prefix+'-week').value=String(selected);
+    }
     $('weekly-period').textContent=range(week)+' · '+week.week+'-я неделя';
     $('cumulative-period').textContent='01.01–'+date(week.end);
     for(const [prefix,value] of [['weekly',week.weekM2],['cumulative',week.cumulativeM2]]){
@@ -419,8 +424,6 @@
     if(!current)return;
     const week=current.weeks[selected],key=current.year+'|'+week.id;
     registryContext={key,week,groups:registryIndex.get(key)||{housing:[],nonresidential:[]}};
-    $('objects-year').replaceChildren();payload.years.forEach(year=>option($('objects-year'),year,year));$('objects-year').value=String(current.year);
-    $('objects-week').replaceChildren();current.weeks.forEach((value,i)=>option($('objects-week'),i,range(value)+' · '+value.week+'-я неделя'));$('objects-week').value=String(selected);
     $('objects-week-previous').disabled=selected===0;$('objects-week-next').disabled=selected===current.weeks.length-1;
     $('objects-period').textContent=range(week,true)+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');
     const millions=Math.abs(week.weekM2)>=1e6;$('objects-total').textContent=number.format(week.weekM2/(millions?1e6:1000));$('objects-total-unit').textContent=millions?'млн м²':'тыс. м²';
@@ -444,7 +447,7 @@
       $('objects-'+group+'-count').textContent='Объектов: '+rows.length;
     }
   }
-  function selectObjectWeek(index){index=Math.max(0,Math.min(current.weeks.length-1,index));if(!visible.includes(index)){$('month-from').value='1';$('month-to').value=String(Number(current.weeks.at(-1).end.slice(5,7)));applyRange();}updateSelection(index);}
+  function selectSharedWeek(index){index=Math.max(0,Math.min(current.weeks.length-1,index));if(!visible.includes(index)){$('month-from').value='1';$('month-to').value=String(Number(current.weeks.at(-1).end.slice(5,7)));applyRange();}updateSelection(index);}
   function openObject(row){
     const body=$('objects-detail-body');body.replaceChildren();$('objects-detail-title').textContent=row.type;
     if(row.renovation)registryNode(body,'p','registry-badge','Реновация');
@@ -528,9 +531,12 @@
     $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{$('status').hidden=false;$('status').textContent='Для полноэкранного режима нажмите F11';}});
     $('slide-previous').addEventListener('click',()=>{showSlide(slideIndex-1);armRotation();});$('slide-next').addEventListener('click',()=>{showSlide(slideIndex+1);armRotation();});
     $('slide-autoplay').addEventListener('click',()=>setRotating(!rotating));
-    $('objects-week').addEventListener('change',()=>selectObjectWeek(Number($('objects-week').value)));
-    $('objects-week-previous').addEventListener('click',()=>selectObjectWeek(selected-1));$('objects-week-next').addEventListener('click',()=>selectObjectWeek(selected+1));
-    $('objects-year').addEventListener('change',()=>{$('year').value=$('objects-year').value;loadYear();});$('objects-latest').addEventListener('click',()=>{$('year').value=String(Math.max(...payload.years));loadYear();});
+    for(const prefix of ['structure','objects']){
+      $(prefix+'-week').addEventListener('change',()=>selectSharedWeek(Number($(prefix+'-week').value)));
+      $(prefix+'-year').addEventListener('change',()=>{$('year').value=$(prefix+'-year').value;loadYear();});
+    }
+    $('objects-week-previous').addEventListener('click',()=>selectSharedWeek(selected-1));$('objects-week-next').addEventListener('click',()=>selectSharedWeek(selected+1));
+    $('objects-latest').addEventListener('click',()=>{$('year').value=String(Math.max(...payload.years));loadYear();});
     $('objects-detail-close').addEventListener('click',()=>$('objects-detail').close());$('objects-detail').addEventListener('close',()=>{if(detailWasRotating){detailWasRotating=false;setRotating(true);}});
     armRotation();
     new ResizeObserver(schedule).observe($('plot'));window.addEventListener('resize',schedule);loadYear();

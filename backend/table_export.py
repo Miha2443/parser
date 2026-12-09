@@ -6,6 +6,7 @@ import re
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
+from backend.excel_precision import precise_cell, precision_width
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Font, PatternFill
@@ -86,7 +87,7 @@ def _validate(body):
                     finite = False
                 if not finite:
                     _invalid("Number cells must be finite and within Excel numeric range")
-                widths[column] = max(widths[column], min(24, len(str(value)) + 2))
+                widths[column] = max(widths[column], precision_width(value))
             else:
                 _invalid("Cells must be strings, numbers, booleans, or null")
     return rows, title, width, widths
@@ -113,6 +114,7 @@ def _convert(body):
             if index == 0:
                 cell.font = header_font
                 cell.fill = header_fill
+            precise_cell(cell)
             cells.append(cell)
         sheet.append(cells)
     output = BytesIO()

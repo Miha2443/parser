@@ -1,4 +1,5 @@
 """Full pinned sales payload, including every chart point and all six raw tables."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -61,5 +62,6 @@ def export_workbook(payload):
         ["Прогноз", "Общая legacy-ось без пересчёта: тыс. м² для объёма, % для остальных KPI. Единица указана для каждой серии."],
     ])
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()

@@ -1,4 +1,5 @@
 """Linear-object endpoints and complete version-pinned Excel export."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 
 from fastapi import APIRouter, HTTPException, Query
@@ -54,6 +55,7 @@ def export_dashboard(payload):
         for column in tab.columns:
             tab.column_dimensions[column[0].column_letter].width = 26
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 
@@ -84,6 +86,7 @@ def export_workbook(payload):
         for column in tab.columns:
             tab.column_dimensions[column[0].column_letter].width = 22 if column[0].value != "indicator" else 65
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

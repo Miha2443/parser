@@ -35,7 +35,7 @@ def aggregate_quarter(df, ytd):
         out = out[out["month"] == out["__q_last_month"]]
         return out[["year", "quarter", "view", "region", "value"]]
     monthly = df[df["period_type"] == "month"].copy()
-    return monthly.groupby(["year", "quarter", "view", "region"], as_index=False)["value"].mean().round(2)
+    return monthly.groupby(["year", "quarter", "view", "region"], as_index=False)["value"].mean()
 
 
 def aggregate_month(df, ytd):

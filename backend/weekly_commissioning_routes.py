@@ -1,4 +1,5 @@
 """Weekly summaries and permission-separated, version-pinned registry exports."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 from typing import Literal
 
@@ -77,6 +78,7 @@ def export_workbook(summary, objects):
                 if isinstance(cell.value, str) and cell.value.lstrip().startswith(("=", "+", "-", "@")):
                     cell.value = "'" + cell.value
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     book.close()
     return buffer.getvalue()

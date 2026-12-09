@@ -1,4 +1,5 @@
 """Operational commissioning endpoints preserving Moscow RV/history scope."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -75,6 +76,7 @@ def export_workbook(payload):
         for column in tab.columns:
             tab.column_dimensions[column[0].column_letter].width = 40
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

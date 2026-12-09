@@ -237,11 +237,12 @@ class HistoricalMonthTests(unittest.TestCase):
         self.assertIsNone(tab["I2"].value)
         self.assertEqual(tab["J2"].value, 500000)
         self.assertEqual(tab["K2"].value, .58)
-        self.assertAlmostEqual(tab["L2"].value, 500000 / .58)
-        self.assertAlmostEqual(tab["M2"].value, 500000 / .58 - 500000)
+        self.assertEqual(tab["L2"].data_type, 's')  # More than Excel's 15 significant digits.
+        self.assertEqual(tab["L2"].value, str(500000 / .58))
+        self.assertAlmostEqual(float(tab["M2"].value), 500000 / .58 - 500000)
         self.assertEqual(tab["N2"].value, "Реконструкция жилого дома")
         self.assertEqual(tab["O2"].value, "object_name")
-        self.assertAlmostEqual(estimate["generalArea"], tab["L2"].value)
+        self.assertAlmostEqual(estimate["generalArea"], float(tab["L2"].value))
         self.assertTrue(any("0,58" in note for note in payload["notes"]))
         # The approved rule is scoped to the monthly infographic, not legacy
         # series or source records that the user has already accepted.

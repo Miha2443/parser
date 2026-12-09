@@ -211,7 +211,7 @@ class EconomicsService:
         dates = pd.to_datetime(provenance["Дата файла (МСК)"].replace("неизвестно", None),
                                format="%d.%m.%Y %H:%M", errors="coerce")
         files = [self._relative(item[0]) for item in signature[1] if item[1] is not None]
-        metadata = {"schemaVersion": 1, "version": hashlib.sha256(repr(signature).encode()).hexdigest(),
+        metadata = {"schemaVersion": 1, "version": hashlib.sha256(repr(("economics-full-precision-v1", signature)).encode()).hexdigest(),
                     "generatedAt": datetime.now(timezone.utc).isoformat(),
                     "releasePeriods": release_periods(self.family, data),
                     "source": {"date": dates.max().strftime("%d.%m.%Y") if dates.notna().any() else None,

@@ -1,4 +1,5 @@
 """Mortgage endpoints and version-pinned, unrounded source exports."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -78,6 +79,7 @@ def export_workbook(payload, source):
         for column in tab.columns:
             tab.column_dimensions[column[0].column_letter].width = 27
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

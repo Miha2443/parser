@@ -170,7 +170,7 @@ class AnnualTests(unittest.TestCase):
                 if expected is None:
                     self.assertIsNone(actual)
                 else:
-                    self.assertAlmostEqual(actual, expected, places=12)
+                    self.assertAlmostEqual(float(actual), expected, places=12)
         metadata = dict(book["Report"].values)
         for field in ("rawCategoryValues", "rawCategoryProvenance", "categoryProvenance"):
             self.assertEqual(json.loads(metadata["b2_1/" + field]), chart[field])

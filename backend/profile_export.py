@@ -1,4 +1,5 @@
 """Excel export of the exact API profile, retaining nulls and provenance."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -31,8 +32,6 @@ def export_workbook(payload):
         for cells in tab.iter_rows(min_row=2):
             for c in cells:
                 c.alignment = Alignment(vertical="top", wrap_text=True)
-                if isinstance(c.value, (int, float)):
-                    c.number_format = "#,##0.00"
         for index, title in enumerate(headers, 1):
             tab.column_dimensions[get_column_letter(index)].width = min(55, max(18, len(str(title)) + 2))
         return tab
@@ -64,5 +63,6 @@ def export_workbook(payload):
           [[section, key, value] for section, data in profile.items()
            if section != "objects" for key, value in (data.items() if isinstance(data, dict) else [("value", data)])])
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()

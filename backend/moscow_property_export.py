@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 from fastapi import HTTPException
+from backend.excel_precision import precise_cell
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -47,8 +48,7 @@ def _append(sheet, values, *, header=False, total=False, numeric_columns=()):
             cell.alignment = Alignment(wrap_text=True, vertical="center")
         elif total:
             cell.fill, cell.font = _TOTAL_FILL, Font(bold=True)
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and column in numeric_columns:
-            cell.number_format = '#,##0.00'
+        precise_cell(cell)
         cells.append(cell)
     sheet.append(cells)
 

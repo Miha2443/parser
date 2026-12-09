@@ -1,4 +1,5 @@
 """Read-only map endpoints and complete filtered workbook."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 
 from fastapi import APIRouter, HTTPException, Query
@@ -27,6 +28,7 @@ def workbook(payload):
     sheet.freeze_panes = "A2"
     sheet.auto_filter.ref = sheet.dimensions
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

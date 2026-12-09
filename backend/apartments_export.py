@@ -1,4 +1,5 @@
 """XLSX of the apartment API payload: full rows, original units and provenance."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -29,8 +30,6 @@ def export_workbook(payload):
         for row in tab.iter_rows(min_row=2):
             for cell in row:
                 cell.alignment = Alignment(vertical="top", wrap_text=True)
-                if isinstance(cell.value, (int, float)):
-                    cell.number_format = "#,##0.00"
         for index, header in enumerate(headers, 1):
             tab.column_dimensions[get_column_letter(index)].width = min(55, max(18, len(header) + 2))
 
@@ -71,5 +70,6 @@ def export_workbook(payload):
         ["Диагностика загрузчика", source["issues"]],
     ])
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()

@@ -1,4 +1,5 @@
 """Annual commissioning API; historical rules remain in the extracted pure module."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -106,6 +107,7 @@ def export_workbook(payload):
                 if isinstance(cell.value, str) and cell.value.lstrip().startswith(("=", "+", "-", "@")):
                     cell.value = "'" + cell.value
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

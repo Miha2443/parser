@@ -1,4 +1,5 @@
 """Complete XLSX from one immutable economics payload, with literal text cells."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -50,5 +51,6 @@ def export_workbook(payload):
     sheet("Provenance", [col["label"] for col in provenance["columns"]],
           [[row.get(col["id"]) for col in provenance["columns"]] for row in provenance["rows"]])
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()

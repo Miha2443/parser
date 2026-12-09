@@ -1,4 +1,5 @@
 """Current-construction report and full version-pinned workbook."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 import json
 
@@ -50,6 +51,7 @@ def export_workbook(payload):
     sheet("Permits Moscow", [col["label"] for col in table["columns"]] or ["No data"],
           [[row[col["id"]] for col in table["columns"]] for row in table["rows"]])
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     return buffer.getvalue()
 

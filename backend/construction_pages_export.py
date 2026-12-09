@@ -1,4 +1,5 @@
 """Complete version-pinned construction workbooks, without display rounding."""
+from backend.excel_precision import precise_workbook
 from io import BytesIO
 from datetime import date, datetime
 
@@ -125,6 +126,7 @@ def export_workbook(payload, permit_details=None):
             leaves.append([path, kind, 0, value])
     sheet("Full Payload", ["JSON pointer", "Type", "Part", "Value"], leaves)
     buffer = BytesIO()
+    precise_workbook(book)
     book.save(buffer)
     book.close()
     return buffer.getvalue()

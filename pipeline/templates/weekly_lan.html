@@ -42,6 +42,7 @@
 .metric-caption{font-size:13px;color:var(--muted);margin-top:12px}.summary .metric-amount{margin-bottom:2px}.chart-scroll{overflow:hidden}.tv .metric-caption{font-size:calc(16*var(--u));margin-top:calc(10*var(--u))}.tv .summary .metric-amount{margin-bottom:calc(2*var(--u))}
 .metric-result{display:flex;align-items:center;justify-content:space-between;gap:20px}.metric-result .metric-amount{flex-shrink:0}.metric-result .metric-amount small{white-space:nowrap}.metric-comparison{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.metric-comparison strong{font-size:20px;font-weight:600;color:var(--ink)}.tv .metric-result{gap:calc(20*var(--u))}.tv .metric-comparison{font-size:calc(16*var(--u));gap:calc(4*var(--u))}.tv .metric-comparison strong{font-size:calc(23*var(--u))}
 .metric-comparison strong[data-direction="positive"]{color:#238448}.metric-comparison strong[data-direction="negative"]{color:#c73532}
+.metric-comparison span[data-direction="positive"]{color:#238448}.metric-comparison span[data-direction="negative"]{color:#c73532}
 @media(max-width:480px){.metric-result{flex-wrap:wrap}.metric-comparison{margin-left:auto}}
 .chart-tools .legend{display:none}.chart-tools>.unit{margin-left:auto}
 .slide{display:flex;flex-direction:column;flex:1;min-height:0;gap:14px}.tv .slide{gap:calc(12*var(--u))}.page-switcher{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:14px}.page-switcher button{border:1px solid var(--line);border-radius:6px;background:#fff;min-width:32px;min-height:32px;padding:3px 7px}.page-switcher span{min-width:39px;text-align:center}.page-switcher button[aria-pressed="false"]{color:var(--housing);border-color:var(--housing)}
@@ -137,6 +138,8 @@
   const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
   const signedArea=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
   const changeNumber=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+  const signedPercent=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+  const percentChange=value=>{const rounded=Math.round(Math.abs(value)*10)/10,normalized=rounded===0?0:Math.sign(value)*rounded;return{text:signedPercent.format(normalized)+'%',direction:normalized>0?'positive':normalized<0?'negative':'neutral'};};
   const million=value=>value===null?'—':number.format(value/1e6);
   const comparableYear=value=>['available','zero_base'].includes(value?.status)&&Number.isFinite(value.previousM2)&&value.previousM2>=0;
   function areaDifference(current,previous){const value=current-previous,millions=Math.abs(value)>=1e6;return{value:signedArea.format(value/(millions?1e6:1000)),unit:millions?'млн м²':'тыс. м²'};}
@@ -166,8 +169,10 @@
     const changeText=difference?difference.value+' '+difference.unit:'—';
     $('cumulative-yoy').textContent=changeText;
     $('cumulative-yoy').setAttribute('data-direction',changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral');
-    const previousMillions=comparable&&Math.abs(comparison.previousM2)>=1e6;
-    $('cumulative-yoy-period').textContent=comparable?'к АППГ · '+number.format(comparison.previousM2/(previousMillions?1e6:1000))+(previousMillions?' млн м²':' тыс. м²'):comparison?.status==='zero_base'?'За аналогичный период '+comparison.year+' года — 0 м²':'Нет сопоставимых данных за '+(current.year-1)+' год';
+    const hasPercent=comparable&&comparison.previousM2>0&&Number.isFinite(comparison.changePct);
+    const percent=hasPercent?percentChange(comparison.changePct):null;
+    $('cumulative-yoy-period').textContent=percent?percent.text+' к АППГ':comparison?.status==='zero_base'?'к АППГ · процент не рассчитывается при нулевой базе':'Нет сопоставимых данных за '+(current.year-1)+' год';
+    $('cumulative-yoy-period').setAttribute('data-direction',percent?.direction||(changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral'));
     $('cumulative-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
     renderStructure(week.structure||(payload.structure?.schemaVersion===2&&payload.structure.asOf===week.end?payload.structure:undefined));
     renderObjects();
@@ -363,7 +368,10 @@
     const change=difference?difference.value:'—';
     $('structure-yoy').textContent=change;direction($('structure-yoy'),change);
     $('structure-yoy-unit').textContent=difference?difference.unit:'';
-    $('structure-yoy-period').textContent=comparable?'01.01–'+date(comparison.previousEnd)+' · '+million(comparison.previousM2)+' млн м²':'Нет сопоставимых данных за '+(value.year-1)+' год';
+    const hasPercent=comparable&&comparison.previousM2>0&&Number.isFinite(comparison.changePct);
+    const percent=hasPercent?percentChange(comparison.changePct):null;
+    $('structure-yoy-period').textContent=percent?percent.text+' к АППГ · 01.01–'+date(comparison.previousEnd):comparison?.status==='zero_base'?'Процент не рассчитывается при нулевой базе АППГ':'Нет сопоставимых данных за '+(value.year-1)+' год';
+    $('structure-yoy-period').setAttribute('data-direction',percent?.direction||(change.startsWith('+')?'positive':change.startsWith('-')?'negative':'neutral'));
     function changeLabel(node,amount,unit=true){
       const text=amount===null?'—':changeNumber.format(amount/1000);node.textContent=text+(unit&&amount!==null?' тыс. м²':'');direction(node,text);
     }

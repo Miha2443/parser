@@ -207,14 +207,16 @@ test('only total-area cards remain, cumulative comes first, and units switch at 
   }
 });
 
-test('cumulative card shows an absolute YTD difference, its base and no percentage',()=>{
+test('cumulative card shows an absolute YTD difference and percentage without the prior-year value',()=>{
   assert.doesNotMatch(html,/id="chart-period"/);
-  for(const [previous,text,direction] of [[100000,'+200,00 тыс. м²','positive'],[500000,'-200,00 тыс. м²','negative'],[300000,'0,00 тыс. м²','neutral'],[300000.001,'0,00 тыс. м²','neutral'],[2000000,'-1,70 млн м²','negative'],[0,'+300,00 тыс. м²','positive']]){
-    const data=payload();data.series[2026].total.weeks[1].yearComparison={status:previous===0?'zero_base':'available',year:2025,previousEnd:'2025-09-06',previousM2:previous,changePct:999};
+  for(const [previous,text,direction,pct] of [[100000,'+200,00 тыс. м²','positive','+200,0% к АППГ'],[500000,'-200,00 тыс. м²','negative','-40,0% к АППГ'],[300000,'0,00 тыс. м²','neutral','0,0% к АППГ'],[300000.001,'0,00 тыс. м²','neutral','0,0% к АППГ'],[2000000,'-1,70 млн м²','negative','-85,0% к АППГ'],[0,'+300,00 тыс. м²','positive','к АППГ · процент не рассчитывается при нулевой базе']]){
+    const data=payload();data.series[2026].total.weeks[1].yearComparison={status:previous===0?'zero_base':'available',year:2025,previousEnd:'2025-09-06',previousM2:previous,changePct:previous?(300000/previous-1)*100:null};
     const view=screen(data);
     assert.equal(view.nodes['cumulative-yoy'].textContent,text);
     assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),direction);
-    assert.ok(view.nodes['cumulative-yoy-period'].textContent.startsWith('к АППГ · '));
+    assert.equal(view.nodes['cumulative-yoy-period'].textContent,pct);
+    assert.equal(view.nodes['cumulative-yoy-period'].getAttribute('data-direction'),direction);
+    assert.doesNotMatch(view.nodes['cumulative-yoy-period'].textContent,/тыс\. м²|млн м²/);
     assert.equal(view.nodes['cumulative-yoy-period'].getAttribute('title'),'Аналогичный период прошлого года: 01.01–06.09.2025');
     view.nodes['whole-year'].handlers.click();view.nodes.week.value='0';view.nodes.week.handlers.change();
     assert.equal(view.nodes['cumulative-yoy'].textContent,'—','stale difference survived week selection');
@@ -223,15 +225,15 @@ test('cumulative card shows an absolute YTD difference, its base and no percenta
   }
   const data=payload();data.series[2026].total.weeks[1].yearComparison={status:'zero_base',year:2025,changePct:null};
   const view=screen(data);assert.equal(view.nodes['cumulative-yoy'].textContent,'—');
-  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'За аналогичный период 2025 года — 0 м²');
+  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ · процент не рассчитывается при нулевой базе');
   const next=payload(3);next.series[2026].total.weeks[2].yearComparison={status:'available',year:2025,previousEnd:'2025-09-13',previousM2:123456,changePct:12.34};
   assert.equal(view.update(next),true);assert.equal(view.nodes['cumulative-yoy'].textContent,'+476,54 тыс. м²');
   assert.equal(view.nodes['cumulative-yoy'].getAttribute('data-direction'),'positive');
-  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'к АППГ · 123,46 тыс. м²');
+  assert.equal(view.nodes['cumulative-yoy-period'].textContent,'+12,3% к АППГ');
 });
 
-test('both summary screens colour absolute decreases and handle a known zero prior base',()=>{
-  for(const [base,status,expected,direction] of [[500000,'available','-200,00','negative'],[300000,'available','0,00','neutral'],[0,'zero_base','+300,00','positive']]){
+test('both summary screens show absolute and percentage changes and handle a known zero prior base',()=>{
+  for(const [base,status,expected,direction,pct] of [[500000,'available','-200,00','negative','-40,0% к АППГ · 01.01–06.09.2025'],[300000,'available','0,00','neutral','0,0% к АППГ · 01.01–06.09.2025'],[0,'zero_base','+300,00','positive','Процент не рассчитывается при нулевой базе АППГ']]){
     const data=withStructure(payload()),comparison=data.structure.yearComparison;
     Object.assign(comparison,{previousM2:base,status,changePct:base?(300000/base-1)*100:null});
     data.series[2026].total.weeks[1].yearComparison=comparison;
@@ -239,6 +241,7 @@ test('both summary screens colour absolute decreases and handle a known zero pri
     assert.equal(n['structure-yoy'].textContent,expected);assert.equal(n['structure-yoy-unit'].textContent,'тыс. м²');
     assert.equal(n['structure-yoy'].getAttribute('data-direction'),direction);
     assert.equal(n['cumulative-yoy'].textContent,expected+' тыс. м²');assert.equal(n['cumulative-yoy'].getAttribute('data-direction'),direction);
+    assert.equal(n['structure-yoy-period'].textContent,pct);
   }
 });
 

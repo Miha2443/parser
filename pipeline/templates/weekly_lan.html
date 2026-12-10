@@ -105,13 +105,15 @@
 .designer-summary{--d:clamp(.65px,min(.071225vw,.100705dvh),2px)}
 .summary.designer-summary{display:grid;grid-template-columns:62.4% minmax(0,1fr);gap:0;min-height:calc(114*var(--d));padding:calc(15*var(--d)) calc(20*var(--d));border:1px solid #dddde3;border-radius:calc(16*var(--d));align-items:center;flex-shrink:0}
 .summary.designer-summary .metric{border:0;border-radius:0;padding:0;background:#fff;min-width:0}
-.summary.designer-summary .cumulative{display:grid;grid-template-columns:calc(220*var(--d)) max-content minmax(0,1fr);gap:calc(20*var(--d));align-items:center;padding-right:calc(22*var(--d))}
-.designer-summary .cumulative .metric-top{display:flex;flex-direction:column;align-items:flex-start;gap:calc(7*var(--d));align-self:start;padding-top:calc(9*var(--d))}
+.summary.designer-summary .cumulative{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:calc(20*var(--d));align-items:center;padding-right:calc(22*var(--d))}
+.designer-summary .cumulative .metric-top{display:flex;flex-direction:column;align-items:flex-start;gap:calc(7*var(--d));align-self:center;padding-top:0}
 .designer-summary .metric-top h2{font-size:calc(16*var(--d));font-weight:700;line-height:1.2}
-.designer-summary .cumulative .metric-top h2{font-size:calc(24*var(--d))}
+.designer-summary .cumulative .metric-top h2{font-size:27px;line-height:1.1;white-space:nowrap}
+.tv .designer-summary .cumulative .metric-top h2{font-size:calc(29*var(--u))}
 .designer-summary .metric-period{font-size:calc(13*var(--d));line-height:1.2;margin:0}
 .designer-summary .metric-result{display:contents}
 .summary.designer-summary .metric-amount{display:flex;align-items:center;gap:calc(20*var(--d));margin:0;min-width:0}
+.summary.designer-summary .cumulative .metric-amount{margin-left:calc(72*var(--d))}
 .summary.designer-summary .metric-amount strong{font-size:calc(70*var(--d));line-height:1.1;letter-spacing:-1px;font-weight:700}
 .designer-summary .metric-unit-caption{display:flex;flex-direction:column;gap:calc(2*var(--d));font-size:calc(14*var(--d));line-height:1.15;color:var(--muted);white-space:nowrap}
 .designer-summary .metric-unit-caption small{font-size:inherit;color:inherit}
@@ -130,30 +132,32 @@
 .weekly-slide .designer-summary .weekly .metric-unit-caption{color:#19191e}
 
 @media(max-width:1500px){
-  .summary.designer-summary .cumulative{grid-template-columns:calc(170*var(--d)) max-content minmax(0,1fr);gap:calc(14*var(--d))}
-  .designer-summary .cumulative .metric-top h2{font-size:calc(20*var(--d))}
+  .designer-summary .cumulative .metric-top{grid-column:1/-1;grid-row:auto}
+  .designer-summary .metric-comparison{transform:none}
+  .summary.designer-summary .cumulative{grid-template-columns:max-content minmax(0,1fr);gap:calc(14*var(--d))}
   .summary.designer-summary .metric-amount{gap:calc(14*var(--d))}
   .designer-summary .metric-comparison{padding:calc(8*var(--d)) calc(12*var(--d));gap:calc(7*var(--d))}
   .designer-summary .metric-comparison>span{padding-left:calc(7*var(--d))}
 }
+@media(max-width:1300px){
+  .tv .designer-summary .cumulative .metric-top h2{font-size:24px}
+}
 @media(max-width:1100px){
   .summary.designer-summary{grid-template-columns:64% minmax(0,1fr)}
-  .summary.designer-summary .cumulative{grid-template-columns:calc(125*var(--d)) minmax(0,1fr);gap:calc(5*var(--d)) calc(14*var(--d))}
-  .designer-summary .cumulative .metric-top h2{font-size:calc(16*var(--d))}
-  .designer-summary .metric-comparison{grid-column:2;justify-self:start;transform:none;font-size:calc(14*var(--d));padding:calc(6*var(--d)) calc(10*var(--d))}
-  .designer-summary .cumulative .metric-top{grid-row:1/3}
+  .summary.designer-summary .cumulative{grid-template-columns:max-content minmax(0,1fr);gap:calc(5*var(--d)) calc(14*var(--d))}
+  .designer-summary .metric-comparison{grid-column:2;justify-self:start;margin-left:0;transform:none;font-size:calc(14*var(--d));padding:calc(6*var(--d)) calc(10*var(--d))}
+  .designer-summary .cumulative .metric-top{grid-row:auto}
   .designer-summary .weekly .metric-top{gap:calc(5*var(--d))}
 }
 @media(max-width:760px){
   .summary.designer-summary{--d:1px;grid-template-columns:1fr;padding:16px;gap:14px}
-  .summary.designer-summary .cumulative{grid-template-columns:110px minmax(0,1fr);padding:0;gap:8px}
+  .summary.designer-summary .cumulative{grid-template-columns:1fr;padding:0;gap:8px}
   .summary.designer-summary .metric-amount strong{font-size:44px}
   .summary.designer-summary .metric-amount{gap:10px;flex-wrap:wrap}
   .designer-summary .metric-unit-caption{font-size:12px}
   .designer-summary .metric-comparison{grid-column:1/-1;font-size:13px;white-space:normal;flex-wrap:wrap}
   .designer-summary .cumulative .metric-top{grid-row:auto;padding-top:4px}
   .designer-summary .metric-top h2{font-size:14px}
-  .designer-summary .cumulative .metric-top h2{font-size:14px}
   .designer-summary .weekly .metric-top h2{font-size:15px}
   .summary.designer-summary .weekly{border-left:0;border-top:1px solid var(--line);padding:14px 0 0}
   .designer-summary .weekly .metric-top{justify-content:space-between}
@@ -180,7 +184,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   </section>
   <section class="summary designer-summary" aria-label="Общая площадь ввода" aria-live="polite">
     <article class="metric cumulative" aria-labelledby="cumulative-title">
-      <div class="metric-top"><h2 id="cumulative-title">С начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
+      <div class="metric-top"><h2 id="cumulative-title">Введено с начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
       <div class="metric-result">
         <div class="metric-amount"><strong id="cumulative-value">—</strong><span class="metric-unit-caption"><small id="cumulative-unit">млн м²</small><span>общая площадь</span></span></div>
         <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
@@ -204,7 +208,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     <div class="structure-content" id="structure-content">
       <div class="summary designer-summary structure-summary" aria-label="Общая площадь ввода" aria-live="polite">
         <article class="metric cumulative" aria-labelledby="structure-total-title">
-          <div class="metric-top"><h2 id="structure-total-title">С начала года</h2><span class="metric-period" id="structure-total-period"></span></div>
+          <div class="metric-top"><h2 id="structure-total-title">Введено с начала года</h2><span class="metric-period" id="structure-total-period"></span></div>
           <div class="metric-result">
             <div class="metric-amount"><strong id="structure-total-value">—</strong><span class="metric-unit-caption"><small id="structure-total-unit">млн м²</small><span>общая площадь</span></span></div>
             <div class="metric-comparison" id="structure-comparison"><strong id="structure-yoy">—</strong><span id="structure-yoy-period">Нет данных для сравнения</span></div>

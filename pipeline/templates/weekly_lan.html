@@ -26,7 +26,7 @@
 @media(max-width:760px){.legend{gap:8px 14px}.legend-item{font-size:13px}.chart-tools{align-items:flex-start;flex-wrap:wrap}.plot{min-height:345px}}
 [id$="-housing-total"],[id$="-housing-living"]{color:var(--housing)}
 :root{--ink:#19191e;--muted:#777780;--line:#e4e4e7;--housing:#e94a2f;--nonres:#494a55;--green:#19191e;--green-dark:#19191e;--green-light:#f5f5f6}
-.dashboard{gap:20px}.toolbar{justify-content:flex-start}.week-field{margin-left:0;min-width:290px;order:0}.metric.weekly{background:#fff;border-color:#d6d6db}.metric-amount strong,.weekly .metric-amount strong,.period-total strong{color:#19191e}.row-dot{background:#e94a2f}.row-dot.nonres{background:#494a55}
+.dashboard{gap:20px}.toolbar{justify-content:flex-start}.week-field{margin-left:0;min-width:290px;order:0}.metric.weekly{background:#fff;border-color:#d6d6db}.metric-amount strong,.period-total strong{color:#19191e}.structure-slide .weekly .metric-amount strong{color:#238448}.row-dot{background:#e94a2f}.row-dot.nonres{background:#494a55}
 .trend-heading{display:flex;align-items:baseline;justify-content:space-between;gap:20px}.period-total{margin-top:0;justify-content:flex-end;text-align:right;color:#494a55}.period-total strong{font-size:23px}.chart-tools{margin-top:7px}.legend{gap:12px}.legend .total-key{color:#19191e}.legend .total-key i{background:#19191e}
 .legend .category-toggle{font-size:14px;font-weight:600;min-height:36px;border:1px solid transparent;padding:7px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--series-color)}.legend .category-toggle:hover{background:#f5f5f6;border-color:#e4e4e7}.legend .category-toggle[aria-pressed=true]{background:transparent;color:var(--series-color)}.legend .category-toggle i{display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--series-color)}.legend .category-toggle i:after{display:none}.legend .category-toggle[aria-pressed=false]{color:#888891;text-decoration:line-through}.legend .category-toggle[aria-pressed=false] i{background:transparent;border:1.5px solid #888891;opacity:1}.legend .total-key{padding-right:7px}
 .plot{min-height:390px}.chart-scroll{scrollbar-color:#bdbdc4 #f6f6f7}.chart-scroll::-webkit-scrollbar-thumb{background:#bdbdc4}.chart-scroll::-webkit-scrollbar-track{background:#f6f6f7}button:focus-visible,select:focus-visible,.plot:focus-visible{outline-color:#a1a1ab}.footer{display:none}.tooltip{border-color:#dcdce1}.detail tbody tr.renovation td{color:#62626c}button:hover{background:#f5f5f6}
@@ -46,22 +46,126 @@
 @media(max-width:480px){.metric-result{flex-wrap:wrap}.metric-comparison{margin-left:auto}}
 .chart-tools .legend{display:none}.chart-tools>.unit{margin-left:auto}
 .slide{display:flex;flex-direction:column;flex:1;min-height:0;gap:14px}.tv .slide{gap:calc(12*var(--u))}.page-switcher{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:14px}.page-switcher button{border:1px solid var(--line);border-radius:6px;background:#fff;min-width:32px;min-height:32px;padding:3px 7px}.page-switcher span{min-width:39px;text-align:center}.page-switcher button[aria-pressed="false"]{color:var(--housing);border-color:var(--housing)}
-.structure-period{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:16px;color:var(--muted)}.structure-window{padding:9px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:600;background:#f7f7f8}.structure-content{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}.structure-summary{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:18px}.structure-stat{border:1px solid var(--line);border-radius:12px;padding:16px 22px;background:#fff}.structure-stat h2{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 9px}.structure-stat .structure-big{display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}.structure-big strong{font-size:46px;line-height:1.1;letter-spacing:-1px;font-weight:600}.structure-big small{font-size:16px;color:var(--muted)}.structure-stat p{font-size:13px;color:var(--muted);margin:5px 0 0}.structure-panels{display:grid;grid-template-columns:1fr 1fr;gap:22px;flex:1;min-height:0}.structure-panel{border:1px solid var(--line);border-top:3px solid var(--housing);border-radius:12px;padding:16px 22px;display:flex;flex-direction:column;min-width:0}.structure-panel.nonres{border-top-color:var(--nonres)}.structure-panel h2{font-size:27px;margin:0 0 3px}.structure-panel>.structure-caption{font-size:13px;color:var(--muted);margin:0 0 8px}.structure-headline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.structure-headline .area{font-size:37px;line-height:1.1;font-weight:600;color:var(--housing);font-variant-numeric:tabular-nums}.nonres .structure-headline .area{color:var(--nonres)}.structure-headline small{font-size:14px;font-weight:400;color:var(--muted)}.structure-change{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}.structure-columns,.structure-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 145px;gap:10px;align-items:baseline}.structure-columns{font-size:12px;color:var(--muted);padding:7px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.structure-columns span:not(:first-child),.structure-row span:not(:first-child){text-align:right}.structure-row{font-size:17px;padding:7px 0;border-bottom:1px solid #f0f0f2;font-variant-numeric:tabular-nums}.structure-row .area{font-weight:600}.structure-row.major{font-weight:600}.structure-row.nested .label{padding-left:18px;border-left:2px solid var(--line);margin-left:5px}.structure-row.renovation{font-size:13px;color:var(--muted);padding:0 0 6px;border:0}.structure-row.renovation .label{padding-left:14px}.structure-foot{display:grid;grid-template-columns:1fr 1fr;gap:22px}.structure-foot .structure-stat{background:#f7f7f8;padding:12px 22px}.structure-foot .structure-big strong{font-size:32px}.structure-foot .structure-big{justify-content:space-between}.structure-foot .area-unit{font-size:14px;color:var(--muted);font-weight:400;margin-left:7px}.structure-note{font-size:12px;color:var(--muted);margin:0}.structure-slide [data-direction="positive"]{color:#238448}.structure-slide [data-direction="negative"]{color:#c73532}.structure-slide [data-direction="neutral"]{color:var(--muted)}
-.tv .page-switcher{font-size:calc(16*var(--u));gap:calc(5*var(--u))}.tv .page-switcher button{min-width:calc(34*var(--u));min-height:calc(34*var(--u));border-radius:calc(6*var(--u))}.tv .structure-period{font-size:calc(18*var(--u))}.tv .structure-content{gap:calc(14*var(--u))}.tv .structure-summary{gap:calc(18*var(--u))}.tv .structure-stat{padding:calc(14*var(--u)) calc(22*var(--u))}.tv .structure-stat h2{font-size:calc(15*var(--u))}.tv .structure-big strong{font-size:calc(48*var(--u))}.tv .structure-big small{font-size:calc(17*var(--u))}.tv .structure-stat p{font-size:calc(14*var(--u))}.tv .structure-panels,.tv .structure-foot{gap:calc(22*var(--u))}.tv .structure-panel{padding:calc(14*var(--u)) calc(22*var(--u))}.tv .structure-panel h2{font-size:calc(29*var(--u))}.tv .structure-panel>.structure-caption{font-size:calc(14*var(--u))}.tv .structure-headline .area{font-size:calc(39*var(--u))}.tv .structure-headline small{font-size:calc(16*var(--u))}.tv .structure-columns,.tv .structure-row{grid-template-columns:minmax(0,1fr) calc(105*var(--u)) calc(165*var(--u));gap:calc(10*var(--u))}.tv .structure-columns{font-size:calc(14*var(--u));padding:calc(7*var(--u)) 0}.tv .structure-row{font-size:calc(20*var(--u));padding:calc(7*var(--u)) 0}.tv .structure-row.renovation{font-size:calc(15*var(--u));padding:0 0 calc(5*var(--u))}.tv .structure-change{font-size:calc(18*var(--u))}.tv .structure-foot .structure-big strong{font-size:calc(34*var(--u))}.tv .structure-note{font-size:calc(13*var(--u))}
+.structure-period{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:16px;color:var(--muted)}.structure-content{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}.structure-summary{flex-shrink:0}.structure-stat{border:1px solid var(--line);border-radius:12px;padding:16px 22px;background:#fff}.structure-stat h2{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 9px}.structure-stat .structure-big{display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}.structure-big strong{font-size:46px;line-height:1.1;letter-spacing:-1px;font-weight:600}.structure-big small{font-size:16px;color:var(--muted)}.structure-stat p{font-size:13px;color:var(--muted);margin:5px 0 0}.structure-panels{display:grid;grid-template-columns:1fr 1fr;gap:22px;flex:1;min-height:min-content}.structure-panel{border:1px solid var(--line);border-top:3px solid var(--housing);border-radius:12px;padding:16px 22px;display:flex;flex-direction:column;min-width:0}.structure-panel.nonres{border-top-color:var(--nonres)}.structure-panel h2{font-size:27px;margin:0 0 3px}.structure-panel>.structure-caption{font-size:13px;color:var(--muted);margin:0 0 8px}.structure-headline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.structure-headline .area{font-size:37px;line-height:1.1;font-weight:600;color:var(--housing);font-variant-numeric:tabular-nums}.nonres .structure-headline .area{color:var(--nonres)}.structure-headline small{font-size:14px;font-weight:400;color:var(--muted)}.structure-change{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}.structure-columns,.structure-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 145px;gap:10px;align-items:baseline}.structure-columns{font-size:12px;color:var(--muted);padding:7px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.structure-columns span:not(:first-child),.structure-row span:not(:first-child){text-align:right}.structure-row{font-size:17px;padding:7px 0;border-bottom:1px solid #f0f0f2;font-variant-numeric:tabular-nums}.structure-row .area{font-weight:600}.structure-row.major{font-weight:600}.structure-row.nested .label{padding-left:18px;border-left:2px solid var(--line);margin-left:5px}.structure-row.renovation{font-size:13px;color:var(--muted);padding:0 0 6px;border:0}.structure-row.renovation .label{padding-left:14px}.structure-foot{display:grid;grid-template-columns:1fr 1fr;gap:22px}.structure-foot .structure-stat{background:#f7f7f8;padding:12px 22px}.structure-foot .structure-big strong{font-size:32px}.structure-foot .structure-big{justify-content:space-between}.structure-foot .area-unit{font-size:14px;color:var(--muted);font-weight:400;margin-left:7px}.structure-note{font-size:12px;color:var(--muted);margin:0}.structure-slide [data-direction="positive"]{color:#238448}.structure-slide [data-direction="negative"]{color:#c73532}.structure-slide [data-direction="neutral"]{color:var(--muted)}
+.tv .page-switcher{font-size:calc(16*var(--u));gap:calc(5*var(--u))}.tv .page-switcher button{min-width:calc(34*var(--u));min-height:calc(34*var(--u));border-radius:calc(6*var(--u))}.tv .structure-period{font-size:calc(18*var(--u))}.tv .structure-content{gap:calc(14*var(--u))}.tv .structure-stat{padding:calc(14*var(--u)) calc(22*var(--u))}.tv .structure-stat h2{font-size:calc(15*var(--u))}.tv .structure-big strong{font-size:calc(48*var(--u))}.tv .structure-big small{font-size:calc(17*var(--u))}.tv .structure-stat p{font-size:calc(14*var(--u))}.tv .structure-panels,.tv .structure-foot{gap:calc(22*var(--u))}.tv .structure-panel{padding:calc(14*var(--u)) calc(22*var(--u))}.tv .structure-panel h2{font-size:calc(29*var(--u))}.tv .structure-panel>.structure-caption{font-size:calc(14*var(--u))}.tv .structure-headline .area{font-size:calc(39*var(--u))}.tv .structure-headline small{font-size:calc(16*var(--u))}.tv .structure-columns,.tv .structure-row{grid-template-columns:minmax(0,1fr) calc(105*var(--u)) calc(165*var(--u));gap:calc(10*var(--u))}.tv .structure-columns{font-size:calc(14*var(--u));padding:calc(7*var(--u)) 0}.tv .structure-row{font-size:calc(20*var(--u));padding:calc(7*var(--u)) 0}.tv .structure-row.renovation{font-size:calc(15*var(--u));padding:0 0 calc(5*var(--u))}.tv .structure-change{font-size:calc(18*var(--u))}.tv .structure-foot .structure-big strong{font-size:calc(34*var(--u))}.tv .structure-note{font-size:calc(13*var(--u))}
 @media(max-width:1300px){.tv .structure-row{font-size:16px;padding:5px 0}.tv .structure-columns,.tv .structure-row{grid-template-columns:minmax(0,1fr) 70px 115px;gap:7px}.tv .structure-row.renovation{font-size:12px}.tv .structure-change{font-size:14px}.tv .structure-panel{padding:12px 16px}.tv .structure-panel h2{font-size:24px}.tv .structure-headline .area{font-size:32px}.tv .structure-stat h2{font-size:12px}.tv .structure-big strong{font-size:36px}.tv .structure-big small{font-size:14px}.tv .structure-stat{padding:12px 16px}}
 @media(max-width:760px){.structure-summary,.structure-panels,.structure-foot{grid-template-columns:1fr}.structure-period{font-size:14px}.header-aside{gap:10px}.structure-summary{gap:10px}.structure-panels{gap:14px}.structure-content{min-height:auto}.page-switcher button{min-width:28px}.tv .structure-columns,.tv .structure-row{grid-template-columns:minmax(0,1fr) 65px 105px}.tv .structure-row{font-size:14px}.tv .structure-change{font-size:13px}.tv .masthead h1{font-size:27px}}
-.objects-slide{--r:var(--u,1px)}.registry-toolbar{display:flex;align-items:flex-end;gap:calc(22*var(--r));border-block:1px solid var(--line);padding:calc(9*var(--r)) 0}.registry-week{min-width:0;flex:0 1 calc(490*var(--r))}.registry-period-controls{display:flex;align-items:center;gap:8px}.registry-period-controls .select-wrap{flex:1;min-width:0}.registry-button{background:#fff;border:1px solid var(--line);border-radius:6px;min-width:32px;min-height:32px;padding:4px 8px}.registry-button:disabled{opacity:.3;cursor:default}.registry-latest{margin-left:auto;background:none;border:0;text-decoration:underline;color:var(--muted);padding:8px 0;font-size:calc(15*var(--r))}.registry-overview{display:flex;align-items:center;gap:calc(25*var(--r));border:1px solid var(--line);border-radius:10px;padding:calc(10*var(--r)) calc(20*var(--r))}.registry-overview h2{margin:0 0 4px;font-size:calc(19*var(--r))}.registry-overview p{margin:0;font-size:calc(14*var(--r));color:var(--muted)}.registry-overview strong{font-size:calc(40*var(--r));letter-spacing:-1px;font-weight:600}.registry-overview small{color:var(--muted);font-size:calc(16*var(--r));margin-left:10px}.registry-panels{display:grid;grid-template-columns:1fr 1fr;gap:calc(22*var(--r));flex:1;min-height:0}.registry-panel{--accent:var(--housing);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.registry-panel.nonres{--accent:var(--nonres)}.registry-panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:calc(15*var(--r)) calc(20*var(--r));border-bottom:1px solid var(--line);min-height:calc(98*var(--r))}.registry-panel h2{margin:0;color:var(--accent);font-size:calc(30*var(--r));font-weight:600}.registry-amount{text-align:right;font-size:calc(40*var(--r));font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}.registry-amount small{font-size:calc(16*var(--r));font-weight:400;margin-left:8px}.registry-caption{font-size:calc(14*var(--r));color:var(--muted);text-align:right;margin:4px 0 0}.registry-list-heading{display:flex;justify-content:space-between;gap:10px;font-size:calc(14*var(--r));color:var(--muted);padding:9px 18px;background:#fafafa;border-bottom:1px solid var(--line)}.registry-list{display:grid;grid-auto-flow:column;flex:1;min-height:0;overflow:hidden}.registry-object{display:grid;grid-template-columns:calc(65*var(--r)) minmax(0,1fr) calc(75*var(--r));align-items:start;gap:calc(12*var(--r));padding:calc(12*var(--r)) calc(18*var(--r));min-width:0;min-height:0;overflow:hidden;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line)}.registry-object:hover{background:#fafafa}.registry-type{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--accent);text-align:center;font-size:calc(14*var(--r));line-height:1.25;font-weight:600;min-width:0}.registry-type svg{width:calc(27*var(--r));height:calc(27*var(--r));flex-shrink:0}.registry-copy{min-width:0;display:flex;flex-direction:column;gap:6px}.registry-description{font-size:calc(20*var(--r));font-weight:600;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.registry-address,.registry-geo{font-size:calc(16*var(--r));color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.registry-geo{color:#494a55}.registry-badge{align-self:flex-start;border:1px solid #d5dad6;background:#f4f7f4;color:#46664e;border-radius:4px;padding:2px 6px;font-size:calc(13*var(--r));line-height:1.2}.registry-object-area{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:calc(27*var(--r));font-weight:600;line-height:1.1}.registry-object-area small{display:block;color:var(--muted);font-size:calc(13*var(--r));font-weight:400;margin-top:8px}.registry-list[data-columns="2"] .registry-object{grid-template-columns:calc(52*var(--r)) minmax(0,1fr) calc(64*var(--r));gap:calc(8*var(--r));padding:calc(9*var(--r)) calc(10*var(--r));border-right:1px solid var(--line)}.registry-list[data-columns="2"] .registry-type{font-size:calc(12*var(--r))}.registry-list[data-columns="2"] .registry-description{font-size:calc(17*var(--r))}.registry-list[data-columns="2"] .registry-address,.registry-list[data-columns="2"] .registry-geo{font-size:calc(14*var(--r))}.registry-list[data-columns="2"] .registry-object-area{font-size:calc(23*var(--r))}.registry-list-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;color:var(--muted);font-size:calc(13*var(--r));border-top:1px solid var(--line)}.registry-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px;color:var(--muted)}.registry-detail{width:min(760px,92vw);max-height:88dvh;border:1px solid var(--line);border-radius:12px;padding:0;color:var(--ink)}.registry-detail::backdrop{background:#19191e55}.registry-detail-head{padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line)}.registry-detail h2{margin:0;font-size:24px}.registry-detail-body{padding:20px 24px;line-height:1.5}.registry-detail-body p{margin:0 0 12px;overflow-wrap:anywhere}.registry-detail-body dl{display:grid;grid-template-columns:170px 1fr;gap:10px 18px}.registry-detail-body dt{color:var(--muted)}.registry-detail-body dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-@media(max-width:1100px){.registry-object{grid-template-columns:48px minmax(0,1fr) 64px;padding:10px 12px;gap:8px}.registry-description{font-size:17px}.registry-type{font-size:12px}.registry-address,.registry-geo{font-size:14px}.registry-object-area{font-size:23px}}@media(max-width:760px){.registry-panels{grid-template-columns:1fr;flex:none}.registry-panel{height:540px}.registry-toolbar{flex-wrap:wrap;gap:12px}.registry-week{flex-basis:100%}.registry-latest{margin-left:0}.registry-overview{gap:15px}.registry-overview h2{font-size:15px}.registry-detail-body dl{grid-template-columns:1fr;gap:3px}.registry-detail-body dd{margin-bottom:10px}}
-.registry-list[data-columns="2"] .registry-address{display:none}.registry-list[data-columns="2"] .registry-copy{gap:4px}.registry-empty{grid-row:1/-1}@media(max-width:760px){.registry-panel-head{padding:12px}.registry-panel h2{font-size:22px}.registry-amount{font-size:28px}.registry-amount small{font-size:12px}}
-.registry-meta{display:flex;align-items:center;gap:6px;min-width:0}.registry-meta .registry-geo{flex:1;min-width:0}.registry-badge{flex-shrink:0}.registry-list[data-fit="compact"] .registry-object{font-size:var(--registry-font);grid-template-columns:7.2em minmax(0,1fr) 4em;gap:.45em;padding:var(--registry-pad) .45em;align-items:center}.registry-list[data-fit="compact"] .registry-type{flex-direction:row;align-self:center;gap:.3em;font-size:.85em;line-height:1.05;overflow:hidden}.registry-list[data-fit="compact"] .registry-type svg{width:1.2em;height:1.2em}.registry-list[data-fit="compact"] .registry-type>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.registry-list[data-fit="compact"] .registry-copy{gap:0;justify-content:center}.registry-list[data-fit="compact"] .registry-description{display:block;font-size:1em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.registry-list[data-fit="compact"] .registry-meta{gap:.3em}.registry-list[data-fit="compact"] .registry-geo{font-size:.9em;line-height:1.05}.registry-list[data-fit="compact"] .registry-badge{font-size:.7em;line-height:1;border-width:.08em;padding:0 .2em}.registry-list[data-fit="compact"] .registry-object-area{font-size:1.25em;line-height:1.05}.registry-list[data-fit="compact"] .registry-object-area small,.registry-list[data-fit="compact"] .registry-address{display:none}
+.objects-slide{--r:var(--u,1px);flex:1;min-height:0;gap:calc(10*var(--r))}
+.tv .dashboard:has(>.objects-slide:not([hidden])){height:100dvh;min-height:0;overflow:hidden;padding:calc(18*var(--u)) calc(32*var(--u));gap:calc(12*var(--u))}
+.dashboard:has(>.objects-slide:not([hidden])) .masthead h1{font-size:clamp(22px,1.8vw,34px)}
+.dashboard:has(>.objects-slide:not([hidden])) .header-aside{gap:10px}
+.registry-toolbar{display:flex;align-items:flex-end;gap:calc(18*var(--r));border-block:1px solid var(--line);padding:calc(6*var(--r)) 0;flex-shrink:0}
+.registry-week{min-width:0;flex:0 1 calc(490*var(--r))}
+.registry-period-controls{display:flex;align-items:center;gap:8px}.registry-period-controls .select-wrap{flex:1;min-width:0}
+.registry-button{background:#fff;border:1px solid var(--line);border-radius:6px;min-width:32px;min-height:32px;padding:4px 8px}.registry-button:disabled{opacity:.3;cursor:default}
+.registry-latest{margin-left:auto;background:none;border:0;text-decoration:underline;color:var(--muted);padding:8px 0;font-size:calc(14*var(--r))}
+.registry-overview{--accent:#19191e;display:flex;justify-content:space-between;align-items:center;gap:14px;width:calc((100% - 18*var(--r))/2);border:1px solid var(--line);border-radius:10px;padding:calc(10*var(--r)) calc(16*var(--r));min-height:calc(76*var(--r));flex-shrink:0}
+.registry-overview h2{margin:0 0 4px;font-size:calc(17*var(--r))}.registry-overview p{margin:0;font-size:calc(12*var(--r));color:var(--muted)}.registry-overview strong{font-size:inherit;font-weight:inherit}.registry-overview small{color:var(--muted)}
+.registry-panels{display:grid;grid-template-columns:1fr 1fr;gap:calc(18*var(--r));flex:1;min-height:0}
+.registry-panel{--accent:var(--housing);--registry-area-width:calc(140*var(--r));--registry-living-width:calc(124*var(--r));--registry-columns:calc(72*var(--r)) minmax(0,1fr) var(--registry-area-width) var(--registry-living-width);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.registry-panel.nonres{--accent:var(--nonres);--registry-columns:calc(72*var(--r)) minmax(0,1fr) calc(82*var(--r))}
+.registry-panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:calc(9*var(--r)) calc(14*var(--r));min-height:calc(96*var(--r));border-bottom:1px solid var(--line);flex-shrink:0}
+.registry-panel.housing .registry-panel-head{display:grid;grid-template-columns:var(--registry-columns);gap:calc(10*var(--r));padding-right:calc(14*var(--r) + var(--registry-scrollbar-width,8px));align-items:baseline;align-content:center}
+.registry-panel.housing .registry-panel-head>h2{grid-column:1/3;align-self:center}
+.registry-housing-total,.registry-housing-living{min-width:0}
+.registry-housing-living .registry-amount{font-size:calc(28*var(--r))}
+.registry-housing-living .registry-amount small{font-size:calc(12*var(--r));margin-left:6px}
+.registry-housing-living .registry-caption{font-size:calc(11*var(--r))}
+.registry-panel h2{margin:0;color:var(--accent);font-size:calc(26*var(--r));font-weight:600}
+.registry-amount{text-align:right;font-size:calc(34*var(--r));font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}.registry-amount small{font-size:calc(14*var(--r));font-weight:400;margin-left:8px}
+.registry-caption{font-size:calc(12*var(--r));color:var(--muted);text-align:right;margin:3px 0 0}
+.registry-list-heading{display:grid;grid-template-columns:var(--registry-columns);align-items:center;gap:calc(10*var(--r));min-height:calc(54*var(--r));font-size:calc(11*var(--r));line-height:1.15;color:var(--muted);padding:calc(6*var(--r)) calc(14*var(--r));padding-right:calc(14*var(--r) + var(--registry-scrollbar-width,8px));background:#fafafa;border-bottom:1px solid var(--line);flex-shrink:0}
+.registry-list-heading>span:first-child{grid-column:1/3}.registry-list-heading>span:not(:first-child){text-align:right}.registry-list-heading small{display:block;font:inherit;margin-top:3px}.registry-column-living{opacity:.55}
+.registry-list{display:flex;flex-direction:column;flex:1;min-height:0;overflow-x:hidden;overflow-y:hidden;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#b8bbc2 transparent;overscroll-behavior:contain;touch-action:pan-y}
+.registry-list[data-scrollable="true"]{overflow-y:auto}.registry-list:focus-visible{outline:2px solid #78cdb7;outline-offset:-2px}.registry-list::-webkit-scrollbar{width:8px}.registry-list::-webkit-scrollbar-thumb{background:#b8bbc2;border-radius:4px;border:2px solid #fff}
+.registry-object{display:grid;grid-template-columns:var(--registry-columns);align-items:center;gap:calc(10*var(--r));flex:0 0 var(--registry-row-height,100px);height:var(--registry-row-height,100px);min-height:0;min-width:0;padding:var(--registry-pad,6px) calc(14*var(--r));overflow:hidden;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);font-size:var(--registry-font,18px)}
+.registry-object:hover{background:#fafafa}
+.registry-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--accent);text-align:center;font-size:min(.72em,calc(12*var(--r)));line-height:1.12;font-weight:600;min-width:0}.registry-type>span{width:100%;text-align:center;overflow-wrap:anywhere}.registry-type svg{width:1.5em;height:1.5em;flex-shrink:0}
+.registry-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.registry-description{font-size:1em;font-weight:600;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.registry-address,.registry-geo{font-size:.86em;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.16}.registry-geo{color:#494a55}
+.registry-meta{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap}.registry-meta .registry-geo{flex:1;min-width:0}
+.registry-badge{display:inline-flex;align-items:center;justify-content:center;align-self:center;white-space:nowrap;flex-shrink:0;border:1px solid #bfd5c6;background:#edf5ef;color:#3f7153;font-weight:600;border-radius:999px;padding:1px 6px;font-size:.74em;line-height:1.2}
+.registry-object-area,.registry-object-living{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.5em;font-weight:600;line-height:1.1;align-self:center}.registry-object-living{font-size:1.15em;color:var(--muted);opacity:.5}
+.registry-object-date{display:block;color:var(--muted);font-size:max(10px,.48em);font-weight:400;margin-top:8px}
+.registry-list-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 12px;color:var(--muted);font-size:calc(12*var(--r));border-top:1px solid var(--line);flex-shrink:0}.registry-scroll-hint{white-space:nowrap}
+.registry-empty{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px;color:var(--muted);flex:1}
+.registry-detail{width:min(760px,92vw);max-height:88dvh;border:1px solid var(--line);border-radius:12px;padding:0;color:var(--ink)}.registry-detail::backdrop{background:#19191e55}.registry-detail-head{padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line)}.registry-detail h2{margin:0;font-size:24px}.registry-detail-body{padding:20px 24px;line-height:1.5}.registry-detail-body p{margin:0 0 12px;overflow-wrap:anywhere}.registry-detail-body dl{display:grid;grid-template-columns:170px 1fr;gap:10px 18px}.registry-detail-body dt{color:var(--muted)}.registry-detail-body dd{margin:0;font-weight:600;overflow-wrap:anywhere}.registry-detail .registry-badge{font-size:13px}
+@media(max-width:1300px){.registry-panel{--registry-area-width:120px;--registry-living-width:104px;--registry-columns:58px minmax(0,1fr) var(--registry-area-width) var(--registry-living-width)}.registry-panel.nonres{--registry-columns:58px minmax(0,1fr) 66px}.registry-object,.registry-list-heading{gap:7px;padding-left:10px;padding-right:10px}.registry-list-heading{padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-panel.housing .registry-panel-head{gap:7px;padding-left:10px;padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-housing-total .registry-amount{font-size:30px}.registry-housing-living .registry-amount{font-size:25px}.registry-type{font-size:min(.7em,11px)}.registry-meta{gap:4px}.registry-badge{padding:1px 4px}}
+@media(max-width:760px){.registry-panel{--registry-area-width:78px;--registry-living-width:68px}.registry-housing-total .registry-amount{font-size:28px}.registry-housing-living .registry-amount{font-size:24px}.registry-panel.housing .registry-amount{line-height:1.1}.registry-panel.housing .registry-amount small{display:block;font-size:10px;margin:2px 0 0}.registry-panel.housing .registry-caption{font-size:11px}}
+@media(max-width:760px){.tv .dashboard:has(>.objects-slide:not([hidden])){height:auto;min-height:100dvh;overflow:visible;padding:16px}.registry-panels{grid-template-columns:1fr;flex:none}.registry-panel{height:640px}.registry-toolbar{flex-wrap:wrap;gap:10px}.registry-week{flex-basis:100%}.registry-latest{margin-left:0}.registry-overview{width:100%}.registry-panel h2{font-size:24px}.registry-detail-body dl{grid-template-columns:1fr;gap:3px}.registry-detail-body dd{margin-bottom:10px}}
+
 .structure-controls{display:flex;align-items:flex-end;gap:12px;flex:0 1 450px;min-width:0}.structure-week{flex:1;min-width:0}.structure-controls .year{flex:0 0 90px;width:90px}.structure-controls select{font-size:16px}.structure-controls .field-label{font-size:13px}.tv .structure-controls{flex-basis:calc(450*var(--u));gap:calc(12*var(--u))}.tv .structure-controls .year{flex-basis:calc(90*var(--u));width:calc(90*var(--u))}.tv .structure-controls select{font-size:calc(16*var(--u))}.tv .structure-controls .field-label{font-size:calc(13*var(--u))}@media(max-width:760px){.structure-controls,.tv .structure-controls{flex-basis:100%}}
+.structure-row.reference>span{opacity:.4}
+.structure-row.nested:not(.renovation) .structure-change{font-size:.8em}
+.structure-row.renovation .structure-change{font-size:.9em}
+#structure-housing-rows,#structure-nonres-rows{display:flex;flex-direction:column;flex:1}#structure-housing-rows>[data-structure-row="nonres_in_housing"],#structure-nonres-rows>[data-structure-row="nonres_in_housing"]{margin-top:auto}
+#slide-autoplay{display:inline-flex;align-items:center;justify-content:center}#slide-autoplay svg{display:block;width:1.2em;height:1.2em;flex-shrink:0}#slide-autoplay[aria-pressed="true"] .autoplay-play,#slide-autoplay[aria-pressed="false"] .autoplay-pause{display:none}
+.registry-object-metrics{grid-column:3/-1;display:grid;grid-template-columns:var(--registry-area-width) var(--registry-living-width);gap:calc(10*var(--r));align-items:baseline}.registry-object-metrics>.registry-object-living,.registry-object-metrics>.registry-object-area{align-self:baseline}@media(max-width:1300px){.registry-object-metrics{gap:7px}}
+/* Designer styling is limited to the top summary on pages 1 and 2. */
+.designer-summary{--d:clamp(.65px,min(.071225vw,.100705dvh),2px)}
+.summary.designer-summary{display:grid;grid-template-columns:62.4% minmax(0,1fr);gap:0;min-height:calc(114*var(--d));padding:calc(15*var(--d)) calc(20*var(--d));border:1px solid #dddde3;border-radius:calc(16*var(--d));align-items:center;flex-shrink:0}
+.summary.designer-summary .metric{border:0;border-radius:0;padding:0;background:#fff;min-width:0}
+.summary.designer-summary .cumulative{display:grid;grid-template-columns:calc(220*var(--d)) max-content minmax(0,1fr);gap:calc(20*var(--d));align-items:center;padding-right:calc(22*var(--d))}
+.designer-summary .cumulative .metric-top{display:flex;flex-direction:column;align-items:flex-start;gap:calc(7*var(--d));align-self:start;padding-top:calc(9*var(--d))}
+.designer-summary .metric-top h2{font-size:calc(16*var(--d));font-weight:700;line-height:1.2}
+.designer-summary .cumulative .metric-top h2{font-size:calc(24*var(--d))}
+.designer-summary .metric-period{font-size:calc(13*var(--d));line-height:1.2;margin:0}
+.designer-summary .metric-result{display:contents}
+.summary.designer-summary .metric-amount{display:flex;align-items:center;gap:calc(20*var(--d));margin:0;min-width:0}
+.summary.designer-summary .metric-amount strong{font-size:calc(70*var(--d));line-height:1.1;letter-spacing:-1px;font-weight:700}
+.designer-summary .metric-unit-caption{display:flex;flex-direction:column;gap:calc(2*var(--d));font-size:calc(14*var(--d));line-height:1.15;color:var(--muted);white-space:nowrap}
+.designer-summary .metric-unit-caption small{font-size:inherit;color:inherit}
+.designer-summary .metric-comparison{display:flex;flex-direction:row;align-items:baseline;justify-self:start;transform:translateY(calc(-14*var(--d)));gap:calc(9*var(--d));padding:calc(8*var(--d)) calc(20*var(--d));background:#dcece2;border-radius:calc(6*var(--d));font-size:calc(16*var(--d));line-height:1.1;white-space:nowrap}
+.designer-summary .metric-comparison:has([data-direction="negative"]){background:#f9e8e7}
+.designer-summary .metric-comparison:has([data-direction="neutral"]){background:#f1f1f3}
+.designer-summary .metric-comparison strong{font-size:inherit;font-weight:700}
+.designer-summary .metric-comparison>span{padding-left:calc(9*var(--d));border-left:1px solid currentColor}
+.designer-summary .metric-comparison:has([data-direction="neutral"])>span{white-space:normal;max-width:calc(220*var(--d))}
+.summary.designer-summary .weekly{border-left:1px solid #d6d6dc;padding:calc(5*var(--d)) 0 calc(5*var(--d)) calc(20*var(--d));align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:calc(1*var(--d))}
+.designer-summary .weekly .metric-top{display:flex;align-items:baseline;justify-content:flex-start;gap:calc(18*var(--d));flex-wrap:wrap}
+.designer-summary .weekly .metric-top h2{font-size:calc(18*var(--d))}
+.designer-summary .weekly .metric-amount{gap:calc(13*var(--d))}
+.designer-summary .weekly .metric-amount strong{font-size:calc(44*var(--d));letter-spacing:-.5px}
+.designer-summary .weekly .metric-unit-caption{font-size:calc(11*var(--d));gap:0}
+.weekly-slide .designer-summary .weekly .metric-unit-caption{color:#19191e}
+
+@media(max-width:1500px){
+  .summary.designer-summary .cumulative{grid-template-columns:calc(170*var(--d)) max-content minmax(0,1fr);gap:calc(14*var(--d))}
+  .designer-summary .cumulative .metric-top h2{font-size:calc(20*var(--d))}
+  .summary.designer-summary .metric-amount{gap:calc(14*var(--d))}
+  .designer-summary .metric-comparison{padding:calc(8*var(--d)) calc(12*var(--d));gap:calc(7*var(--d))}
+  .designer-summary .metric-comparison>span{padding-left:calc(7*var(--d))}
+}
+@media(max-width:1100px){
+  .summary.designer-summary{grid-template-columns:64% minmax(0,1fr)}
+  .summary.designer-summary .cumulative{grid-template-columns:calc(125*var(--d)) minmax(0,1fr);gap:calc(5*var(--d)) calc(14*var(--d))}
+  .designer-summary .cumulative .metric-top h2{font-size:calc(16*var(--d))}
+  .designer-summary .metric-comparison{grid-column:2;justify-self:start;transform:none;font-size:calc(14*var(--d));padding:calc(6*var(--d)) calc(10*var(--d))}
+  .designer-summary .cumulative .metric-top{grid-row:1/3}
+  .designer-summary .weekly .metric-top{gap:calc(5*var(--d))}
+}
+@media(max-width:760px){
+  .summary.designer-summary{--d:1px;grid-template-columns:1fr;padding:16px;gap:14px}
+  .summary.designer-summary .cumulative{grid-template-columns:110px minmax(0,1fr);padding:0;gap:8px}
+  .summary.designer-summary .metric-amount strong{font-size:44px}
+  .summary.designer-summary .metric-amount{gap:10px;flex-wrap:wrap}
+  .designer-summary .metric-unit-caption{font-size:12px}
+  .designer-summary .metric-comparison{grid-column:1/-1;font-size:13px;white-space:normal;flex-wrap:wrap}
+  .designer-summary .cumulative .metric-top{grid-row:auto;padding-top:4px}
+  .designer-summary .metric-top h2{font-size:14px}
+  .designer-summary .cumulative .metric-top h2{font-size:14px}
+  .designer-summary .weekly .metric-top h2{font-size:15px}
+  .summary.designer-summary .weekly{border-left:0;border-top:1px solid var(--line);padding:14px 0 0}
+  .designer-summary .weekly .metric-top{justify-content:space-between}
+  .designer-summary .weekly .metric-amount{flex-wrap:nowrap}
+}
 </style>
 </head>
 <body class="tv">
 <main class="dashboard" id="screen">
   <header class="masthead">
     <div><p class="eyebrow">МОСКВА · НЕДВИЖИМОСТЬ</p><h1 id="screen-title">Ввод недвижимости по неделям</h1></div>
-    <div class="header-aside"><div class="page-switcher" role="group" aria-label="Экраны отчёта"><button id="slide-previous" type="button" aria-label="Предыдущий экран">‹</button><span id="slide-position" aria-live="polite">1 / 3</span><button id="slide-next" type="button" aria-label="Следующий экран">›</button><button id="slide-autoplay" type="button" aria-label="Приостановить переключение экранов" aria-pressed="true">Ⅱ</button></div><button class="fullscreen" id="fullscreen" type="button" aria-label="На весь экран"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>На весь экран</span></button></div>
+    <div class="header-aside"><div class="page-switcher" role="group" aria-label="Экраны отчёта"><button id="slide-previous" type="button" aria-label="Предыдущий экран">‹</button><span id="slide-position" aria-live="polite">1 / 3</span><button id="slide-next" type="button" aria-label="Следующий экран">›</button><button id="slide-autoplay" type="button" aria-label="Приостановить переключение экранов" aria-pressed="true"><svg class="autoplay-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><svg class="autoplay-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg></button></div><button class="fullscreen" id="fullscreen" type="button" aria-label="На весь экран"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>На весь экран</span></button></div>
   </header>
   <div class="slide weekly-slide" id="weekly-slide">
   <section class="toolbar" aria-label="Параметры отчёта">
@@ -71,19 +175,17 @@
     <button class="whole-year" id="whole-year" type="button">Весь год</button>
 
   </section>
-  <section class="summary" aria-label="Общая площадь ввода" aria-live="polite">
+  <section class="summary designer-summary" aria-label="Общая площадь ввода" aria-live="polite">
     <article class="metric cumulative" aria-labelledby="cumulative-title">
       <div class="metric-top"><h2 id="cumulative-title">С начала года</h2><span class="metric-period" id="cumulative-period"></span></div>
-      <div class="metric-caption">Общая площадь</div>
       <div class="metric-result">
-        <div class="metric-amount"><strong id="cumulative-value">—</strong><small id="cumulative-unit">млн м²</small></div>
+        <div class="metric-amount"><strong id="cumulative-value">—</strong><span class="metric-unit-caption"><small id="cumulative-unit">млн м²</small><span>общая площадь</span></span></div>
         <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
       </div>
     </article>
     <article class="metric weekly" aria-labelledby="weekly-title">
-      <div class="metric-top"><h2 id="weekly-title">Всего за неделю</h2><span class="metric-period" id="weekly-period"></span></div>
-      <div class="metric-caption">Общая площадь</div>
-      <div class="metric-amount"><strong id="weekly-value">—</strong><small id="weekly-unit">тыс. м²</small></div>
+      <div class="metric-top"><h2 id="weekly-title">Введено за текущую неделю</h2><span class="metric-period" id="weekly-period"></span></div>
+      <div class="metric-amount"><strong id="weekly-value">—</strong><span class="metric-unit-caption"><small id="weekly-unit">тыс. м²</small><span>общая площадь</span></span></div>
     </article>
   </section>
   <section class="trend" aria-labelledby="chart-heading">
@@ -94,17 +196,25 @@
   <p class="status" id="status" role="status" hidden></p>
   </div>
   <section class="slide structure-slide" id="structure-slide" aria-labelledby="screen-title" hidden>
-    <div class="structure-period"><div class="structure-controls"><label class="field structure-week"><span class="field-label">Выбранная неделя</span><span class="select-wrap"><select id="structure-week" aria-label="Неделя структуры ввода"></select></span></label><label class="field year"><span class="field-label">Год</span><span class="select-wrap"><select id="structure-year" aria-label="Год структуры ввода"></select></span></label></div><span id="structure-period"></span><span class="structure-window" id="structure-window"></span></div>
+    <div class="structure-period"><div class="structure-controls"><label class="field structure-week"><span class="field-label">Выбранная неделя</span><span class="select-wrap"><select id="structure-week" aria-label="Неделя структуры ввода"></select></span></label><label class="field year"><span class="field-label">Год</span><span class="select-wrap"><select id="structure-year" aria-label="Год структуры ввода"></select></span></label></div></div>
     <p class="status" id="structure-empty" hidden>Данные структуры ввода недоступны.</p>
     <div class="structure-content" id="structure-content">
-      <div class="structure-summary">
-        <article class="structure-stat"><h2>Общий ввод недвижимости</h2><div class="structure-big"><strong id="structure-total-value">—</strong><small id="structure-total-unit">млн м²</small></div><p>С начала года</p></article>
-        <article class="structure-stat"><h2>Прирост за завершённую неделю</h2><div class="structure-big"><strong id="structure-growth-value">—</strong><small id="structure-growth-unit">тыс. м²</small></div><p id="structure-growth-period">Понедельник–воскресенье</p></article>
-        <article class="structure-stat"><h2>Прирост к АППГ</h2><div class="structure-big"><strong id="structure-yoy">—</strong><small id="structure-yoy-unit"></small></div><p id="structure-yoy-period"></p></article>
+      <div class="summary designer-summary structure-summary" aria-label="Общая площадь ввода" aria-live="polite">
+        <article class="metric cumulative" aria-labelledby="structure-total-title">
+          <div class="metric-top"><h2 id="structure-total-title">С начала года</h2><span class="metric-period" id="structure-total-period"></span></div>
+          <div class="metric-result">
+            <div class="metric-amount"><strong id="structure-total-value">—</strong><span class="metric-unit-caption"><small id="structure-total-unit">млн м²</small><span>общая площадь</span></span></div>
+            <div class="metric-comparison" id="structure-comparison"><strong id="structure-yoy">—</strong><span id="structure-yoy-period">Нет данных для сравнения</span></div>
+          </div>
+        </article>
+        <article class="metric weekly" aria-labelledby="structure-growth-title">
+          <div class="metric-top"><h2 id="structure-growth-title">Введено за текущую неделю</h2><span class="metric-period" id="structure-growth-period"></span></div>
+          <div class="metric-amount"><strong id="structure-growth-value">—</strong><span class="metric-unit-caption"><small id="structure-growth-unit">тыс. м²</small><span>общая площадь</span></span></div>
+        </article>
       </div>
       <div class="structure-panels">
-        <article class="structure-panel"><h2>Жильё</h2><p class="structure-caption">Общая площадь, включая МОП</p><div class="structure-headline"><span class="area"><span id="structure-housing-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-housing-change"></span></div><div class="structure-columns"><span>Структура площади</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-housing-rows"></div></article>
-        <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Включая нежилые помещения в жилье</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли / помещения</span><span>млн м²</span><span>Δ за неделю, тыс. м²</span></div><div id="structure-nonres-rows"></div></article>
+        <article class="structure-panel"><h2>Жильё</h2><p class="structure-caption">Общая площадь, включая МОП</p><div class="structure-headline"><span class="area"><span id="structure-housing-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-housing-change"></span></div><div class="structure-columns"><span>Структура площади</span><span>С начала года,<br>млн кв. м</span><span>Ввод за неделю,<br>тыс. кв. м</span></div><div id="structure-housing-rows"></div></article>
+        <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Включая нежилые помещения в жилье</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли / помещения</span><span>С начала года,<br>млн кв. м</span><span>Ввод за неделю,<br>тыс. кв. м</span></div><div id="structure-nonres-rows"></div></article>
       </div>
       <div class="structure-foot">
         <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><p>Квартиры + ИЖС</p></article>
@@ -119,10 +229,10 @@
       <label class="field year"><span class="field-label">Год</span><span class="select-wrap"><select id="objects-year" aria-label="Год объектов"></select></span></label>
       <button class="registry-latest" id="objects-latest" type="button">Последняя неделя</button>
     </div>
-    <div class="registry-overview"><div><h2>Всего недвижимости за неделю</h2><p id="objects-period"></p></div><div><strong id="objects-total">—</strong><small id="objects-total-unit">тыс. м²</small></div></div>
+    <div class="registry-overview"><div><h2>Всего недвижимости за неделю</h2><p id="objects-period"></p></div><div><div class="registry-amount"><strong id="objects-total">—</strong><small id="objects-total-unit">тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></div>
     <div class="registry-panels">
-      <section class="registry-panel" aria-labelledby="objects-housing-title"><header class="registry-panel-head"><h2 id="objects-housing-title">Жильё</h2><div><div class="registry-amount"><span id="objects-housing-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Площадь, тыс. м²</span></div><div class="registry-list" id="objects-housing-list"></div><footer class="registry-list-foot"><span id="objects-housing-count"></span></footer></section>
-      <section class="registry-panel nonres" aria-labelledby="objects-nonresidential-title"><header class="registry-panel-head"><h2 id="objects-nonresidential-title">Нежильё</h2><div><div class="registry-amount"><span id="objects-nonresidential-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Площадь, тыс. м²</span></div><div class="registry-list" id="objects-nonresidential-list"></div><footer class="registry-list-foot"><span id="objects-nonresidential-count"></span></footer></section>
+      <section class="registry-panel housing" aria-labelledby="objects-housing-title"><header class="registry-panel-head"><h2 id="objects-housing-title">Жильё</h2><div class="registry-housing-total"><div class="registry-amount"><span id="objects-housing-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div><div class="registry-housing-living"><div class="registry-amount"><span id="objects-housing-living">XX</span><small>тыс. м²</small></div><p class="registry-caption">Жилая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span><span class="registry-column-living">Жилая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-housing-list" role="region" aria-label="Список жилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-housing-count"></span><span class="registry-scroll-hint" id="objects-housing-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
+      <section class="registry-panel nonres" aria-labelledby="objects-nonresidential-title"><header class="registry-panel-head"><h2 id="objects-nonresidential-title">Нежильё</h2><div><div class="registry-amount"><span id="objects-nonresidential-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-nonresidential-list" role="region" aria-label="Список нежилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-nonresidential-count"></span><span class="registry-scroll-hint" id="objects-nonresidential-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
     </div>
   </section>
 </main>
@@ -135,9 +245,10 @@
   const date=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'—';
   const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
   const thousand=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+  const smallThousand=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const weeklyArea=(value,positiveSign=false)=>!Number.isFinite(value)?'—':(positiveSign&&value>0?'+':'')+(Math.abs(value)<10000?smallThousand:thousand).format(value/1000);
   const axisNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
   const signedArea=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
-  const changeNumber=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
   const signedPercent=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
   const percentChange=value=>{const rounded=Math.round(Math.abs(value)*10)/10,normalized=rounded===0?0:Math.sign(value)*rounded;return{text:signedPercent.format(normalized)+'%',direction:normalized>0?'positive':normalized<0?'negative':'neutral'};};
   const million=value=>value===null?'—':number.format(value/1e6);
@@ -157,13 +268,15 @@
       $(prefix+'-year').replaceChildren();payload.years.forEach(year=>option($(prefix+'-year'),year,year));$(prefix+'-year').value=String(current.year);
       $(prefix+'-week').replaceChildren();current.weeks.forEach((value,i)=>option($(prefix+'-week'),i,range(value)+' · '+value.week+'-я неделя'));$(prefix+'-week').value=String(selected);
     }
-    $('weekly-period').textContent=range(week)+' · '+week.week+'-я неделя';
-    $('cumulative-period').textContent='01.01–'+date(week.end);
-    for(const [prefix,value] of [['weekly',week.weekM2],['cumulative',week.cumulativeM2]]){
-      const millions=Math.abs(value)>=1000000;
-      $(prefix+'-value').textContent=number.format(value/(millions?1000000:1000));
-      $(prefix+'-unit').textContent=millions?'млн м²':'тыс. м²';
+    for(const prefix of ['weekly','structure-growth']){
+      $(prefix+'-period').textContent=range(week)+' · '+week.week+'-я неделя';
+      $(prefix+'-value').textContent=weeklyArea(week.weekM2,prefix==='structure-growth');
+      $(prefix+'-unit').textContent='тыс. м²';
     }
+    $('cumulative-period').textContent='01.01–'+date(week.end);
+    const cumulativeMillions=Math.abs(week.cumulativeM2)>=1000000;
+    $('cumulative-value').textContent=number.format(week.cumulativeM2/(cumulativeMillions?1000000:1000));
+    $('cumulative-unit').textContent=cumulativeMillions?'млн м²':'тыс. м²';
     const comparison=week.yearComparison;
     const comparable=comparableYear(comparison),difference=comparable?areaDifference(week.cumulativeM2,comparison.previousM2):null;
     const changeText=difference?difference.value+' '+difference.unit:'—';
@@ -174,7 +287,7 @@
     $('cumulative-yoy-period').textContent=percent?percent.text+' к АППГ':comparison?.status==='zero_base'?'к АППГ · процент не рассчитывается при нулевой базе':'Нет сопоставимых данных за '+(current.year-1)+' год';
     $('cumulative-yoy-period').setAttribute('data-direction',percent?.direction||(changeText.startsWith('+')?'positive':changeText.startsWith('-')?'negative':'neutral'));
     $('cumulative-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
-    renderStructure(week.structure||(payload.structure?.schemaVersion===2&&payload.structure.asOf===week.end?payload.structure:undefined));
+    renderStructure(week.structure||(payload.structure?.schemaVersion===2&&payload.structure.asOf===week.end?payload.structure:undefined),current.weeks[selected-1]?.structure,selected===0);
     renderObjects();
     $('tooltip').hidden=true;schedule();
   }
@@ -347,36 +460,40 @@
     const comparison=value.yearComparison;
     if(comparison?.status==='available'&&(!Number.isFinite(comparison.changePct)||!Number.isFinite(comparison.currentM2)||!Number.isFinite(comparison.previousM2)||comparison.previousM2<=0||!iso(comparison.previousEnd)||Math.abs(comparison.currentM2-rows.get('total').cumulativeM2)>.02||Math.abs(comparison.changePct-(comparison.currentM2/comparison.previousM2-1)*100)>.0001))throw new Error('Неверное сравнение структуры с АППГ.');
   }
-  function renderStructure(value){
+  function structureWeekArea(row,previousRow,firstWeek=false,renovation=false){
+    const field=renovation?'renovationM2':'cumulativeM2',previous=firstWeek?0:previousRow?.[field];
+    if(!Number.isFinite(row[field])||!Number.isFinite(previous))return null;
+    // Consecutive year-to-date snapshots cover the selected week, including a partial week.
+    // Round to the source precision (0.01 m²) to avoid floating-point noise.
+    return Math.round((row[field]-previous)*100)/100;
+  }
+  function renderStructure(value,previousValue,firstWeek=false){
     const available=value?.available===true;
     $('structure-content').hidden=!available;$('structure-empty').hidden=available;
-    $('structure-period').textContent=available?'С начала '+value.year+' года · на '+date(value.asOf):'';
-    const coveredEnd=available?new Date(Date.parse(value.periodEnd+'T00:00:00Z')-86400000).toISOString().slice(0,10):null;
-    const coveredRange=available?date(value.periodStart).slice(0,5)+'–'+date(coveredEnd):'';
-    $('structure-window').textContent=available?coveredRange+' · пн–вс':'';
-    $('structure-window').setAttribute('title',available?date(value.periodStart)+' 00:00 → '+date(value.periodEnd)+' 00:00, следующий понедельник не включён':'');
-    $('structure-growth-period').textContent=coveredRange;
+    $('structure-total-period').textContent=available?'01.01–'+date(value.asOf):'';
     if(!available)return;
     const rows=new Map(value.rows.map(row=>[row.id,row]));
-    function area(prefix,amount,signed=false){
-      const millions=Math.abs(amount)>=1e6,text=(signed?signedArea:number).format(amount/(millions?1e6:1000));
+    const previousRows=new Map(previousValue?.available?previousValue.rows.map(row=>[row.id,row]):[]);
+    const weekArea=(row,renovation=false)=>structureWeekArea(row,previousRows.get(row.id),firstWeek,renovation);
+    function area(prefix,amount){
+      const millions=Math.abs(amount)>=1e6,text=number.format(amount/(millions?1e6:1000));
       $(prefix+'-value').textContent=text;$(prefix+'-unit').textContent=millions?'млн м²':'тыс. м²';
-      if(signed)direction($(prefix+'-value'),text);
     }
-    area('structure-total',rows.get('total').cumulativeM2);area('structure-growth',rows.get('total').changeM2,true);
+    area('structure-total',rows.get('total').cumulativeM2);
     const comparison=value.yearComparison,comparable=comparableYear(comparison),difference=comparable?areaDifference(rows.get('total').cumulativeM2,comparison.previousM2):null;
-    const change=difference?difference.value:'—';
+    const change=difference?difference.value+' '+difference.unit:'—';
     $('structure-yoy').textContent=change;direction($('structure-yoy'),change);
-    $('structure-yoy-unit').textContent=difference?difference.unit:'';
     const hasPercent=comparable&&comparison.previousM2>0&&Number.isFinite(comparison.changePct);
     const percent=hasPercent?percentChange(comparison.changePct):null;
-    $('structure-yoy-period').textContent=percent?percent.text+' к АППГ · 01.01–'+date(comparison.previousEnd):comparison?.status==='zero_base'?'Процент не рассчитывается при нулевой базе АППГ':'Нет сопоставимых данных за '+(value.year-1)+' год';
+    $('structure-yoy-period').textContent=percent?percent.text+' к АППГ':comparison?.status==='zero_base'?'к АППГ · процент не рассчитывается при нулевой базе':'Нет сопоставимых данных за '+(value.year-1)+' год';
     $('structure-yoy-period').setAttribute('data-direction',percent?.direction||(change.startsWith('+')?'positive':change.startsWith('-')?'negative':'neutral'));
-    function changeLabel(node,amount,unit=true){
-      const text=amount===null?'—':changeNumber.format(amount/1000);node.textContent=text+(unit&&amount!==null?' тыс. м²':'');direction(node,text);
+    $('structure-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
+    function weeklyLabel(node,amount,unit=true){
+      node.textContent=weeklyArea(amount,true)+(unit&&amount!==null?' тыс. м²':'');
+      node.setAttribute('data-direction',amount>0?'positive':amount<0?'negative':'neutral');
     }
     for(const [prefix,key] of [['housing','housing_total'],['nonres','nonres_total'],['living','residential_area'],['allnonres','nonres_objects']]){
-      const row=rows.get(key);$('structure-'+prefix+'-value').textContent=million(row.cumulativeM2);changeLabel($('structure-'+prefix+'-change'),row.changeM2);
+      const row=rows.get(key);$('structure-'+prefix+'-value').textContent=million(row.cumulativeM2);weeklyLabel($('structure-'+prefix+'-change'),weekArea(row));
     }
     $('structure-allnonres-caption').textContent='Без нежилых помещений в жилых объектах';
     const add=(parent,tag,className,text)=>{const node=document.createElement(tag);node.className=className;node.textContent=text;parent.appendChild(node);return node;};
@@ -384,16 +501,18 @@
       const node=add(parent,'div','structure-row '+kind+(renovation?' renovation':''),'');node.setAttribute('data-structure-row',row.id+(renovation?'-renovation':''));
       add(node,'span','label',label);
       add(node,'span','area',million(renovation?row.renovationM2:row.cumulativeM2));
-      changeLabel(add(node,'span','structure-change',''),renovation?row.renovationChangeM2:row.changeM2,false);
+      weeklyLabel(add(node,'span','structure-change',''),weekArea(row,renovation),false);
     }
     $('structure-housing-rows').replaceChildren();$('structure-nonres-rows').replaceChildren();
     tableRow($('structure-housing-rows'),rows.get('housing_total'),'из них — Реновация','',true);
     for(const [key,label,kind] of housingRows){
       const row=rows.get(key);
-      if(key==='other_housing'&&row.cumulativeM2===0&&row.changeM2===0)continue;
+      if(key==='other_housing'&&row.cumulativeM2===0&&weekArea(row)===0)continue;
       tableRow($('structure-housing-rows'),row,label,kind);
       if(['mkd_total','mkd_residential','mop','nonres_in_housing'].includes(key))tableRow($('structure-housing-rows'),row,'из них — Реновация',kind,true);
     }
+    tableRow($('structure-housing-rows'),rows.get('nonres_in_housing'),'Нежильё в жилье','major reference');
+    tableRow($('structure-housing-rows'),rows.get('nonres_in_housing'),'из них — Реновация','reference',true);
     for(const [key,label] of sectorRows)tableRow($('structure-nonres-rows'),rows.get(key),label);
     tableRow($('structure-nonres-rows'),rows.get('nonres_in_housing'),'Нежильё в жилье','major');
     tableRow($('structure-nonres-rows'),rows.get('nonres_in_housing'),'из них — Реновация','',true);
@@ -401,15 +520,18 @@
   }
   let registryIndex=new Map(),registryContext=null,detailWasRotating=false;
   const registryGroups=['housing','nonresidential'];
+  const registryOrder=(a,b)=>b.date.localeCompare(a.date)||b.areaM2-a.areaM2||a.id.localeCompare(b.id);
   const capacityLabels=[['flats','Квартиры'],['kindergarten','Места в детском саду'],['school','Места в школе'],['visits','Посещения в смену'],['beds','Койки'],['parking','Машино-места'],['rooms','Номера'],['apartments','Апартаменты']];
   const objectArea=value=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:Math.abs(value)<10000?2:0,maximumFractionDigits:Math.abs(value)<10000?2:0}).format(value/1000);
+  const flatPlural=new Intl.PluralRules('ru');
+  const flatCount=value=>axisNumber.format(value)+' '+({one:'квартира',few:'квартиры',many:'квартир',other:'квартиры'}[flatPlural.select(value)]);
   function registryNode(parent,tag,className,text){const node=document.createElement(tag);node.className=className;node.textContent=text;parent.appendChild(node);return node;}
   function objectDescription(row){
     const name=row.name&&row.name.toUpperCase()!=='ГОРОДСКАЯ СТРОЙКА'?row.name:'';
     if(row.kindergarten>0&&row.school>0)return 'Школа на '+axisNumber.format(row.school)+' мест · детский сад на '+axisNumber.format(row.kindergarten)+' мест';
     if(row.kindergarten>0)return 'Детский сад на '+axisNumber.format(row.kindergarten)+' мест';
     if(row.school>0)return 'Школа на '+axisNumber.format(row.school)+' мест';
-    if(row.group==='housing')return name+(name&&row.flats>0?' · ':'')+(row.flats>0?axisNumber.format(row.flats)+' квартир':'')||row.description||'Жилой дом';
+    if(row.group==='housing')return name+(name&&row.flats>0?' · ':'')+(row.flats>0?flatCount(row.flats):'')||row.description||'Жилой дом';
     if(row.parking>0)return (name?name+' · ':'')+axisNumber.format(row.parking)+' машино-мест';
     if(row.visits>0)return 'Поликлиника · '+axisNumber.format(row.visits)+' посещений в смену';
     return name||row.description||row.type;
@@ -423,9 +545,16 @@
     registryNode(type,'span','',objectType(row)).setAttribute('title',row.type);
     const copy=registryNode(card,'span','registry-copy','');registryNode(copy,'span','registry-description',objectDescription(row)).setAttribute('title',row.description||objectDescription(row));
     if(row.address)registryNode(copy,'span','registry-address',row.address).setAttribute('title',row.address);
-    const meta=registryNode(copy,'span','registry-meta',''),geo=[row.okrug,row.district].filter(Boolean).join(' · ');if(geo)registryNode(meta,'span','registry-geo',geo).setAttribute('title',geo);
+    const meta=registryNode(copy,'span','registry-meta',''),geo=[row.okrug,row.district].filter(Boolean).join(' · ');
     if(row.renovation)registryNode(meta,'span','registry-badge','Реновация');
-    const amount=registryNode(card,'span','registry-object-area',row.areaKnown?objectArea(row.areaM2):'—');registryNode(amount,'small','',date(row.date).slice(0,5));
+    if(geo)registryNode(meta,'span','registry-geo',geo).setAttribute('title',geo);
+    const metrics=row.group==='housing'?registryNode(card,'span','registry-object-metrics',''):card;
+    const amount=registryNode(metrics,'span','registry-object-area',row.areaKnown?objectArea(row.areaM2):'—');
+    const introduced=registryNode(amount,'time','registry-object-date',date(row.date).slice(0,5));introduced.setAttribute('datetime',row.date);introduced.setAttribute('title','Дата ввода: '+date(row.date));
+    if(row.group==='housing'){
+      const living=registryNode(metrics,'span','registry-object-living',objectArea(row.livingM2));
+      living.setAttribute('title','Жилая площадь по Мониторингу 2.0, тыс. м²; МОП не включены');
+    }
     card.addEventListener('click',()=>openObject(row));
   }
   function renderObjects(){
@@ -434,25 +563,31 @@
     registryContext={key,week,groups:registryIndex.get(key)||{housing:[],nonresidential:[]}};
     $('objects-week-previous').disabled=selected===0;$('objects-week-next').disabled=selected===current.weeks.length-1;
     $('objects-period').textContent=range(week,true)+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');
-    const millions=Math.abs(week.weekM2)>=1e6;$('objects-total').textContent=number.format(week.weekM2/(millions?1e6:1000));$('objects-total-unit').textContent=millions?'млн м²':'тыс. м²';
-    for(const group of registryGroups)$('objects-'+group+'-total').textContent=number.format(series[group].weeks[selected].weekM2/1000);
-    renderObjectLists();
+    $('objects-total').textContent=thousand.format(week.weekM2/1000);$('objects-total-unit').textContent='тыс. м²';
+    for(const group of registryGroups)$('objects-'+group+'-total').textContent=thousand.format(series[group].weeks[selected].weekM2/1000);
+    const living=series.housing.weeks[selected].livingWeekM2;
+    $('objects-housing-living').textContent=Number.isFinite(living)?thousand.format(living/1000):'XX';
+    renderObjectLists(true);
   }
-  function renderObjectLists(){
+  function renderObjectLists(resetScroll=false){
     if(!registryContext)return;
     const scale=Math.max(1,Math.min(2,window.innerWidth/1920));
+    const heights=registryGroups.map(group=>$('objects-'+group+'-list').clientHeight).filter(height=>height>0);
+    const height=heights.length?Math.min(...heights):480*scale,capacity=Math.max(1,Math.min(8,Math.floor(height/(66*scale))));
+    const count=Math.max(...registryGroups.map(group=>registryContext.groups[group].length));
+    const visibleCount=Math.max(1,Math.min(capacity,count)),rowHeight=Math.floor(Math.min(155*scale,height/visibleCount)*100)/100;
+    const font=Math.max(11*scale,Math.min(18*scale,(rowHeight-16*scale)/4.3));
     for(const group of registryGroups){
-      const container=$('objects-'+group+'-list'),rows=registryContext.groups[group];container.replaceChildren();
-      const width=container.clientWidth||420*scale,columns=width>=420*scale&&rows.length>12?2:1;
-      const height=container.clientHeight||450*scale,perColumn=Math.max(1,Math.ceil(rows.length/columns));
-      const rowHeight=Math.min(155*scale,height/perColumn),compact=rowHeight<140*scale||columns===2;
-      const padding=Math.min(9*scale,rowHeight*.08),font=Math.min(17*scale,Math.max(.01,(rowHeight-2*padding-1)/2.3),(width/columns)/18);
-      container.setAttribute('data-columns',String(columns));container.setAttribute('data-fit',compact?'compact':'full');
-      container.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';container.style.gridTemplateRows='repeat('+perColumn+','+rowHeight+'px)';container.style.alignContent='start';
-      container.style.setProperty('--registry-font',font+'px');container.style.setProperty('--registry-pad',padding+'px');
+      const container=$('objects-'+group+'-list'),rows=registryContext.groups[group],scrollTop=resetScroll?0:container.scrollTop;
+      const scrollable=rows.length>capacity;
+      container.setAttribute('data-scrollable',String(scrollable));container.setAttribute('data-visible-limit',String(capacity));
+      container.parentElement.style.setProperty('--registry-scrollbar-width',(container.offsetWidth-container.clientWidth)+'px');
+      container.style.setProperty('--registry-row-height',rowHeight+'px');container.style.setProperty('--registry-font',font+'px');container.style.setProperty('--registry-pad',Math.min(8*scale,Math.max(3*scale,(rowHeight-font*4.3-5*scale)/2))+'px');container.replaceChildren();
       if(!rows.length)registryNode(container,'div','registry-empty',payload.objects?'За эту неделю объектов нет':'Детализация объектов отсутствует в этом срезе');
       else rows.forEach(row=>objectCard(container,row));
       $('objects-'+group+'-count').textContent='Объектов: '+rows.length;
+      container.scrollTop=scrollTop;
+      $('objects-'+group+'-scroll-hint').hidden=!scrollable;
     }
   }
   function selectSharedWeek(index){index=Math.max(0,Math.min(current.weeks.length-1,index));if(!visible.includes(index)){$('month-from').value='1';$('month-to').value=String(Number(current.weeks.at(-1).end.slice(5,7)));applyRange();}updateSelection(index);}
@@ -460,30 +595,30 @@
     const body=$('objects-detail-body');body.replaceChildren();$('objects-detail-title').textContent=row.type;
     if(row.renovation)registryNode(body,'p','registry-badge','Реновация');
     if(row.name)registryNode(body,'p','',row.name);if(row.description)registryNode(body,'p','',row.description);
-    const list=registryNode(body,'dl','',''),pairs=[['Адрес',row.address],['Округ / район',[row.okrug,row.district].filter(Boolean).join(' / ')],['Общая площадь',row.areaKnown?number.format(row.areaM2/1000)+' тыс. м²':'Не указана'],['Дата ввода по Мосстату',date(row.date)]];
+    const list=registryNode(body,'dl','',''),pairs=[['Адрес',row.address],['Округ / район',[row.okrug,row.district].filter(Boolean).join(' / ')],['Общая площадь',row.areaKnown?number.format(row.areaM2/1000)+' тыс. м²':'Не указана'],...(row.group==='housing'?[['Жилая площадь',number.format(row.livingM2/1000)+' тыс. м²']]:[]),['Дата ввода по Мосстату',date(row.date)]];
     for(const [key,label] of capacityLabels)if(row[key]>0)pairs.push([label,axisNumber.format(row[key])]);
     for(const [label,value] of pairs)if(value){registryNode(list,'dt','',label);registryNode(list,'dd','',value);}
     detailWasRotating=rotating;setRotating(false);$('objects-detail').showModal();
   }
   function validateObjects(data){
     if(data.objects===undefined)return;
-    if(data.objects.schemaVersion!==1||!Array.isArray(data.objects.records))throw new Error('Неверная детализация объектов.');
+    if(data.objects.schemaVersion!==2||!Array.isArray(data.objects.records))throw new Error('Неверная детализация объектов.');
     const weeks=new Map(),sums=new Map(),ids=new Set();for(const year of data.years)for(const week of data.series[String(year)].total.weeks)weeks.set(year+'|'+week.id,week);
     for(const row of data.objects.records){
       const key=row.year+'|'+row.week,week=weeks.get(key);
-      if(!week||!registryGroups.includes(row.group)||!['id','type','subtype','name','description','address','okrug','district'].every(field=>typeof row[field]==='string')||!row.id||ids.has(row.id)||typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||row.date<week.start||row.date>week.end||Number(row.date.slice(0,4))!==Number(row.year)||!Number.isFinite(row.areaM2)||typeof row.areaKnown!=='boolean'||![true,false,null].includes(row.renovation)||capacityLabels.some(([field])=>row[field]!==null&&(!Number.isFinite(row[field])||row[field]<0)))throw new Error('Некорректная карточка объекта.');
-      ids.add(row.id);if(!sums.has(key))sums.set(key,{housing:0,nonresidential:0});sums.get(key)[row.group]+=row.areaM2;
+      if(!week||!registryGroups.includes(row.group)||!['id','type','subtype','name','description','address','okrug','district'].every(field=>typeof row[field]==='string')||!row.id||ids.has(row.id)||typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||row.date<week.start||row.date>week.end||Number(row.date.slice(0,4))!==Number(row.year)||!Number.isFinite(row.areaM2)||!Number.isFinite(row.livingM2)||row.livingM2<0||(row.group==='nonresidential'&&row.livingM2!==0)||typeof row.areaKnown!=='boolean'||![true,false,null].includes(row.renovation)||capacityLabels.some(([field])=>row[field]!==null&&(!Number.isFinite(row[field])||row[field]<0)))throw new Error('Некорректная карточка объекта.');
+      ids.add(row.id);if(!sums.has(key))sums.set(key,{housing:0,nonresidential:0,living:0});sums.get(key)[row.group]+=row.areaM2;if(row.group==='housing')sums.get(key).living+=row.livingM2;
     }
-    for(const year of data.years)for(let i=0;i<data.series[String(year)].total.weeks.length;i++)for(const group of registryGroups){const metrics=data.series[String(year)],key=year+'|'+metrics.total.weeks[i].id;if(Math.abs((sums.get(key)?.[group]||0)-metrics[group].weeks[i].weekM2)>.02)throw new Error('Объекты не сходятся с недельным вводом.');}
+    for(const year of data.years)for(let i=0;i<data.series[String(year)].total.weeks.length;i++){const metrics=data.series[String(year)],key=year+'|'+metrics.total.weeks[i].id;for(const group of registryGroups)if(Math.abs((sums.get(key)?.[group]||0)-metrics[group].weeks[i].weekM2)>.02)throw new Error('Объекты не сходятся с недельным вводом.');if(Math.abs((sums.get(key)?.living||0)-metrics.housing.weeks[i].livingWeekM2)>.02)throw new Error('Жилая площадь объектов не сходится с Мониторингом 2.0.');}
   }
   let slideIndex=0,rotationTimer=0,rotating=true;
   function showSlide(index){
     slideIndex=(index+3)%3;$('weekly-slide').hidden=slideIndex!==0;$('structure-slide').hidden=slideIndex!==1;$('objects-slide').hidden=slideIndex!==2;
-    $('screen-title').textContent=['Ввод недвижимости по неделям','Ввод недвижимости в Москве','Ввод недвижимости за неделю'][slideIndex];
+    $('screen-title').textContent=['Ввод недвижимости по неделям','Ввод недвижимости с начала года','Введенные за неделю объекты недвижимости'][slideIndex];
     $('slide-position').textContent=(slideIndex+1)+' / 3';hideTooltip();schedule();
   }
   function armRotation(){clearTimeout(rotationTimer);if(rotating)rotationTimer=setTimeout(()=>{showSlide(slideIndex+1);armRotation();},60000);}
-  function setRotating(value){rotating=value;$('slide-autoplay').setAttribute('aria-pressed',String(rotating));$('slide-autoplay').setAttribute('aria-label',rotating?'Приостановить переключение экранов':'Возобновить переключение экранов');$('slide-autoplay').textContent=rotating?'Ⅱ':'▶';armRotation();}
+  function setRotating(value){rotating=value;$('slide-autoplay').setAttribute('aria-pressed',String(rotating));$('slide-autoplay').setAttribute('aria-label',rotating?'Приостановить переключение экранов':'Возобновить переключение экранов');armRotation();}
   function validate(data){
     if(data.schemaVersion!==3||data.housingIncludesMop!==true||typeof data.renovationFlagAvailable!=='boolean'||!Array.isArray(data.years)||!data.years.length||!Array.isArray(data.metrics)||data.metrics.length!==3)throw new Error('В файле нет недельных данных.');
     for(const year of data.years){
@@ -508,7 +643,7 @@
   }
   function installPayload(data,preserve=false){
     const next=validate(data);
-    const nextIndex=new Map();for(const row of next.objects?.records||[]){const key=row.year+'|'+row.week;if(!nextIndex.has(key))nextIndex.set(key,{housing:[],nonresidential:[]});nextIndex.get(key)[row.group].push(row);}for(const groups of nextIndex.values())for(const group of registryGroups)groups[group].sort((a,b)=>b.areaM2-a.areaM2||a.id.localeCompare(b.id));
+    const nextIndex=new Map();for(const row of next.objects?.records||[]){const key=row.year+'|'+row.week;if(!nextIndex.has(key))nextIndex.set(key,{housing:[],nonresidential:[]});nextIndex.get(key)[row.group].push(row);}for(const groups of nextIndex.values())for(const group of registryGroups)groups[group].sort(registryOrder);
     const old=preserve&&current?{year:Number($('year').value),week:current.weeks[selected].id,
       first:Number($('month-from').value),last:Number($('month-to').value),
       followEnd:Number($('month-to').value)===Number(current.weeks[current.weeks.length-1].end.slice(5,7)),
@@ -554,4 +689,4 @@
 <script type="application/json" id="screen-publication">__SCREEN_PUBLICATION__</script>
 <script src="/refresh.js" defer></script>
 </body>
-</html>
+</html>\n

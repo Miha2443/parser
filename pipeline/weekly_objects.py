@@ -50,7 +50,7 @@ def build_objects(rv, series):
             kind = subtype if subtype in {"ИЖС", "1-е этажи МКД", "Подземный паркинг"} else text("ФНО") or subtype or industry or "Объект"
             record = {
                 "id": hashlib.sha256(f"{text('source_sheet')}|{text('source_row')}|{position}|{group}".encode()).hexdigest()[:20],
-                "year": year, "week": week_id, "date": stamp.isoformat(), "group": group,
+                "year": year, "week": week_id, "date": stamp.isoformat(), "group": group, "sector": industry,
                 "type": kind, "subtype": subtype, "name": text("Коммерческое наименование"),
                 "description": text("Наименование объекта"), "address": text("Адрес"),
                 "okrug": text("Округ"), "district": text("Район"), "areaM2": float(amount), "areaKnown": bool(known),

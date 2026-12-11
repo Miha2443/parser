@@ -67,6 +67,11 @@
 .registry-panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:calc(9*var(--r)) calc(14*var(--r));min-height:calc(96*var(--r));border-bottom:1px solid var(--line);flex-shrink:0}
 .registry-panel.housing .registry-panel-head{display:grid;grid-template-columns:var(--registry-columns);gap:calc(10*var(--r));padding-right:calc(14*var(--r) + var(--registry-scrollbar-width,8px));align-items:baseline;align-content:center}
 .registry-panel.housing .registry-panel-head>h2{grid-column:1/3;align-self:center}
+.registry-panel.housing .registry-panel-head>.registry-panel-title{grid-column:1/3;align-self:center}
+.registry-panel-title{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left}
+.registry-panel-subtitle{display:block;width:100%;margin:0;font-size:calc(16*var(--r));line-height:1.2;color:var(--accent);text-align:left}
+.registry-panel-subtitle .built-in-label{color:var(--nonres)}
+.registry-object.built-in{--accent:var(--nonres)}
 .registry-housing-total,.registry-housing-living{min-width:0}
 .registry-housing-living .registry-amount{font-size:calc(28*var(--r))}
 .registry-housing-living .registry-amount small{font-size:calc(12*var(--r));margin-left:6px}
@@ -165,15 +170,35 @@
   .designer-summary .weekly .metric-amount{flex-wrap:nowrap}
 }
 /* Larger reading sizes on the weekly chart screen. */
-.weekly-slide #chart-heading{font-size:27px}
-.tv .weekly-slide #chart-heading{font-size:calc(29*var(--u))}
+.weekly-slide #chart-heading{font-size:25px}
+.tv .weekly-slide #chart-heading{font-size:calc(26*var(--u))}
 .slide .designer-summary .metric-period{font-size:max(14px,calc(18*var(--d)))}
 .slide .summary.designer-summary .cumulative .metric-amount{margin-left:0}
 .slide .designer-summary .cumulative .metric-unit-caption{font-size:max(14px,calc(18*var(--d)))}
 .slide .designer-summary .weekly .metric-unit-caption{font-size:max(14px,calc(18*var(--d)));gap:calc(2*var(--d))}
 .weekly-slide .chart-tools .unit{font-size:20px}
 .tv .weekly-slide .chart-tools .unit{font-size:calc(20*var(--u))}
-@media(max-width:1300px){.tv .weekly-slide #chart-heading{font-size:24px}}
+@media(max-width:1300px){.tv .weekly-slide #chart-heading{font-size:22px}}
+/* Page 1: the comparison sits under the total; annual categories occupy its former column. */
+.weekly-slide .designer-summary .cumulative .metric-result{display:flex;flex-direction:column;align-items:flex-start;gap:calc(8*var(--d));min-width:0}
+.weekly-slide .designer-summary .cumulative .metric-comparison{transform:none;margin:0;align-self:flex-start;grid-column:auto;padding:calc(8*var(--d)) calc(12*var(--d))}
+.annual-breakdown{min-width:0;font-variant-numeric:tabular-nums}
+.annual-breakdown-heading{margin:0 0 calc(7*var(--d));font-size:max(12px,calc(14*var(--d)));font-weight:400;color:var(--muted)}
+.annual-breakdown dl{display:grid;gap:calc(7*var(--d));margin:0}
+.annual-breakdown-row{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--d));color:var(--annual-color)}
+.annual-breakdown dt{font-size:max(13px,calc(15*var(--d)));line-height:1.15;font-weight:600;min-width:0}
+.annual-breakdown dt small{display:block;font-size:.78em;font-weight:400;margin-top:2px}
+.annual-breakdown dd{margin:0;font-size:max(25px,calc(30*var(--d)));line-height:1.1;font-weight:700;white-space:nowrap}
+@media(max-width:1500px){.weekly-slide .summary.designer-summary .cumulative{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:1100px){.weekly-slide .designer-summary .cumulative .metric-comparison{font-size:calc(16*var(--d));gap:5px;padding:7px;white-space:normal;flex-wrap:wrap}}
+@media(max-width:760px){.weekly-slide .summary.designer-summary .cumulative{grid-template-columns:1fr}.annual-breakdown{margin-top:8px}.weekly-slide .designer-summary .cumulative .metric-comparison{font-size:14px}}
+.weekly-slide .summary.designer-summary .weekly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(18*var(--d));row-gap:calc(7*var(--d));align-content:center;align-items:center}
+.weekly-slide .designer-summary .weekly .metric-top{grid-column:1;grid-row:1;align-self:end}
+.weekly-slide .designer-summary .weekly .metric-amount{grid-column:1;grid-row:2;align-self:start;flex-wrap:wrap;gap:calc(6*var(--d)) calc(13*var(--d))}
+.weekly-slide .designer-summary .weekly .annual-breakdown{grid-column:2;grid-row:1/3}
+.weekly-slide #weekly-period{display:none}
+@media(max-width:1500px){.weekly-slide .designer-summary .weekly .metric-top{grid-column:1/-1}.weekly-slide .designer-summary .weekly .annual-breakdown{grid-row:2}}
+@media(max-width:760px){.weekly-slide .summary.designer-summary .weekly{grid-template-columns:1fr}.weekly-slide .designer-summary .weekly .annual-breakdown{grid-column:1;grid-row:3}}
 /* Emphasize the main structure totals and their captions. */
 @media(min-width:1301px){
   .tv .structure-slide .structure-row:not(.renovation){padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u))}
@@ -282,15 +307,31 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
         <div class="metric-amount"><strong id="cumulative-value">—</strong><span class="metric-unit-caption"><small id="cumulative-unit">млн м²</small><span>общая площадь</span></span></div>
         <div class="metric-comparison" id="cumulative-comparison"><strong id="cumulative-yoy">—</strong><span id="cumulative-yoy-period">Нет данных для сравнения</span></div>
       </div>
+      <div class="annual-breakdown" role="group" aria-label="Разбивка ввода с начала года">
+        <p class="annual-breakdown-heading">С начала года, млн м²</p>
+        <dl>
+          <div class="annual-breakdown-row" style="--annual-color:#e94a2f"><dt>Жильё<small>(квартиры МКД + ИЖС)</small></dt><dd id="annual-housing">—</dd></div>
+          <div class="annual-breakdown-row" style="--annual-color:#494a55"><dt>Нежильё<small>(отдельно стоящие ОКС)</small></dt><dd id="annual-nonresidential">—</dd></div>
+          <div class="annual-breakdown-row" style="--annual-color:#858790"><dt>МОП + 1-е этажи МКД</dt><dd id="annual-common">—</dd></div>
+        </dl>
+      </div>
     </article>
     <article class="metric weekly" aria-labelledby="weekly-title">
       <div class="metric-top"><h2 id="weekly-title">Введено за текущую неделю</h2><span class="metric-period" id="weekly-period"></span></div>
       <div class="metric-amount"><strong id="weekly-value">—</strong><span class="metric-unit-caption"><small id="weekly-unit">тыс. м²</small><span>общая площадь</span></span></div>
+      <div class="annual-breakdown" role="group" aria-label="Разбивка ввода за неделю">
+        <p class="annual-breakdown-heading">За неделю, тыс. м²</p>
+        <dl>
+          <div class="annual-breakdown-row" style="--annual-color:#e94a2f"><dt>Жильё<small>(квартиры МКД + ИЖС)</small></dt><dd id="weekly-housing">—</dd></div>
+          <div class="annual-breakdown-row" style="--annual-color:#494a55"><dt>Нежильё<small>(отдельно стоящие ОКС)</small></dt><dd id="weekly-nonresidential">—</dd></div>
+          <div class="annual-breakdown-row" style="--annual-color:#858790"><dt>МОП + 1-е этажи МКД</dt><dd id="weekly-common">—</dd></div>
+        </dl>
+      </div>
     </article>
   </section>
   <section class="trend" aria-labelledby="chart-heading">
     <div class="trend-heading"><div><h2 id="chart-heading">Динамика ввода недвижимости</h2></div></div>
-    <div class="chart-tools"><div class="legend" aria-label="Показатели на графике"><span class="legend-item total-key"><i aria-hidden="true"></i>Всего</span><button type="button" class="category-toggle" data-toggle-category="housing" aria-pressed="true" style="--series-color:#e94a2f" title="Показать или скрыть жильё."><i aria-hidden="true"></i>Жильё</button><button type="button" class="category-toggle" data-toggle-category="nonresidential" aria-pressed="true" style="--series-color:#494a55" title="Показать или скрыть нежильё."><i aria-hidden="true"></i>Нежильё</button></div><span class="unit">За неделю, тыс. м²</span></div>
+    <div class="chart-tools"><div class="legend" aria-label="Показатели на графике"><span class="legend-item total-key"><i aria-hidden="true"></i>Всего</span><button type="button" class="category-toggle" data-toggle-category="housing" aria-pressed="true" style="--series-color:#e94a2f"><i aria-hidden="true"></i>Жильё (квартиры МКД + ИЖС)</button><button type="button" class="category-toggle" data-toggle-category="nonresidential" aria-pressed="true" style="--series-color:#494a55"><i aria-hidden="true"></i>Нежильё (отдельно стоящие ОКС)</button><button type="button" class="category-toggle" data-toggle-category="common" aria-pressed="true" style="--series-color:#b2b4bc"><i aria-hidden="true"></i>МОП + 1-е этажи МКД</button></div><span class="unit">За неделю, тыс. м²</span></div>
     <div class="plot" id="plot" tabindex="0" role="group" aria-label="График по неделям. Нажмите на столбец или используйте стрелки влево и вправо."><div class="chart-scroll" id="chart-scroll"><svg id="chart" role="img" aria-label="Ввод по неделям: составные столбцы жилья и нежилья, общий ввод над каждым столбцом"></svg></div><div class="tooltip" id="tooltip" hidden></div></div>
   </section>
   <p class="status" id="status" role="status" hidden></p>
@@ -331,8 +372,8 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     </div>
     <div class="registry-overview"><div><h2>Всего недвижимости за неделю</h2><p id="objects-period"></p></div><div><div class="registry-amount"><strong id="objects-total">—</strong><small id="objects-total-unit">тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></div>
     <div class="registry-panels">
-      <section class="registry-panel housing" aria-labelledby="objects-housing-title"><header class="registry-panel-head"><h2 id="objects-housing-title">Жильё</h2><div class="registry-housing-total"><div class="registry-amount"><span id="objects-housing-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div><div class="registry-housing-living"><div class="registry-amount"><span id="objects-housing-living">XX</span><small>тыс. м²</small></div><p class="registry-caption">Жилая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span><span class="registry-column-living">Жилая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-housing-list" role="region" aria-label="Список жилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-housing-count"></span><span class="registry-scroll-hint" id="objects-housing-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
-      <section class="registry-panel nonres" aria-labelledby="objects-nonresidential-title"><header class="registry-panel-head"><h2 id="objects-nonresidential-title">Нежильё</h2><div><div class="registry-amount"><span id="objects-nonresidential-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-nonresidential-list" role="region" aria-label="Список нежилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-nonresidential-count"></span><span class="registry-scroll-hint" id="objects-nonresidential-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
+      <section class="registry-panel housing" aria-labelledby="objects-housing-title"><header class="registry-panel-head"><div class="registry-panel-title"><h2 id="objects-housing-title">Жильё</h2><p class="registry-panel-subtitle">(МКД + ИЖС + <span class="built-in-label">нежильё в жилье</span>)</p></div><div class="registry-housing-total"><div class="registry-amount"><span id="objects-housing-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div><div class="registry-housing-living"><div class="registry-amount"><span id="objects-housing-living">XX</span><small>тыс. м²</small></div><p class="registry-caption">Жилая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span><span class="registry-column-living">Жилая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-housing-list" role="region" aria-label="Список жилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-housing-count"></span><span class="registry-scroll-hint" id="objects-housing-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
+      <section class="registry-panel nonres" aria-labelledby="objects-nonresidential-title"><header class="registry-panel-head"><div class="registry-panel-title"><h2 id="objects-nonresidential-title">Нежильё</h2><p class="registry-panel-subtitle">(отдельно стоящие ОКС)</p></div><div><div class="registry-amount"><span id="objects-nonresidential-total">—</span><small>тыс. м²</small></div><p class="registry-caption">Общая площадь</p></div></header><div class="registry-list-heading"><span>Введённые объекты</span><span>Общая площадь<small>тыс. м²</small></span></div><div class="registry-list" id="objects-nonresidential-list" role="region" aria-label="Список нежилых объектов" tabindex="0"></div><footer class="registry-list-foot"><span id="objects-nonresidential-count"></span><span class="registry-scroll-hint" id="objects-nonresidential-scroll-hint" aria-label="Список можно прокрутить вниз" hidden>↓</span></footer></section>
     </div>
   </section>
 </main>
@@ -356,19 +397,35 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   function areaDifference(current,previous){const value=current-previous,millions=Math.abs(value)>=1e6;return{value:signedArea.format(value/(millions?1e6:1000)),unit:millions?'млн м²':'тыс. м²'};}
   const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   const definitions=[{id:'total',label:'Всего',color:'#19191e'},{id:'housing',label:'Жильё',color:'#e94a2f'},{id:'nonresidential',label:'Нежильё',color:'#494a55'}];
-  const housingCategories=[{id:'mkd',group:'housing',label:'Жильё МКД',color:'#e94a2f'},{id:'izhs',group:'housing',label:'Жильё ИЖС',color:'#f1875c',labelColor:'#df764d',textColor:'#fff'}];
-  function housingSplit(index){
-    const snapshot=current.weeks[index]?.structure,previous=current.weeks[index-1]?.structure;
+  // Stack order is bottom to top. Registry filters and field meanings are documented in README.md.
+  const chartCategories=[
+    {id:'common',label:'МОП + 1-е этажи МКД',color:'#b2b4bc',labelColor:'#858790',textColor:'#fff',labelScale:.88},
+    {id:'nonresidential',label:'Нежильё (отдельно стоящие ОКС)',lines:['Нежильё','(отдельно стоящие ОКС)'],color:'#494a55'},
+    {id:'housing',label:'Жильё (квартиры МКД + ИЖС)',lines:['Жильё','(квартиры МКД + ИЖС)'],color:'#e94a2f'}
+  ];
+  function weeklyBreakdown(weeks,index){
+    const snapshot=weeks[index]?.structure,previous=weeks[index-1]?.structure;
     if(!snapshot?.available||(index>0&&!previous?.available))return null;
-    const values=['mkd_total','izhs'].map(id=>{
+    const ids=['housing_objects','residential_area','mkd_residential','izhs','nonres_in_housing','nonres_objects'];
+    const values=ids.map(id=>{
       const row=snapshot.rows.find(row=>row.id===id),prior=previous?.rows.find(row=>row.id===id);
       return row?structureWeekArea(row,prior,index===0):null;
     });
-    if(values.some(value=>!Number.isFinite(value))||Math.abs(values[0]+values[1]-series.housing.weeks[index].weekM2)>.02)return null;
-    return {mkd:values[0]/1000,izhs:values[1]/1000};
+    if(values.some(value=>!Number.isFinite(value)))return null;
+    const [general,housing,mkd,izhs,firstFloors,nonresidential]=values;
+    const mop=Math.round((general-housing-firstFloors)*100)/100;
+    if(Math.abs(mkd+izhs-housing)>.02||Math.abs(general+nonresidential-weeks[index].weekM2)>.02)return null;
+    return {housing,mkd,izhs,mop,firstFloors,nonresidential,common:Math.round((mop+firstFloors)*100)/100};
   }
-  function chartDefinitions(){return visible.every(index=>housingSplit(index)!==null)?[definitions[0],...housingCategories,definitions[2]]:definitions;}
-  function chartAmounts(index){return {total:current.weeks[index].weekM2/1000,housing:series.housing.weeks[index].weekM2/1000,nonresidential:series.nonresidential.weeks[index].weekM2/1000,...housingSplit(index)};}
+  function chartDefinitions(){return visible.every(index=>weeklyBreakdown(current.weeks,index)!==null)?[definitions[0],...chartCategories]:[definitions[0],{id:'unclassified',label:'Всего (без разбивки)',color:'#494a55'}];}
+  function chartAmounts(index){const details=weeklyBreakdown(current.weeks,index);return {total:current.weeks[index].weekM2/1000,unclassified:current.weeks[index].weekM2/1000,...Object.fromEntries(Object.entries(details||{}).map(([id,value])=>[id,value/1000]))};}
+  function annualBreakdown(week){
+    if(!week.structure?.available)return null;
+    const rows=new Map(week.structure.rows.map(row=>[row.id,row.cumulativeM2]));
+    const housing=rows.get('residential_area'),general=rows.get('housing_objects'),nonresidential=rows.get('nonres_objects');
+    if(![housing,general,nonresidential].every(Number.isFinite)||Math.abs(general+nonresidential-week.cumulativeM2)>.02)return null;
+    return {housing,nonresidential,common:Math.round((general-housing)*100)/100};
+  }
   let payload,current,series,visible=[],selected=0,frame=0;
   function calendar(week){const first=new Date(week.start+'T00:00:00Z');first.setUTCDate(first.getUTCDate()-(first.getUTCDay()+6)%7);const last=new Date(first);last.setUTCDate(last.getUTCDate()+6);return{start:first.toISOString().slice(0,10),end:last.toISOString().slice(0,10)};}
   function range(week,year=false){const w=calendar(week);return (w.start.slice(0,4)!==w.end.slice(0,4)&&year?date(w.start):date(w.start).slice(0,5))+'–'+(year?date(w.end):date(w.end).slice(0,5));}
@@ -390,6 +447,13 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const cumulativeMillions=Math.abs(week.cumulativeM2)>=1000000;
     $('cumulative-value').textContent=number.format(week.cumulativeM2/(cumulativeMillions?1000000:1000));
     $('cumulative-unit').textContent=cumulativeMillions?'млн м²':'тыс. м²';
+    const annual=annualBreakdown(week),weekly=weeklyBreakdown(current.weeks,selected);
+    for(const id of ['housing','nonresidential','common']){
+      $('annual-'+id).textContent=annual?million(annual[id]):'—';
+      $('annual-'+id).title=annual?number.format(annual[id])+' м² · 01.01–'+date(week.end):'Разбивка с начала года недоступна';
+      $('weekly-'+id).textContent=weekly?weeklyArea(weekly[id]):'—';
+      $('weekly-'+id).title=weekly?number.format(weekly[id])+' м² · '+range(week,true):'Разбивка за неделю недоступна';
+    }
     const comparison=week.yearComparison;
     const comparable=comparableYear(comparison),difference=comparable?areaDifference(week.cumulativeM2,comparison.previousM2):null;
     const changeText=difference?difference.value+' '+difference.unit:'—';
@@ -417,10 +481,10 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     $('month-from').value=String(last>=9?9:1);$('month-to').value=String(last);selected=current.weeks.length-1;
     $('status').hidden=Math.abs(current.undatedM2||0)<=.01;$('status').textContent=$('status').hidden?'':'Ещё '+million(current.undatedM2)+' млн м² без даты недели';applyRange();
   }
-  const shown={housing:true,nonresidential:true};
+  const shown={housing:true,nonresidential:true,common:true,unclassified:true};
   function applyVisibility(){
     document.querySelectorAll('[data-toggle-category]').forEach(button=>button.setAttribute('aria-pressed',String(shown[button.dataset.toggleCategory])));
-    document.querySelector('.total-key').hidden=!(shown.housing&&shown.nonresidential);
+    document.querySelector('.total-key').hidden=!(shown.housing&&shown.nonresidential&&shown.common);
     hideTooltip();schedule();
   }
   function draw(){
@@ -428,9 +492,10 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const svg=$('chart'),viewport=$('chart-scroll');
     const tv=document.body.classList.contains('tv'),scale=tv?Math.max(1,Math.min(2,window.innerWidth/1920)):1;
     const w=Math.max(280,viewport.clientWidth),h=Math.max(260*scale,$('plot').clientHeight);
-    const type={total:(tv?40:28)*scale,part:(tv?28:19)*scale,date:(tv?20:14)*scale,month:(tv?18:14)*scale,axis:(tv?15:12)*scale,name:(tv?19:14)*scale};
+    const type={total:(tv?40:28)*scale,part:(tv?25:17)*scale,date:(tv?20:14)*scale,month:(tv?18:14)*scale,axis:(tv?15:12)*scale,name:(tv?19:14)*scale};
     const chartDefs=chartDefinitions(),active=chartDefs.filter(d=>d.id!=='total'&&shown[d.group||d.id]),breakdown=active.length>1;
-    const headline=shown.housing&&shown.nonresidential?definitions[0]:active.length>1?definitions[1]:active[0];
+    const headline=active.length>1?definitions[0]:active[0];
+    const headlineValue=values=>active.reduce((sum,d)=>sum+values[d.id],0);
     const scaleSeries=active.length?active:chartDefs.filter(d=>d.id!=='total');
     const rows=visible.map(index=>current.weeks[index]);
     const amounts=visible.map(chartAmounts);
@@ -441,7 +506,8 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const raw=(high-low||100)/4,power=10**Math.floor(Math.log10(raw));
     const step=([1,2,2.5,5,10].find(v=>v>=raw/power)||10)*power,min=Math.floor(low/step)*step,max=Math.ceil(high/step)*step||step;
     const ticks=[];for(let value=min;value<=max+step/100;value+=step)ticks.push(value);
-    const left=Math.min(w*.24,Math.max(...active.map(d=>widthOf(d.label,type.name)),50*scale)+48*scale);
+    const categoryWidth=d=>Math.max(...(d.lines||[d.label]).map((line,i)=>widthOf(line,type.name*(d.labelScale||1)*(i?.76:1),i?400:600)));
+    const left=Math.min(w*.24,Math.max(...active.map(categoryWidth),50*scale)+48*scale);
     const axisWidth=Math.max(...ticks.map(value=>widthOf(axisNumber.format(value),type.axis,400)));
     const right=Math.min(w*.22,axisWidth+25*scale),pw=w-left-right,slot=pw/rows.length;
     type.axis=Math.min(type.axis,type.axis*Math.max(1,right-18*scale)/Math.max(1,axisWidth));
@@ -450,7 +516,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
       const widest=Math.max(1,...labels.map(text=>widthOf(text,size,weight)));
       return Math.min(size,size*Math.max(1,availableWidth)/widest);
     }
-    type.total=fitFont(type.total,rows.map((week,i)=>thousand.format(headline?.id==='total'?week.weekM2/1000:amounts[i][headline?.id]||0)),700,slot-2*scale);
+    type.total=fitFont(type.total,amounts.map(values=>thousand.format(headlineValue(values))),700,slot-2*scale);
     type.part=Math.min(type.total*.88,fitFont(type.part,amounts.flatMap(values=>active.map(d=>thousand.format(values[d.id]))),700,slot-2*padding-2*scale));
     const dateTexts=rows.map(week=>{const interval=calendar(week);return [date(interval.start).slice(0,5),date(interval.end).slice(0,5)];});
     const compactDates=dateTexts.some(([a,b])=>widthOf(a+'–'+b,type.date,600)>slot-gap);
@@ -484,7 +550,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
       });
       for(const part of parts){const target=targets.find(item=>item.definition.id===part.id&&item.column===part.column);if(target&&!part.inside){target.y=part.cy;target.x=Math.min(part.x-part.width/2,part.x-barWidth/2)-4*scale;}}
       if(headline){
-        const value=headline.id==='total'?week.weekM2/1000:amounts[i][headline.id];
+        const value=headlineValue(amounts[i]);
         const realTop=Math.min(y(positive),y(negative));
         const labelTop=Math.min(realTop,...parts.map(part=>part.top));
         if(value!==0)totals.push({x:x(i),y:labelTop-10*scale,text:thousand.format(value),id:headline.id,color:headline.color,column:week.id});
@@ -493,18 +559,21 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     // Category keys live to the left; the value axis lives to the right.
     // Separate close arrow labels without changing the target segment geometry.
     let previous=top-10*scale;
-    const nameSpace=Math.max(1,left-42*scale),nameWidth=Math.max(1,...active.map(d=>widthOf(d.label,type.name)));
+    const nameSpace=Math.max(1,left-42*scale),nameWidth=Math.max(1,...active.map(categoryWidth));
     type.name=Math.min(type.name,type.name*nameSpace/nameWidth);
+    const nameGap=type.name*2.7+5*scale;
     const ordered=targets.sort((a,b)=>a.y-b.y||(a.definition.id==='nonresidential'?-1:1));
     ordered.forEach((target,i)=>{
       const remaining=ordered.length-1-i;
-      const labelY=Math.max(previous+type.name*1.4+5*scale,Math.min(target.y,base-type.name*.6-remaining*(type.name*1.4+5*scale)));
-      target.labelY=Math.min(base-type.name*.6,labelY);previous=target.labelY;
+      const labelY=Math.max(previous+nameGap,Math.min(target.y,base-type.name*1.2-remaining*nameGap));
+      target.labelY=Math.min(base-type.name*1.2,labelY);previous=target.labelY;
     });
-    for(let i=ordered.length-2;i>=0;i--)ordered[i].labelY=Math.min(ordered[i].labelY,ordered[i+1].labelY-type.name*1.4-5*scale);
+    for(let i=ordered.length-2;i>=0;i--)ordered[i].labelY=Math.min(ordered[i].labelY,ordered[i+1].labelY-nameGap);
     for(const target of ordered){
       const at=left-30*scale;
-      append('text',{x:at,y:target.labelY+type.name*.33,'text-anchor':'end',fill:target.definition.labelColor||target.definition.color,'font-size':type.name,'font-weight':600,'data-category-label':target.definition.id},target.definition.label);
+      const lines=target.definition.lines||[target.definition.label];
+      const label=append('text',{x:at,y:target.labelY+type.name*.33-(lines.length-1)*type.name*.6,'text-anchor':'end',fill:target.definition.labelColor||target.definition.color,'font-size':type.name,'font-weight':600,'data-category-label':target.definition.id});
+      lines.forEach((line,i)=>append('tspan',{x:at,dy:i?type.name*1.1:0,'font-size':type.name*(target.definition.labelScale||1)*(i?.76:1),'font-weight':i?400:600},line,label));
       append('path',{d:'M'+(at+8*scale)+','+target.labelY+' L'+(left-9*scale)+','+target.labelY+' L'+(left-3*scale)+','+target.y+' L'+target.x+','+target.y,fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrow':target.definition.id,'data-column':target.column});
       append('path',{d:'M'+(target.x-5*scale)+','+(target.y-3*scale)+' L'+target.x+','+target.y+' L'+(target.x-5*scale)+','+(target.y+3*scale),fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrowhead':target.definition.id});
     }
@@ -543,11 +612,20 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(slideIndex===2)renderObjectLists();else if(slideIndex===0)draw();});}
   function hideTooltip(){$('tooltip').hidden=true;}
   function showTooltip(index,event){
-    if(!shown.housing&&!shown.nonresidential){hideTooltip();return;}
+    if(!shown.housing&&!shown.nonresidential&&!shown.common){hideTooltip();return;}
     const week=current.weeks[index],tip=$('tooltip');tip.replaceChildren();const strong=document.createElement('strong');strong.textContent=range(week)+' · '+week.week+'-я неделя';tip.appendChild(strong);
-    const values=chartAmounts(index);
-    for(const definition of chartDefinitions().filter(d=>d.id==='total'?(shown.housing&&shown.nonresidential):shown[d.group||d.id])){const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=definition.label;value.textContent=thousand.format(values[definition.id]);line.style.color=definition.labelColor||definition.color;line.append(label,value);tip.appendChild(line);}
+    const values=weeklyBreakdown(current.weeks,index);
+    const details=values?[
+      {label:'Квартиры МКД — жилая площадь',value:values.mkd,color:'#e94a2f'},
+      {label:'ИЖС — жилая площадь',value:values.izhs,color:'#e94a2f'},
+      {label:'МОП',value:values.mop,color:'#858790'},
+      {label:'1-е этажи МКД',value:values.firstFloors,color:'#858790'},
+      {label:'Отдельно стоящее нежильё',value:values.nonresidential,color:'#494a55'}
+    ]:[];
+    details.push({label:'Всего',value:week.weekM2,color:'#19191e'});
+    for(const detail of details){const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=detail.label;value.textContent=number.format(detail.value/1000);line.style.color=detail.color;line.append(label,value);tip.appendChild(line);}
     const note=document.createElement('small');note.textContent='тыс. м²'+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');tip.appendChild(note);tip.hidden=false;
+    if(!values){const explanation=document.createElement('small');explanation.textContent='Подробная разбивка за эту неделю недоступна.';tip.appendChild(explanation);}
     const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(0,Math.min(event.clientX-box.left+16,box.width-tip.offsetWidth))+'px';tip.style.top=Math.max(0,Math.min(event.clientY-box.top-10,box.height-tip.offsetHeight))+'px';
   }
   const housingRows=[['mkd_total','МКД','major'],['mkd_residential','Квартиры','nested'],['mop','МОП','nested'],['izhs','ИЖС','major'],['other_housing','Прочие жилые объекты','']];
@@ -644,6 +722,12 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   const flatPlural=new Intl.PluralRules('ru');
   const flatCount=value=>axisNumber.format(value)+' '+({one:'квартира',few:'квартиры',many:'квартир',other:'квартиры'}[flatPlural.select(value)]);
   function registryNode(parent,tag,className,text){const node=document.createElement(tag);node.className=className;node.textContent=text;parent.appendChild(node);return node;}
+  // Use registry column O, not the object's name or subtype: those can cross sectors.
+  function registryDisplayGroup(row){
+    if(row.group==='housing')return 'housing';
+    if(typeof row.sector!=='string'||!row.sector.trim())return null;
+    return row.sector.trim()==='Жилые объекты'?'housing':'nonresidential';
+  }
   function objectDescription(row){
     const name=row.name&&row.name.toUpperCase()!=='ГОРОДСКАЯ СТРОЙКА'?row.name:'';
     if(row.kindergarten>0&&row.school>0)return 'Школа на '+axisNumber.format(row.school)+' мест · детский сад на '+axisNumber.format(row.kindergarten)+' мест';
@@ -656,7 +740,8 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   }
   function objectType(row){const aliases={'Отдельностоящий паркинг':'Отдельный паркинг','Научно-исследовательский институт':'НИИ','Общеобразовательная организация':'Школа','Торгово-бытовые объекты':'Торговый объект','Административно-управленческий объект иного типа':'Административное здание','Объект инженерной инфраструктуры':'Инженерный объект','Газораспределительный пункт':'Газовый пункт'};return /промышлен|производств|индустриаль/i.test(row.type)?'Промобъект':aliases[row.type]||row.type;}
   function objectCard(parent,row){
-    const card=registryNode(parent,'button','registry-object','');card.setAttribute('type','button');card.setAttribute('data-object-id',row.id);card.setAttribute('aria-label',row.type+'. '+objectDescription(row)+'. Открыть карточку');
+    const builtIn=row.group==='nonresidential'&&registryDisplayGroup(row)==='housing';
+    const card=registryNode(parent,'button','registry-object'+(builtIn?' built-in':''),'');card.setAttribute('type','button');card.setAttribute('data-object-id',row.id);card.setAttribute('aria-label',row.type+'. '+objectDescription(row)+'. Открыть карточку');
     const type=registryNode(card,'span','registry-type','');
     const icon=document.createElementNS(NS,'svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.5');icon.setAttribute('aria-hidden','true');
     const path=document.createElementNS(NS,'path');path.setAttribute('d',row.group==='housing'?'M3 11 12 3 21 11M5 10v11h14V10M10 21v-7h4v7':'M5 21V3h14v18M9 7h2m2 0h2M9 11h2m2 0h2M9 15h2m2 0h2M10 21v-3h4v3');icon.appendChild(path);type.appendChild(icon);
@@ -666,24 +751,28 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const meta=registryNode(copy,'span','registry-meta',''),geo=[row.okrug,row.district].filter(Boolean).join(' · ');
     if(row.renovation)registryNode(meta,'span','registry-badge','Реновация');
     if(geo)registryNode(meta,'span','registry-geo',geo).setAttribute('title',geo);
-    const metrics=row.group==='housing'?registryNode(card,'span','registry-object-metrics',''):card;
+    const metrics=registryDisplayGroup(row)==='housing'?registryNode(card,'span','registry-object-metrics',''):card;
     const amount=registryNode(metrics,'span','registry-object-area',row.areaKnown?objectArea(row.areaM2):'—');
     const introduced=registryNode(amount,'time','registry-object-date',date(row.date).slice(0,5));introduced.setAttribute('datetime',row.date);introduced.setAttribute('title','Дата ввода: '+date(row.date));
     if(row.group==='housing'){
       const living=registryNode(metrics,'span','registry-object-living',objectArea(row.livingM2));
       living.setAttribute('title','Жилая площадь по Мониторингу 2.0, тыс. м²; МОП не включены');
-
     }
+    if(builtIn)registryNode(metrics,'span','registry-object-living','—').setAttribute('title','Жилая площадь не применяется к нежилым помещениям');
     card.addEventListener('click',()=>openObject(row));
   }
   function renderObjects(){
     if(!current)return;
     const week=current.weeks[selected],key=current.year+'|'+week.id;
-    registryContext={key,week,groups:registryIndex.get(key)||{housing:[],nonresidential:[]}};
+    registryContext={key,week,groups:registryIndex.get(key)||{housing:[],nonresidential:[],classificationAvailable:!!payload.objects}};
     $('objects-week-previous').disabled=selected===0;$('objects-week-next').disabled=selected===current.weeks.length-1;
     $('objects-period').textContent=range(week,true)+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');
     $('objects-total').textContent=thousand.format(week.weekM2/1000);$('objects-total-unit').textContent='тыс. м²';
-    for(const group of registryGroups)$('objects-'+group+'-total').textContent=thousand.format(series[group].weeks[selected].weekM2/1000);
+    const breakdown=weeklyBreakdown(current.weeks,selected);
+    for(const group of registryGroups){
+      const amount=breakdown?(group==='housing'?breakdown.housing+breakdown.common:breakdown.nonresidential):registryContext.groups.classificationAvailable?registryContext.groups[group].reduce((sum,row)=>sum+row.areaM2,0):null;
+      $('objects-'+group+'-total').textContent=Number.isFinite(amount)?thousand.format(amount/1000):'—';
+    }
     const living=series.housing.weeks[selected].livingWeekM2;
     $('objects-housing-living').textContent=Number.isFinite(living)?thousand.format(living/1000):'XX';
     renderObjectLists(true);
@@ -693,18 +782,20 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const scale=Math.max(1,Math.min(2,window.innerWidth/1920));
     const heights=registryGroups.map(group=>$('objects-'+group+'-list').clientHeight).filter(height=>height>0);
     const height=heights.length?Math.min(...heights):480*scale,capacity=Math.max(1,Math.min(6,Math.floor(height/(66*scale))));
-    const count=Math.max(...registryGroups.map(group=>registryContext.groups[group].length));
+    const classified=registryContext.groups.classificationAvailable;
+    const count=classified?Math.max(...registryGroups.map(group=>registryContext.groups[group].length)):0;
     const visibleCount=Math.max(1,Math.min(capacity,count)),rowHeight=Math.floor(Math.min(155*scale,height/visibleCount)*100)/100;
-    const font=Math.max(11*scale,Math.min(18*scale,(rowHeight-16*scale)/4.3));
+    const font=Math.max(11*scale,Math.min(20*scale,(rowHeight-12*scale)/4.3));
     for(const group of registryGroups){
-      const container=$('objects-'+group+'-list'),rows=registryContext.groups[group],scrollTop=resetScroll?0:container.scrollTop;
+      const container=$('objects-'+group+'-list'),rows=classified?registryContext.groups[group]:[],scrollTop=resetScroll?0:container.scrollTop;
       const scrollable=rows.length>capacity;
       container.setAttribute('data-scrollable',String(scrollable));container.setAttribute('data-visible-limit',String(capacity));
       container.parentElement.style.setProperty('--registry-scrollbar-width',(container.offsetWidth-container.clientWidth)+'px');
       container.style.setProperty('--registry-row-height',rowHeight+'px');container.style.setProperty('--registry-font',font+'px');container.style.setProperty('--registry-pad',Math.min(8*scale,Math.max(3*scale,(rowHeight-font*4.3-5*scale)/2))+'px');container.replaceChildren();
-      if(!rows.length)registryNode(container,'div','registry-empty',payload.objects?'За эту неделю объектов нет':'Детализация объектов отсутствует в этом срезе');
+      if(!classified)registryNode(container,'div','registry-empty','Нет данных для распределения объектов между жильём и нежильём');
+      else if(!rows.length)registryNode(container,'div','registry-empty',payload.objects?'За эту неделю объектов нет':'Детализация объектов отсутствует в этом срезе');
       else rows.forEach(row=>objectCard(container,row));
-      $('objects-'+group+'-count').textContent='Объектов: '+rows.length;
+      $('objects-'+group+'-count').textContent=classified?'Объектов: '+rows.length:'';
       container.scrollTop=scrollTop;
       $('objects-'+group+'-scroll-hint').hidden=!scrollable;
     }
@@ -725,6 +816,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const weeks=new Map(),sums=new Map(),ids=new Set();for(const year of data.years)for(const week of data.series[String(year)].total.weeks)weeks.set(year+'|'+week.id,week);
     for(const row of data.objects.records){
       const key=row.year+'|'+row.week,week=weeks.get(key);
+      if(row.sector!==undefined&&typeof row.sector!=='string')throw new Error('Неверная отрасль объекта.');
       if(!week||!registryGroups.includes(row.group)||!['id','type','subtype','name','description','address','okrug','district'].every(field=>typeof row[field]==='string')||!row.id||ids.has(row.id)||typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||row.date<week.start||row.date>week.end||Number(row.date.slice(0,4))!==Number(row.year)||!Number.isFinite(row.areaM2)||!Number.isFinite(row.livingM2)||row.livingM2<0||(row.group==='nonresidential'&&row.livingM2!==0)||typeof row.areaKnown!=='boolean'||![true,false,null].includes(row.renovation)||capacityLabels.some(([field])=>row[field]!==null&&(!Number.isFinite(row[field])||row[field]<0)))throw new Error('Некорректная карточка объекта.');
       ids.add(row.id);if(!sums.has(key))sums.set(key,{housing:0,nonresidential:0,living:0});sums.get(key)[row.group]+=row.areaM2;if(row.group==='housing')sums.get(key).living+=row.livingM2;
     }
@@ -762,7 +854,13 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   }
   function installPayload(data,preserve=false){
     const next=validate(data);
-    const nextIndex=new Map();for(const row of next.objects?.records||[]){const key=row.year+'|'+row.week;if(!nextIndex.has(key))nextIndex.set(key,{housing:[],nonresidential:[]});nextIndex.get(key)[row.group].push(row);}for(const groups of nextIndex.values())for(const group of registryGroups)groups[group].sort(registryOrder);
+    const nextIndex=new Map();
+    for(const row of next.objects?.records||[]){
+      const key=row.year+'|'+row.week;if(!nextIndex.has(key))nextIndex.set(key,{housing:[],nonresidential:[],classificationAvailable:true});
+      const group=registryDisplayGroup(row);
+      if(group)nextIndex.get(key)[group].push(row);else nextIndex.get(key).classificationAvailable=false;
+    }
+    for(const groups of nextIndex.values())for(const group of registryGroups)groups[group].sort(registryOrder);
     const old=preserve&&current?{year:Number($('year').value),week:current.weeks[selected].id,
       first:Number($('month-from').value),last:Number($('month-to').value),
       followEnd:Number($('month-to').value)===Number(current.weeks[current.weeks.length-1].end.slice(5,7)),
@@ -788,7 +886,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     $('month-to').addEventListener('change',()=>{if(Number($('month-to').value)<Number($('month-from').value))$('month-from').value=$('month-to').value;applyRange();});
     $('whole-year').addEventListener('click',()=>{$('month-from').value='1';$('month-to').value=String(Number(current.weeks[current.weeks.length-1].end.slice(5,7)));applyRange();});
     $('plot').addEventListener('pointermove',event=>{const target=event.target.closest('[data-week]');if(target)showTooltip(Number(target.getAttribute('data-week')),event);else hideTooltip();});$('plot').addEventListener('pointerleave',hideTooltip);
-    $('plot').addEventListener('click',event=>{const target=event.target.closest('[data-week]');if(target)updateSelection(Number(target.getAttribute('data-week')));});
+    $('plot').addEventListener('click',event=>{const target=event.target.closest('[data-week]');if(target){const index=Number(target.getAttribute('data-week'));updateSelection(index);showTooltip(index,event);}});
     $('plot').addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const position=visible.indexOf(selected),next=event.key==='Home'?0:event.key==='End'?visible.length-1:Math.max(0,Math.min(visible.length-1,position+(event.key==='ArrowRight'?1:-1)));updateSelection(visible[next]);}});
     $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{$('status').hidden=false;$('status').textContent='Для полноэкранного режима нажмите F11';}});
     $('slide-previous').addEventListener('click',()=>{showSlide(slideIndex-1);armRotation();});$('slide-next').addEventListener('click',()=>{showSlide(slideIndex+1);armRotation();});

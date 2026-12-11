@@ -62,8 +62,8 @@
 .registry-overview{--accent:#19191e;display:flex;justify-content:space-between;align-items:center;gap:14px;width:calc((100% - 18*var(--r))/2);border:1px solid var(--line);border-radius:10px;padding:calc(10*var(--r)) calc(16*var(--r));min-height:calc(76*var(--r));flex-shrink:0}
 .registry-overview h2{margin:0 0 4px;font-size:calc(17*var(--r))}.registry-overview p{margin:0;font-size:calc(12*var(--r));color:var(--muted)}.registry-overview strong{font-size:inherit;font-weight:inherit}.registry-overview small{color:var(--muted)}
 .registry-panels{display:grid;grid-template-columns:1fr 1fr;gap:calc(18*var(--r));flex:1;min-height:0}
-.registry-panel{--accent:var(--housing);--registry-area-width:calc(140*var(--r));--registry-living-width:calc(124*var(--r));--registry-columns:calc(72*var(--r)) minmax(0,1fr) var(--registry-area-width) var(--registry-living-width);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
-.registry-panel.nonres{--accent:var(--nonres);--registry-columns:calc(72*var(--r)) minmax(0,1fr) calc(82*var(--r))}
+.registry-panel{--accent:var(--housing);--registry-area-width:calc(140*var(--r));--registry-living-width:calc(124*var(--r));--registry-columns:calc(104*var(--r)) minmax(0,1fr) var(--registry-area-width) var(--registry-living-width);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.registry-panel.nonres{--accent:var(--nonres);--registry-columns:calc(104*var(--r)) minmax(0,1fr) calc(82*var(--r))}
 .registry-panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:calc(9*var(--r)) calc(14*var(--r));min-height:calc(96*var(--r));border-bottom:1px solid var(--line);flex-shrink:0}
 .registry-panel.housing .registry-panel-head{display:grid;grid-template-columns:var(--registry-columns);gap:calc(10*var(--r));padding-right:calc(14*var(--r) + var(--registry-scrollbar-width,8px));align-items:baseline;align-content:center}
 .registry-panel.housing .registry-panel-head>h2{grid-column:1/3;align-self:center}
@@ -80,17 +80,17 @@
 .registry-list[data-scrollable="true"]{overflow-y:auto}.registry-list:focus-visible{outline:2px solid #78cdb7;outline-offset:-2px}.registry-list::-webkit-scrollbar{width:8px}.registry-list::-webkit-scrollbar-thumb{background:#b8bbc2;border-radius:4px;border:2px solid #fff}
 .registry-object{display:grid;grid-template-columns:var(--registry-columns);align-items:center;gap:calc(10*var(--r));flex:0 0 var(--registry-row-height,100px);height:var(--registry-row-height,100px);min-height:0;min-width:0;padding:var(--registry-pad,6px) calc(14*var(--r));overflow:hidden;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);font-size:var(--registry-font,18px)}
 .registry-object:hover{background:#fafafa}
-.registry-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--accent);text-align:center;font-size:min(.72em,calc(12*var(--r)));line-height:1.12;font-weight:600;min-width:0}.registry-type>span{width:100%;text-align:center;overflow-wrap:anywhere}.registry-type svg{width:1.5em;height:1.5em;flex-shrink:0}
-.registry-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.registry-description{font-size:1em;font-weight:600;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.registry-address,.registry-geo{font-size:.86em;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.16}.registry-geo{color:#494a55}
+.registry-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--accent);text-align:center;font-size:min(.9em,calc(16*var(--r)));line-height:1.12;font-weight:600;min-width:0}.registry-type>span{width:100%;text-align:center;overflow-wrap:normal;word-break:normal}.registry-type svg{width:1.5em;height:1.5em;flex-shrink:0}
+.registry-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.registry-description{font-size:1em;font-weight:600;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.registry-address,.registry-geo{font-size:.9em;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.12}.registry-geo{color:#494a55}
 .registry-meta{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap}.registry-meta .registry-geo{flex:1;min-width:0}
 .registry-badge{display:inline-flex;align-items:center;justify-content:center;align-self:center;white-space:nowrap;flex-shrink:0;border:1px solid #bfd5c6;background:#edf5ef;color:#3f7153;font-weight:600;border-radius:999px;padding:1px 6px;font-size:.74em;line-height:1.2}
-.registry-object-area,.registry-object-living{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.5em;font-weight:600;line-height:1.1;align-self:center}.registry-object-living{font-size:1.15em;color:var(--muted);opacity:.5}
-.registry-object-date{display:block;color:var(--muted);font-size:max(10px,.48em);font-weight:400;margin-top:8px}
+.registry-object-area,.registry-object-living{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.6em;font-weight:600;line-height:1.1;align-self:center}.registry-object-living{font-size:1.25em;color:var(--muted);opacity:.5}
+.registry-object-date{display:block;color:var(--muted);font-size:max(11px,.5em);font-weight:400;margin-top:8px}
 .registry-list-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 12px;color:var(--muted);font-size:calc(12*var(--r));border-top:1px solid var(--line);flex-shrink:0}.registry-scroll-hint{white-space:nowrap}
 .registry-empty{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px;color:var(--muted);flex:1}
 .registry-detail{width:min(760px,92vw);max-height:88dvh;border:1px solid var(--line);border-radius:12px;padding:0;color:var(--ink)}.registry-detail::backdrop{background:#19191e55}.registry-detail-head{padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line)}.registry-detail h2{margin:0;font-size:24px}.registry-detail-body{padding:20px 24px;line-height:1.5}.registry-detail-body p{margin:0 0 12px;overflow-wrap:anywhere}.registry-detail-body dl{display:grid;grid-template-columns:170px 1fr;gap:10px 18px}.registry-detail-body dt{color:var(--muted)}.registry-detail-body dd{margin:0;font-weight:600;overflow-wrap:anywhere}.registry-detail .registry-badge{font-size:13px}
-@media(max-width:1300px){.registry-panel{--registry-area-width:120px;--registry-living-width:104px;--registry-columns:58px minmax(0,1fr) var(--registry-area-width) var(--registry-living-width)}.registry-panel.nonres{--registry-columns:58px minmax(0,1fr) 66px}.registry-object,.registry-list-heading{gap:7px;padding-left:10px;padding-right:10px}.registry-list-heading{padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-panel.housing .registry-panel-head{gap:7px;padding-left:10px;padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-housing-total .registry-amount{font-size:30px}.registry-housing-living .registry-amount{font-size:25px}.registry-type{font-size:min(.7em,11px)}.registry-meta{gap:4px}.registry-badge{padding:1px 4px}}
+@media(max-width:1300px){.registry-panel{--registry-area-width:120px;--registry-living-width:104px;--registry-columns:96px minmax(0,1fr) var(--registry-area-width) var(--registry-living-width)}.registry-panel.nonres{--registry-columns:96px minmax(0,1fr) 66px}.registry-object,.registry-list-heading{gap:7px;padding-left:10px;padding-right:10px}.registry-list-heading{padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-panel.housing .registry-panel-head{gap:7px;padding-left:10px;padding-right:calc(10px + var(--registry-scrollbar-width,8px))}.registry-housing-total .registry-amount{font-size:30px}.registry-housing-living .registry-amount{font-size:25px}.registry-type{font-size:min(.9em,15px)}.registry-meta{gap:4px}.registry-badge{padding:1px 4px}}
 @media(max-width:760px){.registry-panel{--registry-area-width:78px;--registry-living-width:68px}.registry-housing-total .registry-amount{font-size:28px}.registry-housing-living .registry-amount{font-size:24px}.registry-panel.housing .registry-amount{line-height:1.1}.registry-panel.housing .registry-amount small{display:block;font-size:10px;margin:2px 0 0}.registry-panel.housing .registry-caption{font-size:11px}}
 @media(max-width:760px){.tv .dashboard:has(>.objects-slide:not([hidden])){height:100dvh;min-height:0;overflow:hidden;padding:12px}.registry-panels{grid-template-columns:1fr 1fr;flex:1;min-height:0}.registry-panel{height:auto;min-height:0}.registry-toolbar{flex-wrap:wrap;gap:10px}.registry-week{flex-basis:100%}.registry-latest{margin-left:0}.registry-overview{width:100%}.registry-panel h2{font-size:24px}.registry-detail-body dl{grid-template-columns:1fr;gap:3px}.registry-detail-body dd{margin-bottom:10px}}
 
@@ -113,11 +113,11 @@
 .designer-summary .metric-period{font-size:calc(13*var(--d));line-height:1.2;margin:0}
 .designer-summary .metric-result{display:contents}
 .summary.designer-summary .metric-amount{display:flex;align-items:center;gap:calc(20*var(--d));margin:0;min-width:0}
-.summary.designer-summary .cumulative .metric-amount{margin-left:calc(72*var(--d))}
+.summary.designer-summary .cumulative .metric-amount{margin-left:calc(32*var(--d))}
 .summary.designer-summary .metric-amount strong{font-size:calc(70*var(--d));line-height:1.1;letter-spacing:-1px;font-weight:700}
 .designer-summary .metric-unit-caption{display:flex;flex-direction:column;gap:calc(2*var(--d));font-size:calc(14*var(--d));line-height:1.15;color:var(--muted);white-space:nowrap}
 .designer-summary .metric-unit-caption small{font-size:inherit;color:inherit}
-.designer-summary .metric-comparison{display:flex;flex-direction:row;align-items:baseline;justify-self:start;transform:translateY(calc(-14*var(--d)));gap:calc(9*var(--d));padding:calc(8*var(--d)) calc(20*var(--d));background:#dcece2;border-radius:calc(6*var(--d));font-size:calc(16*var(--d));line-height:1.1;white-space:nowrap}
+.designer-summary .metric-comparison{display:flex;flex-direction:row;align-items:baseline;justify-self:start;transform:translateY(calc(-14*var(--d)));gap:calc(9*var(--d));padding:calc(8*var(--d)) calc(20*var(--d));background:#dcece2;border-radius:calc(6*var(--d));font-size:calc(20*var(--d));line-height:1.1;white-space:nowrap}
 .designer-summary .metric-comparison:has([data-direction="negative"]){background:#f9e8e7}
 .designer-summary .metric-comparison:has([data-direction="neutral"]){background:#f1f1f3}
 .designer-summary .metric-comparison strong{font-size:inherit;font-weight:700}
@@ -128,8 +128,9 @@
 .designer-summary .weekly .metric-top h2{font-size:calc(18*var(--d))}
 .designer-summary .weekly .metric-amount{gap:calc(13*var(--d))}
 .designer-summary .weekly .metric-amount strong{font-size:calc(44*var(--d));letter-spacing:-.5px}
+.designer-summary #weekly-value,.designer-summary #structure-growth-value{font-size:calc(56*var(--d))}
 .designer-summary .weekly .metric-unit-caption{font-size:calc(11*var(--d));gap:0}
-.weekly-slide .designer-summary .weekly .metric-unit-caption{color:#19191e}
+.weekly-slide .designer-summary .weekly .metric-unit-caption{color:var(--muted)}
 
 @media(max-width:1500px){
   .designer-summary .cumulative .metric-top{grid-column:1/-1;grid-row:auto}
@@ -145,7 +146,7 @@
 @media(max-width:1100px){
   .summary.designer-summary{grid-template-columns:64% minmax(0,1fr)}
   .summary.designer-summary .cumulative{grid-template-columns:max-content minmax(0,1fr);gap:calc(5*var(--d)) calc(14*var(--d))}
-  .designer-summary .metric-comparison{grid-column:2;justify-self:start;margin-left:0;transform:none;font-size:calc(14*var(--d));padding:calc(6*var(--d)) calc(10*var(--d))}
+  .designer-summary .metric-comparison{grid-column:2;justify-self:start;margin-left:0;transform:none;font-size:calc(17*var(--d));padding:calc(6*var(--d)) calc(10*var(--d))}
   .designer-summary .cumulative .metric-top{grid-row:auto}
   .designer-summary .weekly .metric-top{gap:calc(5*var(--d))}
 }
@@ -163,6 +164,98 @@
   .designer-summary .weekly .metric-top{justify-content:space-between}
   .designer-summary .weekly .metric-amount{flex-wrap:nowrap}
 }
+/* Larger reading sizes on the weekly chart screen. */
+.weekly-slide #chart-heading{font-size:27px}
+.tv .weekly-slide #chart-heading{font-size:calc(29*var(--u))}
+.slide .designer-summary .metric-period{font-size:max(14px,calc(18*var(--d)))}
+.slide .summary.designer-summary .cumulative .metric-amount{margin-left:0}
+.slide .designer-summary .cumulative .metric-unit-caption{font-size:max(14px,calc(18*var(--d)))}
+.slide .designer-summary .weekly .metric-unit-caption{font-size:max(14px,calc(18*var(--d)));gap:calc(2*var(--d))}
+.weekly-slide .chart-tools .unit{font-size:20px}
+.tv .weekly-slide .chart-tools .unit{font-size:calc(20*var(--u))}
+@media(max-width:1300px){.tv .weekly-slide #chart-heading{font-size:24px}}
+/* Emphasize the main structure totals and their captions. */
+@media(min-width:1301px){
+  .tv .structure-slide .structure-row:not(.renovation){padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u))}
+  .tv .structure-slide .structure-panel{padding-top:calc(10*var(--u));padding-bottom:calc(10*var(--u))}
+  .tv .structure-slide .structure-foot .structure-stat{padding-top:calc(10*var(--u));padding-bottom:calc(10*var(--u))}
+}
+.structure-slide .structure-panel h2{font-size:34px}
+.structure-slide .structure-panel>.structure-caption{font-size:17px}
+.structure-slide .structure-headline .area{font-size:56px}
+.structure-slide .structure-headline small{font-size:18px}
+.structure-slide .structure-foot h2{font-size:20px}
+.structure-slide .structure-foot .structure-big strong{font-size:50px}
+.structure-slide .structure-foot .area-unit{font-size:20px}
+.structure-slide .structure-foot p{font-size:17px}
+.tv .structure-slide .structure-panel h2{font-size:calc(34*var(--u))}
+.tv .structure-slide .structure-panel>.structure-caption{font-size:calc(17*var(--u))}
+.tv .structure-slide .structure-headline .area{font-size:calc(56*var(--u))}
+.tv .structure-slide .structure-headline small{font-size:calc(18*var(--u))}
+.tv .structure-slide .structure-foot h2{font-size:calc(20*var(--u))}
+.tv .structure-slide .structure-foot .structure-big strong{font-size:calc(50*var(--u))}
+.tv .structure-slide .structure-foot .area-unit{font-size:calc(20*var(--u))}
+.tv .structure-slide .structure-foot p{font-size:calc(17*var(--u))}
+@media(max-width:1300px){
+  .tv .structure-slide .structure-panel h2{font-size:29px}
+  .tv .structure-slide .structure-headline .area{font-size:46px}
+  .tv .structure-slide .structure-foot .structure-big strong{font-size:44px}
+}
+/* Keep both structure tables readable with matching type hierarchy. */
+@media(min-width:1301px){.tv .dashboard:has(>.structure-slide:not([hidden])){padding-top:calc(30*var(--u))}}
+.tv .structure-slide .structure-columns,.tv .structure-slide .structure-row{grid-template-columns:minmax(0,1fr) calc(140*var(--u)) calc(185*var(--u))}
+.tv .structure-slide .structure-columns{font-size:calc(18*var(--u));padding:calc(5*var(--u)) 0}
+.tv .structure-slide .structure-row{font-size:calc(24*var(--u));line-height:1.2}
+.tv .structure-slide .structure-row:not(.renovation){padding:calc(3*var(--u)) 0}
+.tv .structure-slide .structure-row .structure-change{font-size:1em}
+.tv .structure-slide .structure-row.nested:not(.renovation) .structure-change{font-size:.8em}
+.tv .structure-slide .structure-row.renovation{font-size:calc(18*var(--u));padding:0 0 calc(4*var(--u))}
+.tv .structure-slide .structure-row.renovation .structure-change{font-size:.9em}
+.tv .structure-slide .structure-headline>.structure-change,.tv .structure-slide .structure-foot .structure-change{font-size:calc(30*var(--u));line-height:1.1}
+@media(max-width:1300px){
+  .tv .structure-slide .structure-columns,.tv .structure-slide .structure-row{grid-template-columns:minmax(0,1fr) 90px 130px;gap:7px}
+  .tv .structure-slide .structure-columns{font-size:16px}
+  .tv .structure-slide .structure-row{font-size:20px}
+  .tv .structure-slide .structure-row.renovation{font-size:15px}
+  .tv .structure-slide .structure-headline>.structure-change,.tv .structure-slide .structure-foot .structure-change{font-size:26px}
+}
+.structure-slide .structure-change[data-direction="neutral"]{font-weight:400;color:#aaabb2}
+.tv .structure-slide .structure-row.renovation .area,.tv .structure-slide .structure-row.renovation .structure-change{font-size:calc(21*var(--u))}
+@media(max-width:1300px){.tv .structure-slide .structure-row.renovation .area,.tv .structure-slide .structure-row.renovation .structure-change{font-size:18px}}
+/* Larger overview and area totals on the property registry screen. */
+.objects-slide .registry-overview{min-height:calc(106*var(--r))}
+.objects-slide .registry-overview h2{font-size:calc(29*var(--r));line-height:1.15}
+.objects-slide .registry-overview p{font-size:calc(18*var(--r))}
+.objects-slide .registry-overview .registry-amount{font-size:calc(56*var(--r))}
+.objects-slide .registry-overview .registry-amount small{font-size:calc(18*var(--r))}
+.objects-slide .registry-panel{--registry-area-width:calc(175*var(--r));--registry-living-width:calc(160*var(--r))}
+.objects-slide .registry-panel.nonres{--registry-columns:calc(104*var(--r)) minmax(0,1fr) var(--registry-area-width)}
+.objects-slide .registry-panel-head{min-height:calc(108*var(--r))}
+.objects-slide .registry-panel h2{font-size:calc(32*var(--r))}
+.objects-slide .registry-panel-head .registry-amount{font-size:calc(50*var(--r))}
+.objects-slide .registry-panel-head .registry-housing-living .registry-amount{font-size:calc(42*var(--r))}
+.objects-slide .registry-panel-head .registry-amount small{font-size:calc(18*var(--r))}
+.objects-slide .registry-panel-head .registry-caption{font-size:calc(18*var(--r))}
+.objects-slide .registry-list-heading{font-size:calc(16*var(--r))}
+@media(max-width:1300px){
+  .objects-slide .registry-overview h2{font-size:24px}
+  .objects-slide .registry-panel{--registry-area-width:132px;--registry-living-width:116px}
+  .objects-slide .registry-panel.nonres{--registry-columns:96px minmax(0,1fr) var(--registry-area-width)}
+  .objects-slide .registry-panel-head .registry-amount{font-size:40px}
+  .objects-slide .registry-panel-head .registry-housing-living .registry-amount{font-size:34px}
+  .objects-slide .registry-panel-head .registry-amount small{font-size:14px}
+  .objects-slide .registry-panel-head .registry-caption{font-size:16px}
+  .objects-slide .registry-list-heading{font-size:14px}
+}
+@media(max-width:760px){
+  .objects-slide .registry-panel{--registry-area-width:90px;--registry-living-width:80px}
+  .objects-slide .registry-panel-head .registry-amount small{display:block;margin-left:0}
+  .objects-slide .registry-panel-head .registry-caption{font-size:14px}
+}
+.structure-living-detail{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.structure-living-detail>p{margin-bottom:0}
+.structure-living-breakdown{white-space:nowrap;font-weight:400}
+.structure-living-breakdown [data-direction="neutral"]{color:#aaabb2}
 html,body{height:100%;overflow:hidden}
 body.tv{height:100vh;height:100dvh;overflow:hidden}
 body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-height:0;overflow:hidden}
@@ -224,7 +317,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
         <article class="structure-panel nonres"><h2>Нежильё</h2><p class="structure-caption">Включая нежилые помещения в жилье</p><div class="structure-headline"><span class="area"><span id="structure-nonres-value">—</span> <small>млн м²</small></span><span class="structure-change" id="structure-nonres-change"></span></div><div class="structure-columns"><span>Отрасли / помещения</span><span>С начала года,<br>млн кв. м</span><span>Ввод за неделю,<br>тыс. кв. м</span></div><div id="structure-nonres-rows"></div></article>
       </div>
       <div class="structure-foot">
-        <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><p>Квартиры + ИЖС</p></article>
+        <article class="structure-stat"><h2>Жилая площадь</h2><div class="structure-big"><span><strong id="structure-living-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-living-change"></span></div><div class="structure-living-detail"><p>Квартиры + ИЖС</p><p class="structure-living-breakdown" aria-label="Ввод за неделю: квартиры и ИЖС"><span id="structure-apartments-week" title="Квартиры за неделю">—</span> + <span id="structure-izhs-week" title="ИЖС за неделю">—</span></p></div></article>
         <article class="structure-stat"><h2>Отдельные нежилые объекты</h2><div class="structure-big"><span><strong id="structure-allnonres-value">—</strong><span class="area-unit">млн м²</span></span><span class="structure-change" id="structure-allnonres-change"></span></div><p id="structure-allnonres-caption"></p></article>
       </div>
       <p class="structure-note" id="structure-note" hidden></p>
@@ -263,6 +356,19 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   function areaDifference(current,previous){const value=current-previous,millions=Math.abs(value)>=1e6;return{value:signedArea.format(value/(millions?1e6:1000)),unit:millions?'млн м²':'тыс. м²'};}
   const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   const definitions=[{id:'total',label:'Всего',color:'#19191e'},{id:'housing',label:'Жильё',color:'#e94a2f'},{id:'nonresidential',label:'Нежильё',color:'#494a55'}];
+  const housingCategories=[{id:'mkd',group:'housing',label:'Жильё МКД',color:'#e94a2f'},{id:'izhs',group:'housing',label:'Жильё ИЖС',color:'#f1875c',labelColor:'#df764d',textColor:'#fff'}];
+  function housingSplit(index){
+    const snapshot=current.weeks[index]?.structure,previous=current.weeks[index-1]?.structure;
+    if(!snapshot?.available||(index>0&&!previous?.available))return null;
+    const values=['mkd_total','izhs'].map(id=>{
+      const row=snapshot.rows.find(row=>row.id===id),prior=previous?.rows.find(row=>row.id===id);
+      return row?structureWeekArea(row,prior,index===0):null;
+    });
+    if(values.some(value=>!Number.isFinite(value))||Math.abs(values[0]+values[1]-series.housing.weeks[index].weekM2)>.02)return null;
+    return {mkd:values[0]/1000,izhs:values[1]/1000};
+  }
+  function chartDefinitions(){return visible.every(index=>housingSplit(index)!==null)?[definitions[0],...housingCategories,definitions[2]]:definitions;}
+  function chartAmounts(index){return {total:current.weeks[index].weekM2/1000,housing:series.housing.weeks[index].weekM2/1000,nonresidential:series.nonresidential.weeks[index].weekM2/1000,...housingSplit(index)};}
   let payload,current,series,visible=[],selected=0,frame=0;
   function calendar(week){const first=new Date(week.start+'T00:00:00Z');first.setUTCDate(first.getUTCDate()-(first.getUTCDay()+6)%7);const last=new Date(first);last.setUTCDate(last.getUTCDate()+6);return{start:first.toISOString().slice(0,10),end:last.toISOString().slice(0,10)};}
   function range(week,year=false){const w=calendar(week);return (w.start.slice(0,4)!==w.end.slice(0,4)&&year?date(w.start):date(w.start).slice(0,5))+'–'+(year?date(w.end):date(w.end).slice(0,5));}
@@ -322,12 +428,12 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const svg=$('chart'),viewport=$('chart-scroll');
     const tv=document.body.classList.contains('tv'),scale=tv?Math.max(1,Math.min(2,window.innerWidth/1920)):1;
     const w=Math.max(280,viewport.clientWidth),h=Math.max(260*scale,$('plot').clientHeight);
-    const type={total:(tv?28:19)*scale,part:(tv?22:15)*scale,date:(tv?17:12)*scale,month:(tv?15:12)*scale,axis:(tv?15:12)*scale,name:(tv?19:14)*scale};
-    const active=definitions.filter(d=>d.id!=='total'&&shown[d.id]),breakdown=active.length===2;
-    const headline=breakdown?definitions[0]:active[0];
-    const scaleSeries=active.length?active:definitions.filter(d=>d.id!=='total');
+    const type={total:(tv?40:28)*scale,part:(tv?28:19)*scale,date:(tv?20:14)*scale,month:(tv?18:14)*scale,axis:(tv?15:12)*scale,name:(tv?19:14)*scale};
+    const chartDefs=chartDefinitions(),active=chartDefs.filter(d=>d.id!=='total'&&shown[d.group||d.id]),breakdown=active.length>1;
+    const headline=shown.housing&&shown.nonresidential?definitions[0]:active.length>1?definitions[1]:active[0];
+    const scaleSeries=active.length?active:chartDefs.filter(d=>d.id!=='total');
     const rows=visible.map(index=>current.weeks[index]);
-    const amounts=visible.map(index=>({housing:series.housing.weeks[index].weekM2/1000,nonresidential:series.nonresidential.weeks[index].weekM2/1000}));
+    const amounts=visible.map(chartAmounts);
     const measure=document.createElement('canvas').getContext('2d');
     const widthOf=(text,size,weight=600)=>{measure.font=weight+' '+size+'px Arial';return measure.measureText(String(text)).width;};
     const low=Math.min(0,...amounts.map(s=>scaleSeries.reduce((sum,d)=>sum+Math.min(0,s[d.id]),0)));
@@ -340,21 +446,21 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     const right=Math.min(w*.22,axisWidth+25*scale),pw=w-left-right,slot=pw/rows.length;
     type.axis=Math.min(type.axis,type.axis*Math.max(1,right-18*scale)/Math.max(1,axisWidth));
     const padding=Math.min(4*scale,slot*.09),gap=Math.min(6*scale,slot*.12);
-    function fitFont(size,labels,weight=600){
+    function fitFont(size,labels,weight=600,availableWidth=slot-2*padding-gap){
       const widest=Math.max(1,...labels.map(text=>widthOf(text,size,weight)));
-      return Math.min(size,size*Math.max(1,slot-2*padding-gap)/widest);
+      return Math.min(size,size*Math.max(1,availableWidth)/widest);
     }
-    type.total=fitFont(type.total,rows.map((week,i)=>thousand.format(headline?.id==='total'?week.weekM2/1000:amounts[i][headline?.id]||0)),700);
-    type.part=Math.min(type.total*.88,fitFont(type.part,amounts.flatMap(values=>active.map(d=>thousand.format(values[d.id]))),700));
+    type.total=fitFont(type.total,rows.map((week,i)=>thousand.format(headline?.id==='total'?week.weekM2/1000:amounts[i][headline?.id]||0)),700,slot-2*scale);
+    type.part=Math.min(type.total*.88,fitFont(type.part,amounts.flatMap(values=>active.map(d=>thousand.format(values[d.id]))),700,slot-2*padding-2*scale));
     const dateTexts=rows.map(week=>{const interval=calendar(week);return [date(interval.start).slice(0,5),date(interval.end).slice(0,5)];});
     const compactDates=dateTexts.some(([a,b])=>widthOf(a+'–'+b,type.date,600)>slot-gap);
-    type.date=fitFont(type.date,compactDates?dateTexts.flatMap(([a,b])=>[a+'–',b]):dateTexts.map(([a,b])=>a+'–'+b),600);
+    type.date=fitFont(type.date,compactDates?dateTexts.flatMap(([a,b])=>[a+'–',b]):dateTexts.map(([a,b])=>a+'–'+b),600,slot-4*scale);
     const dateLeading=compactDates?type.date*1.2:0,dateOffset=type.date+12*scale;
     const monthOffset=dateOffset+dateLeading+8*scale,bottom=monthOffset+type.month+16*scale,top=54*scale;
     const ph=h-top-bottom,x=i=>left+(i+.5)*slot,y=value=>top+(max-value)/(max-min)*ph,base=top+ph;
     const barWidth=Math.min((tv?90:64)*scale,slot*.64),position=visible.indexOf(selected);
     svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.width=w+'px';viewport.scrollLeft=0;
-    svg.setAttribute('aria-label',breakdown?'Ввод по неделям: жильё и нежильё подписаны на столбцах, общий объём сверху.':active.length?'Ввод по неделям: '+active[0].label+'.':'Показатели скрыты.');
+    svg.setAttribute('aria-label',breakdown?'Ввод по неделям: '+active.map(d=>d.label).join(', ')+', итог сверху.':active.length?'Ввод по неделям: '+active[0].label+'.':'Показатели скрыты.');
     append('rect',{x:left+position*slot,y:top-32*scale,width:slot,height:ph+dateOffset+dateLeading+40*scale,rx:4*scale,fill:'#f2f2f3'});
     for(const value of ticks){const at=y(value);append('line',{x1:left,x2:w-right,y1:at,y2:at,stroke:'#e6e6e8','stroke-width':scale});append('text',{x:w-right+12*scale,y:at+type.axis*.35,'text-anchor':'start',fill:'#777780','font-size':type.axis,'data-axis-value':value},axisNumber.format(value));}
     const labels=[],totals=[],targets=[];
@@ -367,7 +473,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
         const a=Math.min(y(from),y(to)),b=Math.max(y(from),y(to));
         append('rect',{x:x(i)-barWidth/2,y:a,width:barWidth,height:b-a,fill:segment.color,'data-series':segment.id,'data-column':week.id});
         if(value!==0&&!targets.some(target=>target.definition.id===segment.id))targets.push({definition:segment,column:week.id,x:x(i)-barWidth/2-3*scale,y:(a+b)/2});
-        if(breakdown&&value!==0){const text=thousand.format(value);parts.push({id:segment.id,color:segment.color,value,text,x:x(i),targetY:(a+b)/2,segmentTop:a,segmentBottom:b,width:widthOf(text,type.part,700)+2*padding,height:type.part*1.3+2*padding,column:week.id});}
+        if(breakdown&&value!==0){const text=thousand.format(value);parts.push({id:segment.id,color:segment.color,textColor:segment.textColor||'#fff',value,text,x:x(i),targetY:(a+b)/2,segmentTop:a,segmentBottom:b,width:widthOf(text,type.part,700)+2*padding,height:type.part*1.3+2*padding,column:week.id});}
       }
       let limit=base-3*scale;
       parts.sort((a,b)=>b.targetY-a.targetY).forEach(part=>{
@@ -376,7 +482,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
         part.inside=part.top>=part.segmentTop+2*scale&&part.cy+part.height/2<=part.segmentBottom-2*scale&&part.width<=barWidth-2*scale;
         labels.push(part);
       });
-      for(const part of parts){const target=targets.find(item=>item.definition.id===part.id&&item.column===part.column);if(target&&!part.inside){target.y=part.cy;target.x=part.x-part.width/2-3*scale;}}
+      for(const part of parts){const target=targets.find(item=>item.definition.id===part.id&&item.column===part.column);if(target&&!part.inside){target.y=part.cy;target.x=Math.min(part.x-part.width/2,part.x-barWidth/2)-4*scale;}}
       if(headline){
         const value=headline.id==='total'?week.weekM2/1000:amounts[i][headline.id];
         const realTop=Math.min(y(positive),y(negative));
@@ -395,12 +501,12 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
       const labelY=Math.max(previous+type.name*1.4+5*scale,Math.min(target.y,base-type.name*.6-remaining*(type.name*1.4+5*scale)));
       target.labelY=Math.min(base-type.name*.6,labelY);previous=target.labelY;
     });
-    if(ordered.length===2&&ordered[1].labelY-ordered[0].labelY<type.name*1.4+5*scale)ordered[0].labelY=ordered[1].labelY-type.name*1.4-5*scale;
+    for(let i=ordered.length-2;i>=0;i--)ordered[i].labelY=Math.min(ordered[i].labelY,ordered[i+1].labelY-type.name*1.4-5*scale);
     for(const target of ordered){
       const at=left-30*scale;
-      append('text',{x:at,y:target.labelY+type.name*.33,'text-anchor':'end',fill:target.definition.color,'font-size':type.name,'font-weight':600,'data-category-label':target.definition.id},target.definition.label);
+      append('text',{x:at,y:target.labelY+type.name*.33,'text-anchor':'end',fill:target.definition.labelColor||target.definition.color,'font-size':type.name,'font-weight':600,'data-category-label':target.definition.id},target.definition.label);
       append('path',{d:'M'+(at+8*scale)+','+target.labelY+' L'+(left-9*scale)+','+target.labelY+' L'+(left-3*scale)+','+target.y+' L'+target.x+','+target.y,fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrow':target.definition.id,'data-column':target.column});
-      append('path',{d:'M'+(target.x-5*scale)+','+(target.y-3*scale)+' L'+target.x+','+target.y+' L'+(target.x-5*scale)+','+(target.y+3*scale),fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none'});
+      append('path',{d:'M'+(target.x-5*scale)+','+(target.y-3*scale)+' L'+target.x+','+target.y+' L'+(target.x-5*scale)+','+(target.y+3*scale),fill:'none',stroke:target.definition.color,'stroke-width':1.4*scale,'pointer-events':'none','data-category-arrowhead':target.definition.id});
     }
     // Small segments use a separate coloured label badge. Bar heights remain
     // exact; callout lines identify displaced labels rather than growing bars.
@@ -411,7 +517,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     for(const part of labels){
       const badge=part.value!==0&&(!part.inside||type.part<18*scale);
       if(badge)append('rect',{x:part.x-part.width/2,y:part.top,width:part.width,height:part.height,rx:Math.min(2*scale,part.height*.1),fill:part.color,stroke:'#fff','stroke-width':Math.min(1.3*scale,padding),'pointer-events':'none','data-value-badge':part.id,'data-column':part.column});
-      append('text',{x:part.x,y:part.cy+type.part*.34,'text-anchor':'middle',fill:part.value===0?part.color:'#fff','font-size':type.part,'font-weight':700,'pointer-events':'none','data-value-label':part.id,'data-label-placement':part.value===0?'plain':part.inside?'inside':'badge','data-column':part.column},part.text);
+      append('text',{x:part.x,y:part.cy+type.part*.34,'text-anchor':'middle',fill:part.value===0?part.color:part.textColor,'font-size':type.part,'font-weight':700,'pointer-events':'none','data-value-label':part.id,'data-label-placement':part.value===0?'plain':part.inside?'inside':'badge','data-column':part.column},part.text);
     }
     for(const total of totals)append('text',{x:total.x,y:total.y,'text-anchor':'middle',fill:total.color,'font-size':type.total,'font-weight':700,'pointer-events':'none','data-value-label':total.id,'data-bar-label':total.id,'data-column':total.column},total.text);
     rows.forEach((week,i)=>{
@@ -439,7 +545,8 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
   function showTooltip(index,event){
     if(!shown.housing&&!shown.nonresidential){hideTooltip();return;}
     const week=current.weeks[index],tip=$('tooltip');tip.replaceChildren();const strong=document.createElement('strong');strong.textContent=range(week)+' · '+week.week+'-я неделя';tip.appendChild(strong);
-    for(const definition of definitions.filter(d=>d.id==='total'?(shown.housing&&shown.nonresidential):shown[d.id])){const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=definition.label;value.textContent=thousand.format(series[definition.id].weeks[index].weekM2/1000);line.style.color=definition.color;line.append(label,value);tip.appendChild(line);}
+    const values=chartAmounts(index);
+    for(const definition of chartDefinitions().filter(d=>d.id==='total'?(shown.housing&&shown.nonresidential):shown[d.group||d.id])){const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=definition.label;value.textContent=thousand.format(values[definition.id]);line.style.color=definition.labelColor||definition.color;line.append(label,value);tip.appendChild(line);}
     const note=document.createElement('small');note.textContent='тыс. м²'+(week.end!==calendar(week).end?' · данные по '+date(week.end):'');tip.appendChild(note);tip.hidden=false;
     const box=$('plot').getBoundingClientRect();tip.style.left=Math.max(0,Math.min(event.clientX-box.left+16,box.width-tip.offsetWidth))+'px';tip.style.top=Math.max(0,Math.min(event.clientY-box.top-10,box.height-tip.offsetHeight))+'px';
   }
@@ -496,13 +603,17 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     $('structure-yoy-period').setAttribute('data-direction',percent?.direction||(change.startsWith('+')?'positive':change.startsWith('-')?'negative':'neutral'));
     $('structure-yoy-period').setAttribute('title',comparable?'Аналогичный период прошлого года: 01.01–'+date(comparison.previousEnd):'');
     function weeklyLabel(node,amount,unit=true){
-      node.textContent=weeklyArea(amount,true)+(unit&&amount!==null?' тыс. м²':'');
+      node.textContent=(amount===0?'0':weeklyArea(amount,true))+(unit&&amount!==null?' тыс. м²':'');
       node.setAttribute('data-direction',amount>0?'positive':amount<0?'negative':'neutral');
     }
     for(const [prefix,key] of [['housing','housing_total'],['nonres','nonres_total'],['living','residential_area'],['allnonres','nonres_objects']]){
       const row=rows.get(key);$('structure-'+prefix+'-value').textContent=million(row.cumulativeM2);weeklyLabel($('structure-'+prefix+'-change'),weekArea(row));
     }
     $('structure-allnonres-caption').textContent='Без нежилых помещений в жилых объектах';
+    weeklyLabel($('structure-apartments-week'),weekArea(rows.get('mkd_residential')));
+    const izhsWeek=weekArea(rows.get('izhs'));
+    weeklyLabel($('structure-izhs-week'),izhsWeek);
+    if(izhsWeek>0)$('structure-izhs-week').textContent=$('structure-izhs-week').textContent.replace(/^\+/,'');
     const add=(parent,tag,className,text)=>{const node=document.createElement(tag);node.className=className;node.textContent=text;parent.appendChild(node);return node;};
     function tableRow(parent,row,label,kind='',renovation=false){
       const node=add(parent,'div','structure-row '+kind+(renovation?' renovation':''),'');node.setAttribute('data-structure-row',row.id+(renovation?'-renovation':''));
@@ -561,6 +672,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     if(row.group==='housing'){
       const living=registryNode(metrics,'span','registry-object-living',objectArea(row.livingM2));
       living.setAttribute('title','Жилая площадь по Мониторингу 2.0, тыс. м²; МОП не включены');
+
     }
     card.addEventListener('click',()=>openObject(row));
   }

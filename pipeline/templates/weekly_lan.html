@@ -692,7 +692,7 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
     if(!registryContext)return;
     const scale=Math.max(1,Math.min(2,window.innerWidth/1920));
     const heights=registryGroups.map(group=>$('objects-'+group+'-list').clientHeight).filter(height=>height>0);
-    const height=heights.length?Math.min(...heights):480*scale,capacity=Math.max(1,Math.min(8,Math.floor(height/(66*scale))));
+    const height=heights.length?Math.min(...heights):480*scale,capacity=Math.max(1,Math.min(6,Math.floor(height/(66*scale))));
     const count=Math.max(...registryGroups.map(group=>registryContext.groups[group].length));
     const visibleCount=Math.max(1,Math.min(capacity,count)),rowHeight=Math.floor(Math.min(155*scale,height/visibleCount)*100)/100;
     const font=Math.max(11*scale,Math.min(18*scale,(rowHeight-16*scale)/4.3));

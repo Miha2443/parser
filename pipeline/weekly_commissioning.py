@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-primary-rv-independent-living-v9"
+REVISION = "weekly-msk-mosstat-primary-rv-independent-living-v10"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 WEEKLY_TOTAL = "_weekly_total_m2"

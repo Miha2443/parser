@@ -645,7 +645,9 @@ body.tv>.dashboard,body.tv>.dashboard:fullscreen{height:100vh;height:100dvh;min-
       if(field.startsWith('renovation')&&!value.renovationAvailable){if(row[field]!==null)throw new Error('Нет признака реновации.');}
       else if(!Number.isFinite(row[field]))throw new Error('Неверная площадь структуры ввода.');
     }
-    const equations=[['total','housing_total','nonres_total'],['housing_objects','housing_total','nonres_in_housing'],['housing_total','mkd_total','izhs','other_housing'],['mkd_total','mkd_residential','mop'],['nonres_total','nonres_objects','nonres_in_housing'],['nonres_objects',...sectorRows.map(row=>row[0])]];
+    // Living area is independent of new general area: a reconstruction row
+    // can report living m² while intentionally leaving general m² blank.
+    const equations=[['total','housing_total','nonres_total'],['housing_objects','housing_total','nonres_in_housing'],['housing_total','mkd_total','izhs','other_housing'],['nonres_total','nonres_objects','nonres_in_housing'],['nonres_objects',...sectorRows.map(row=>row[0])]];
     for(const field of ['cumulativeM2','changeM2',...(value.renovationAvailable?['renovationM2','renovationChangeM2']:[])])for(const [total,...parts] of equations){
       if(Math.abs(rows.get(total)[field]-parts.reduce((sum,id)=>sum+rows.get(id)[field],0))>.02)throw new Error('Не сходятся итоги структуры ввода.');
     }

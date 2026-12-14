@@ -23,6 +23,12 @@ TOKEN = "__WEEKLY_INPUT_DATA__"
 
 
 def build_payload(data, *, generated_at=None, include_objects=False):
+    # Keep every weekly-screen view (chart, structure, comparisons and object
+    # cards) on the same primary RV rows and measured-area rules.
+    data = dict(data)
+    monitoring = dict(data["load_monitoring_2_0"])
+    monitoring["rv"] = weekly.registry(data)
+    data["load_monitoring_2_0"] = monitoring
     options = weekly.catalog(data)
     series = {}
     rv = data["load_monitoring_2_0"]["rv"]

@@ -8,7 +8,7 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-sheet-mop-v7"
+REVISION = "weekly-msk-mosstat-primary-rv-measured-total-v8"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
 CATEGORIES = {
@@ -29,6 +29,30 @@ def registry(data):
     frame = data["load_monitoring_2_0"].get("rv", pd.DataFrame())
     if frame.empty or not {YEAR, DATE, *CATEGORIES.values()} <= set(frame.columns):
         raise ValueError("Weekly report requires dated, classified Monitoring RV rows")
+    # The weekly screen follows only the current register. Historical tabs may
+    # contain valid rows for other reports, but they must not inflate this
+    # source's weekly totals.
+    if "source_sheet" in frame.columns:
+        frame = frame.loc[frame["source_sheet"].astype(str).str.strip().eq("Реестр РВ")].copy()
+        if frame.empty:
+            raise ValueError("Weekly report requires rows from the Реестр РВ sheet")
+    else:
+        frame = frame.copy()
+
+    # A missing general area means the reconstruction did not add new total
+    # area. Do not infer new commissioning from a living-area value in that
+    # row; keep the source record itself intact and zero only derived weekly
+    # categories. The raw workbook and other reports remain unchanged.
+    if "Общая площадь_measured" in frame.columns:
+        measured = frame["Общая площадь_measured"].fillna(False).astype(bool)
+    elif "Общая площадь" in frame.columns:
+        normalized = frame["Общая площадь"].map(
+            lambda value: value.replace("\xa0", "").replace(" ", "").replace(",", ".")
+            if isinstance(value, str) else value)
+        measured = pd.to_numeric(normalized, errors="coerce").notna()
+    else:
+        measured = pd.Series(False, index=frame.index)
+    frame.loc[~measured, list(CATEGORIES.values())] = 0.0
     return frame
 
 

@@ -1,4 +1,4 @@
-"""Allowlisted LAN object cards from the same admitted RV rows as weekly totals."""
+"""Allowlisted LAN object cards from the current RV sheet used by weekly totals."""
 import hashlib
 import re
 

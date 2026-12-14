@@ -8,9 +8,11 @@ import pandas as pd
 
 from pipeline.annual_calculations import annual_headline_frame
 
-REVISION = "weekly-msk-mosstat-primary-rv-measured-total-v8"
+REVISION = "weekly-msk-mosstat-primary-rv-independent-living-v9"
 YEAR = "Год ввода по Мосстату"
 DATE = "Дата ввода по Мосстату"
+WEEKLY_TOTAL = "_weekly_total_m2"
+WEEKLY_HOUSING_TOTAL = "_weekly_housing_total_m2"
 CATEGORIES = {
     "housing": "category_жилое", "mop": "category_моп",
     "embedded": "category_нежилое_в_жилом", "standalone": "category_нежилое_отдельное",
@@ -39,10 +41,9 @@ def registry(data):
     else:
         frame = frame.copy()
 
-    # A missing general area means the reconstruction did not add new total
-    # area. Do not infer new commissioning from a living-area value in that
-    # row; keep the source record itself intact and zero only derived weekly
-    # categories. The raw workbook and other reports remain unchanged.
+    # Keep a living-area value even when general area is blank, but do not
+    # count it as newly commissioned general area. This is how reconstruction
+    # rows avoid duplicating a building already counted in an earlier year.
     if "Общая площадь_measured" in frame.columns:
         measured = frame["Общая площадь_measured"].fillna(False).astype(bool)
     elif "Общая площадь" in frame.columns:
@@ -52,7 +53,18 @@ def registry(data):
         measured = pd.to_numeric(normalized, errors="coerce").notna()
     else:
         measured = pd.Series(False, index=frame.index)
-    frame.loc[~measured, list(CATEGORIES.values())] = 0.0
+    if "Общая площадь" in frame.columns:
+        normalized = frame["Общая площадь"].map(
+            lambda value: value.replace("\xa0", "").replace(" ", "").replace(",", ".")
+            if isinstance(value, str) else value)
+        general = pd.to_numeric(normalized, errors="coerce").replace([float("inf"), -float("inf")], pd.NA)
+    else:
+        general = pd.Series(pd.NA, index=frame.index, dtype="Float64")
+    frame[WEEKLY_TOTAL] = general.where(measured, 0).fillna(0).astype(float)
+    housing_scope = frame.get("Отрасли", pd.Series("", index=frame.index)).eq("Жилые объекты") & \
+        frame.get("Группировка", pd.Series("", index=frame.index)).eq("Жилье")
+    frame[WEEKLY_HOUSING_TOTAL] = frame[WEEKLY_TOTAL].where(housing_scope, 0.0)
+    frame.loc[~measured, [CATEGORIES["mop"], CATEGORIES["embedded"], CATEGORIES["standalone"]]] = 0.0
     return frame
 
 
@@ -108,6 +120,14 @@ def _amount(value):
         return None
 
 
+def _metric_value(row, areas, metric):
+    if metric == "total":
+        return _amount(row.get(WEEKLY_TOTAL)) or 0.0
+    if metric == "housing_total":
+        return _amount(row.get(WEEKLY_HOUSING_TOTAL)) or 0.0
+    return sum(areas[key] or 0 for key in METRICS[metric][1])
+
+
 def week_comparison(rv, year, chosen, metric, source_dates):
     result = {"year": year - 1, "week": chosen["week"] if chosen else None,
               "currentStart": chosen["start"] if chosen else None, "currentEnd": chosen["end"] if chosen else None,
@@ -143,6 +163,10 @@ def week_comparison(rv, year, chosen, metric, source_dates):
         frame = rv.loc[pd.to_numeric(rv[YEAR], errors="coerce").eq(metric_year)]
         stamps = frame[DATE].map(_date)
         frame = frame.loc[stamps.map(lambda stamp: stamp is not None and first <= stamp <= last)]
+        if metric in {"total", "housing_total"}:
+            column = WEEKLY_TOTAL if metric == "total" else WEEKLY_HOUSING_TOTAL
+            values = pd.to_numeric(frame[column], errors="coerce")
+            return float(values.sum()) if values.notna().all() else None
         areas = frame[[CATEGORIES[key] for key in METRICS[metric][1]]].apply(pd.to_numeric, errors="coerce")
         return float(areas.sum().sum()) if areas.map(lambda value: _amount(value) is not None).all().all() else None
     previous_value = known_sum(year - 1, start, end)
@@ -180,7 +204,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
     if week is None:
         eligible = [stamp for (_, row), stamp in zip(frame.iterrows(), dated)
                     if stamp is not None and stamp.year == year and stamp <= cutoff and
-                    (metric == "total" or any((_amount(row[CATEGORIES[key]]) or 0) != 0 for key in METRICS[metric][1]))]
+                    (metric == "total" or _metric_value(row, {key: _amount(row[CATEGORIES[key]]) for key in CATEGORIES}, metric) != 0)]
         if eligible:
             iso = max(eligible).isocalendar()
             selected_id = f"{iso.year}-W{iso.week:02d}"
@@ -192,6 +216,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
     objects = []
     totals = dict.fromkeys(CATEGORIES, 0.0)
     measured = {column: pd.to_numeric(frame[column], errors="coerce") for column in CATEGORIES.values()}
+    registry_total = 0.0
     for position, ((row_index, row), stamp) in enumerate(zip(frame.iterrows(), dated)):
         areas = {key: _amount(measured[column].iloc[position]) for key, column in CATEGORIES.items()}
         if any(value is None for value in areas.values()):
@@ -200,16 +225,17 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             missing_values += 1
         for key in totals:
             totals[key] += areas[key] or 0
-        value = sum(areas[key] or 0 for key in METRICS[metric][1])
+        value = _metric_value(row, areas, metric)
+        registry_total += value
         if stamp is not None and stamp.year == year and stamp <= cutoff:
             iso = stamp.isocalendar()
             bucket = buckets.get(f"{iso.year}-W{iso.week:02d}")
             if bucket is not None:
-                bucket["housingM2"] += (areas["housing"] or 0) + (areas["mop"] or 0)
+                bucket["housingM2"] += _amount(row.get(WEEKLY_HOUSING_TOTAL)) or 0.0
                 bucket["livingM2"] += areas["housing"] or 0
                 bucket["nonresidentialM2"] += (areas["embedded"] or 0) + (areas["standalone"] or 0)
                 if _text(row.get("Инвестор для Реновации")).casefold() == "да":
-                    bucket["renovationM2"] += (areas["housing"] or 0) + (areas["mop"] or 0)
+                    bucket["renovationM2"] += _amount(row.get(WEEKLY_HOUSING_TOTAL)) or 0.0
                     bucket["renovationLivingM2"] += areas["housing"] or 0
         # A category filter's object list contains only contributing rows.
         contributes = metric == "total" or value != 0
@@ -228,7 +254,7 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             unknown_count += 1
             # A real zero is valid, including when its week is not specified.
             # Count rows separately so opposite nonzero areas cannot hide each other.
-            unknown_area_count += any(areas[key] is not None and areas[key] != 0 for key in METRICS[metric][1])
+            unknown_area_count += value != 0
         in_scope = key is None if selected_id == "undated" else key is not None and (index[key] <= index[selected_id] if mode == "cumulative" else key == selected_id)
         if in_scope:
             identifier = hashlib.sha256(f"{row.get('source_file', '')}|{row.get('source_sheet', '')}|{row_index}|{position}".encode()).hexdigest()[:20]
@@ -262,7 +288,6 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
                    "differenceM2": controls[key] - totals[key] if controls[key] is not None else None} for key in CATEGORIES]
     expected = [controls[key] for key in METRICS[metric][1]]
     annual = sum(expected) if all(value is not None for value in expected) else None
-    registry_total = sum(totals[key] for key in METRICS[metric][1])
     def structure(part):
         result = {key: sum(row[key] for row in part) for key in ("housingM2", "livingM2", "nonresidentialM2", "renovationM2", "renovationLivingM2")}
         result["totalM2"] = result["housingM2"] + result["nonresidentialM2"]
@@ -286,6 +311,6 @@ def report(data, options, *, year=None, week=None, mode="cumulative", metric="to
             "notes": ["Недели — понедельник–воскресенье по дате ввода по Мосстату; границы недель обрезаны по отчётному году.",
                       "Записи без точной даты, с другим годом даты или после даты среза не распределяются по неделям.",
                       "Нулевая площадь — корректное значение; такие записи не считаются расхождением и сохраняются в перечне.",
-                      "Перечень и суммы берутся только с листа «Реестр РВ». Строки без общей площади не увеличивают ввод. Суммы считаются без округления.",
+                      "Перечень и суммы берутся только с листа «Реестр РВ». Строки без общей площади не увеличивают общий ввод, но заполненная жилая площадь учитывается отдельно. Суммы считаются без округления.",
                       "Годовой контроль берётся из общей функции страницы «Годовой ввод». Разница источников не распределяется по неделям.",
                       "Это ретроспектива текущего реестра: исправления источника могут изменить прошлые недели."]}

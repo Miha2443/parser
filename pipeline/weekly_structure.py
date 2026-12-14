@@ -1,11 +1,11 @@
-"""Selected-week structure using exactly the chart's dated classified areas."""
+"""Selected-week structure using current-register general and living areas."""
 from bisect import bisect_left, bisect_right
 from datetime import date, timedelta
 
 import pandas as pd
 
 from pipeline.commissioning_structure import NONRES_PATTERNS, STRUCTURE_LABELS
-from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, _date
+from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, WEEKLY_HOUSING_TOTAL, WEEKLY_TOTAL, _date
 
 
 LABELS = dict(STRUCTURE_LABELS)
@@ -25,9 +25,10 @@ def build_structure(rv, series, source_date):
     text = lambda key: rv.get(key, pd.Series("", index=rv.index)).fillna("").astype(str).str.strip().str.casefold()
     subtype = text("Подтип объекта")
     mkd, izhs = subtype.eq("мкд"), subtype.eq("ижс")
-    housing = living + mop
+    housing = pd.to_numeric(rv.get(WEEKLY_HOUSING_TOTAL, living + mop), errors="coerce").fillna(0)
+    total = pd.to_numeric(rv.get(WEEKLY_TOTAL, housing + embedded + standalone), errors="coerce").fillna(0)
     values = pd.DataFrame({
-        "total": housing + embedded + standalone, "housing_total": housing,
+        "total": total, "housing_total": housing,
         "housing_objects": housing + embedded, "mkd_total": housing.where(mkd, 0),
         "mkd_residential": living.where(mkd, 0), "mop": mop.where(mkd, 0),
         "nonres_in_housing": embedded, "izhs": housing.where(izhs, 0),

@@ -4,7 +4,7 @@ import re
 
 import pandas as pd
 
-from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, _amount, _date
+from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, WEEKLY_HOUSING_TOTAL, _amount, _date
 
 
 CAPACITIES = {"flats": "Количество квартир", "kindergarten": "Места в ДОУ", "school": "Места в СОШ",
@@ -30,7 +30,9 @@ def build_objects(rv, series):
             return "" if value is None or pd.isna(value) else str(value).strip()
         amounts = {key: _amount(row.get(column)) or 0.0 for key, column in CATEGORIES.items()}
         living = amounts["housing"]
-        housing = living + amounts["mop"]
+        housing = _amount(row.get(WEEKLY_HOUSING_TOTAL))
+        if housing is None:
+            housing = living + amounts["mop"]
         nonres = amounts["embedded"] + amounts["standalone"]
         subtype, industry = text("Подтип объекта"), text("Отрасли")
         linear = re.search(r"улицы и дороги|автомобильная дорога|путепровод|эстакада|линейный объект|трубопровод|кабельная линия", " ".join((subtype, industry, text("ФНО"))), re.I)

@@ -1,19 +1,19 @@
-"""Exact calendar YTD comparisons from the same admitted commissioning rows."""
+"""Exact calendar YTD comparisons from current-register general areas."""
 from bisect import bisect_right
 from calendar import monthrange
 from datetime import date
 import math
 
-from pipeline.weekly_commissioning import CATEGORIES, DATE, YEAR, _amount, _date
+from pipeline.weekly_commissioning import DATE, YEAR, WEEKLY_TOTAL, _amount, _date
 
 
 def add_comparisons(rv, series, *, source_date=None):
     """Attach aggregate-only comparisons; never approximate partial weeks."""
     needed = {int(year) - offset for year in series for offset in (0, 1)}
     groups = {year: {"exists": False, "events": [], "unknown": False} for year in needed}
-    fields = [YEAR, DATE, *CATEGORIES.values()]
-    # Match the published weekly totals' classified areas. A raw general-area
-    # flag must not discard an otherwise admitted, finite category contribution.
+    fields = [YEAR, DATE, WEEKLY_TOTAL]
+    # Compare the same general-area total as the weekly chart. Living area from
+    # a reconstruction row with no new general area remains in its own metric.
     for row in rv[fields].itertuples(index=False, name=None):
         value = _amount(row[0])
         if value is None or not value.is_integer() or int(value) not in groups:
@@ -22,13 +22,13 @@ def add_comparisons(rv, series, *, source_date=None):
         group = groups[year]
         group["exists"] = True
         stamp = _date(row[1])
-        areas = [_amount(value) for value in row[2:]]
-        valid = all(value is not None for value in areas)
-        nonzero = any(value not in (0, None) for value in areas)
+        total = _amount(row[2])
+        valid = total is not None
+        nonzero = total not in (0, None)
         if stamp is None or stamp.year != year:
             group["unknown"] |= nonzero or not valid
             continue
-        group["events"].append((stamp, sum(value or 0 for value in areas), not valid))
+        group["events"].append((stamp, total or 0, not valid))
     for group in groups.values():
         group["events"].sort(key=lambda row: row[0])
         group["dates"], group["sums"], group["bad"] = [], [0.0], [0]

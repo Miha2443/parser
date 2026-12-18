@@ -45,6 +45,9 @@ def publish(runtime, output, publication_day):
 
 
 def render_page(payload, metadata):
+    objects = payload.get("objects")
+    if not isinstance(objects, dict) or objects.get("schemaVersion") != 2 or not isinstance(objects.get("records"), list):
+        raise ValueError("Weekly LAN publication requires registry object details")
     html = render_html(payload, template=TEMPLATE)
     if html.count("__SCREEN_PUBLICATION__") != 1:
         raise ValueError("LAN template must have exactly one publication token")
